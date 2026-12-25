@@ -1,0 +1,3 @@
+# Bulbul v4 Pro needs this pinned alpha SDK; the stable release does not support it.
+sarvamai==0.1.54a1
+python-dotenv>=1.0

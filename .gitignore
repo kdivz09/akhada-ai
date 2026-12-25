@@ -1,0 +1,27 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Generated audio
+*.wav
+*.mp3
+output/
+
+# Editor / tool runtime files
+.github/modernize/
+.vscode/
+.idea/
+claude_ids.txt
+
+# OS
+.DS_Store
+Thumbs.db
