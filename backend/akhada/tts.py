@@ -57,7 +57,25 @@ def chunk_text(text: str, emotion: str | None, limit: int = MAX_CHARS) -> list[s
             current = sentence
     if current:
         chunks.append(current)
-    return [prefix + c for c in chunks]
+
+    # Bulbul rejects a request with no words left once tags are removed
+    # (e.g. a lone "[LAUGH]"). Fold such pieces into the previous chunk if
+    # they fit, otherwise drop them.
+    merged: list[str] = []
+    for c in chunks:
+        if has_speech(c):
+            merged.append(c)
+        elif merged and len(f"{merged[-1]} {c}") <= budget:
+            merged[-1] = f"{merged[-1]} {c}"
+    return [prefix + c for c in merged]
+
+
+_TAGS = re.compile(r"<[^>]*>|\[[A-Za-z]+\]")
+
+
+def has_speech(text: str) -> bool:
+    """True if text still has letters or digits once Bulbul tags are removed."""
+    return bool(re.search(r"\w", _TAGS.sub("", text)))
 
 
 def _join_wavs(parts: list[bytes]) -> bytes:
@@ -76,8 +94,11 @@ def speak(text: str, coach: Coach, language_code: str = "hi-IN",
     """Return WAV bytes of `text` spoken in the coach's voice."""
     client = _client()
     emotion = emotion or coach.default_emotion
+    chunks = chunk_text(text, emotion)
+    if not chunks:
+        raise ValueError("The coach script had no words to speak.")
     parts = []
-    for chunk in chunk_text(text, emotion):
+    for chunk in chunks:
         response = client.text_to_speech.convert(
             text=chunk,
             language_code=language_code,

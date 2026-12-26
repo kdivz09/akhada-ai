@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from sarvamai import SarvamAI
 
 from .coaches import Coach
+from .tts import has_speech
 
 MODEL = "sarvam-105b"
 
@@ -61,7 +62,8 @@ def make_workout(goal: str, coach: Coach, language_code: str = "hi-IN") -> dict:
         {"role": "user", "content": goal},
     ]
     # The model occasionally returns malformed or runaway JSON (seen with
-    # Tamil), so retry with a cooler temperature before giving up.
+    # Tamil) or a placeholder script like "...", so retry with a cooler
+    # temperature before giving up.
     last_error: Exception | None = None
     for temperature in (0.8, 0.5, 0.3):
         response = client.chat.completions(
@@ -74,9 +76,11 @@ def make_workout(goal: str, coach: Coach, language_code: str = "hi-IN") -> dict:
         )
         try:
             data = json.loads(response.choices[0].message.content)
-            if isinstance(data, dict) and data.get("script"):
+            script = data.get("script", "") if isinstance(data, dict) else ""
+            # Reject placeholder scripts such as "..." that have nothing to speak.
+            if has_speech(script) and len(script) >= 60:
                 break
-            last_error = ValueError("model reply had no script")
+            last_error = ValueError(f"model reply had no usable script: {script[:40]!r}")
         except json.JSONDecodeError as e:
             last_error = e
     else:

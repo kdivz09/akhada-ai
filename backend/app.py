@@ -31,6 +31,17 @@ class CoachRequest(BaseModel):
     language: str = "hi-IN"
 
 
+def _short_error(e: Exception) -> str:
+    """Pull the readable message out of a Sarvam SDK error."""
+    body = getattr(e, "body", None)
+    if isinstance(body, dict):
+        err = body.get("error")
+        if isinstance(err, dict) and err.get("message"):
+            status = getattr(e, "status_code", "")
+            return f"{err['message']} ({status}, request {err.get('request_id', '?')})"
+    return str(e)[:300]
+
+
 @app.get("/api/coaches")
 def list_coaches():
     return {
@@ -46,12 +57,16 @@ def coach_workout(req: CoachRequest):
         t0 = time.perf_counter()
         workout = make_workout(req.goal, coach, req.language)
         t1 = time.perf_counter()
-        audio = speak(workout["script"], coach, language_code=req.language)
+        try:
+            audio = speak(workout["script"], coach, language_code=req.language)
+        except Exception:
+            print(f"TTS failed for script: {workout['script']!r}", flush=True)
+            raise
         t2 = time.perf_counter()
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:  # surface Sarvam API errors to the page
-        raise HTTPException(status_code=502, detail=f"Sarvam API error: {e}")
+    except Exception as e:  # surface Sarvam API errors to the page, without headers
+        raise HTTPException(status_code=502, detail=f"Sarvam API error: {_short_error(e)}")
 
     return {
         "coach": {"key": coach.key, "name": coach.name, "emoji": coach.emoji},
