@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akhada AI · Your coach, your language</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="logo">
+      <div class="logo-mark">🏋️</div>
+      <div>
+        <h1>Akhada <span>AI</span></h1>
+        <p class="tagline">Your coach. Your language.</p>
+      </div>
+    </div>
+    <select id="language" class="lang" aria-label="Language"></select>
+  </header>
+
+  <section>
+    <div class="section-title">Choose your coach</div>
+    <div id="coaches" class="coaches"></div>
+  </section>
+
+  <section>
+    <div class="section-title">Today's goal</div>
+    <form id="form" class="goal">
+      <input id="goal" type="text" maxlength="300" autocomplete="off"
+             value="Chest day, 20 minutes, dumbbells only">
+      <button id="go" type="submit">Generate ▶</button>
+    </form>
+    <div class="chips">
+      <button type="button" data-goal="Chest day, 20 minutes, dumbbells only">💪 Chest day</button>
+      <button type="button" data-goal="Leg day at home, 15 minutes, no equipment">🦵 Legs at home</button>
+      <button type="button" data-goal="Morning cardio, 10 minutes, I am a beginner">🏃 Beginner cardio</button>
+      <button type="button" data-goal="Gentle stretching for my knees, 10 minutes, I am 60 years old">🧓 Gentle stretch</button>
+    </div>
+  </section>
+
+  <section id="status" class="status hidden">
+    <div class="spinner"></div>
+    <span id="status-text"></span>
+  </section>
+
+  <section id="error" class="error hidden"></section>
+
+  <section id="result" class="hidden">
+    <div class="bubble">
+      <div class="who"><span id="r-coach"></span> <span id="r-emotion" class="tag"></span></div>
+      <p id="r-script"></p>
+    </div>
+
+    <div class="workout">
+      <div class="row">
+        <div>
+          <h2 id="r-title"></h2>
+          <div class="meta">Voiced by Bulbul v4 Pro</div>
+        </div>
+        <button id="replay" class="play" type="button" aria-label="Play">▶</button>
+      </div>
+      <audio id="audio" controls></audio>
+      <ol id="r-plan" class="plan"></ol>
+    </div>
+
+    <div class="powered">
+      <span class="pill">🧠 sarvam-105b <b id="t-llm"></b></span>
+      <span class="pill">🔊 bulbul:v4-pro <b id="t-tts"></b></span>
+    </div>
+  </section>
+
+  <footer>Built with Sarvam AI · #SarvamYearEndHackathon · AI-generated voices</footer>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

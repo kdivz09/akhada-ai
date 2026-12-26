@@ -51,16 +51,24 @@ Akhada AI is a coach you *hear*, in your own language, in the personality you ch
 | Text-to-speech | `bulbul:v4-pro` | Coach voices with emotion and sound tags | ✅ Working |
 | Text-to-speech | `bulbul:v4-flash` | Fast short replies | 🔜 Planned |
 | Speech-to-text | `saaras:v4` | Voice logging, parent check-ins | 🔜 Planned |
-| Chat LLM | `sarvam-105b` | Workout plans, coach scripts, reports | 🔜 Planned |
+| Chat LLM | `sarvam-105b` | Workout plans and coach scripts (JSON) | ✅ Working |
 | Vision LLM | `gemma4` | Thali photo analysis | 🔜 Planned |
 | Translate | `mayura:v1` | Messages from children to parents | 🔜 Planned |
 | Transliterate + language ID | Text APIs | Roman-to-native script, auto language | 🔜 Planned |
 | Document AI | `sarvam-vision-v1` | Diet charts and lab reports | 🔜 Planned |
 | Embeddings | `embeddinggemma-2` | Indian food search | 🔜 Planned |
 
-## 🖼️ Main screen
+## 🎬 Working demo (Checkpoint 2)
 
-Mockup: [`frontend/mockup/index.html`](frontend/mockup/index.html). Open it in a browser.
+Pick a coach and a language, type a goal, and press **Generate**:
+
+1. **Sarvam 105B** writes a workout plan and a script in the coach's voice, as JSON.
+2. **Bulbul v4 Pro** speaks the script with the coach's emotion (`<shout>`, `<sad>`, `[SIGH]`, `[LAUGH]`).
+3. The page shows the plan and plays the audio.
+
+Works in Hindi, English, Tamil, Bengali, Marathi and Telugu.
+
+Design mockup of the full app: [`frontend/mockup/index.html`](frontend/mockup/index.html).
 
 ## 🚀 Quick start
 
@@ -73,13 +81,19 @@ pip install -r requirements.txt
 cp .env.example .env   # then add your key from https://indus.sarvam.ai/key-management
 ```
 
-Hear a coach:
+Run the web app:
+
+```bash
+uvicorn backend.app:app --port 8000
+```
+
+Then open http://127.0.0.1:8000.
+
+Or hear a coach from the terminal:
 
 ```bash
 python backend/examples/coach_demo.py dadi    # or: major, hero, guru, gully
 ```
-
-The audio is saved to `output/coach_dadi.wav`.
 
 > **Note:** Bulbul v4 Pro is limited access and needs the pinned alpha SDK `sarvamai==0.1.54a1`. The stable release does not support it.
 
@@ -88,14 +102,17 @@ The audio is saved to `output/coach_dadi.wav`.
 ```
 akhada-ai/
 ├── backend/
+│   ├── app.py              # FastAPI server: /api/coach
 │   ├── akhada/
 │   │   ├── coaches.py      # coach personalities and their voices
+│   │   ├── llm.py          # Sarvam 105B workout plan + coach script
 │   │   └── tts.py          # Bulbul v4 Pro wrapper, splits text over 500 chars
 │   └── examples/
 │       ├── bulbul_pro_demo.py
 │       └── coach_demo.py
 ├── frontend/
-│   └── mockup/index.html   # main screen design
+│   ├── app/                # the working web page
+│   └── mockup/index.html   # full app design
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   └── ROADMAP.md
