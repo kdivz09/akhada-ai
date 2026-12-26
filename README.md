@@ -58,15 +58,23 @@ Akhada AI is a coach you *hear*, in your own language, in the personality you ch
 | Document AI | `sarvam-vision-v1` | Diet charts and lab reports | 🔜 Planned |
 | Embeddings | `embeddinggemma-2` | Indian food search | 🔜 Planned |
 
-## 🎬 Working demo (Checkpoint 2)
+## 🎬 Working demo
 
-Pick a coach and a language, type a goal, and press **Generate**:
+Pick a coach and a language, build your workout, and press **Generate**.
 
-1. **Sarvam 105B** writes a workout plan and a script in the coach's voice, as JSON.
-2. **Bulbul v4 Pro** speaks the script with the coach's emotion (`<shout>`, `<sad>`, `[SIGH]`, `[LAUGH]`).
-3. The page shows the plan and plays the audio.
+**Make it yours**
+- **👤 Profile:** name, age, fitness level and injuries. The coach calls you by name and avoids exercises that strain your injuries.
+- **✨ Build your own coach:** describe a personality ("my strict Malayali uncle who loves cricket"), pick one of 19 Bulbul v4 Pro voices and an emotion, and preview the voice before saving.
+- **🏋️ Workout builder:** duration, focus (chest, legs, core, yoga…), place (gym, home, park) and equipment.
+- **🎚️ Voice & vibe:** intensity from calm to beast mode, emotion, speed, pitch and loudness.
 
-Works in Hindi, English, Tamil, Bengali, Marathi and Telugu.
+**Two modes**
+- **⚡ Pep talk:** a plan and one voiced motivation clip.
+- **🎧 Guided workout:** the coach talks you through every exercise. Tap *Set done* and a rest timer counts down with beeps before the next set.
+
+**How it works:** Sarvam 105B writes the plan and every coach line as strict JSON. Bulbul v4 Pro voices each line with the coach's emotion, with guided cues generated in parallel. Works in Hindi, English, Tamil, Bengali, Marathi and Telugu.
+
+Settings and custom coaches are saved only in your browser.
 
 Design mockup of the full app: [`frontend/mockup/index.html`](frontend/mockup/index.html).
 
@@ -102,10 +110,10 @@ python backend/examples/coach_demo.py dadi    # or: major, hero, guru, gully
 ```
 akhada-ai/
 ├── backend/
-│   ├── app.py              # FastAPI server: /api/coach
+│   ├── app.py              # FastAPI server: /api/coach, /api/preview, /api/options
 │   ├── akhada/
-│   │   ├── coaches.py      # coach personalities and their voices
-│   │   ├── llm.py          # Sarvam 105B workout plan + coach script
+│   │   ├── coaches.py      # preset + custom coaches, voice list
+│   │   ├── llm.py          # Sarvam 105B plans, pep talks, guided cues
 │   │   └── tts.py          # Bulbul v4 Pro wrapper, splits text over 500 chars
 │   └── examples/
 │       ├── bulbul_pro_demo.py

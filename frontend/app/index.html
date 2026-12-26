@@ -13,30 +13,155 @@
       <div class="logo-mark">🏋️</div>
       <div>
         <h1>Akhada <span>AI</span></h1>
-        <p class="tagline">Your coach. Your language.</p>
+        <p class="tagline" id="greeting">Your coach. Your language.</p>
       </div>
     </div>
     <select id="language" class="lang" aria-label="Language"></select>
   </header>
 
+  <!-- 1. Coach -->
   <section>
     <div class="section-title">Choose your coach</div>
     <div id="coaches" class="coaches"></div>
   </section>
 
-  <section>
-    <div class="section-title">Today's goal</div>
-    <form id="form" class="goal">
-      <input id="goal" type="text" maxlength="300" autocomplete="off"
-             value="Chest day, 20 minutes, dumbbells only">
-      <button id="go" type="submit">Generate ▶</button>
-    </form>
-    <div class="chips">
-      <button type="button" data-goal="Chest day, 20 minutes, dumbbells only">💪 Chest day</button>
-      <button type="button" data-goal="Leg day at home, 15 minutes, no equipment">🦵 Legs at home</button>
-      <button type="button" data-goal="Morning cardio, 10 minutes, I am a beginner">🏃 Beginner cardio</button>
-      <button type="button" data-goal="Gentle stretching for my knees, 10 minutes, I am 60 years old">🧓 Gentle stretch</button>
+  <!-- Custom coach builder -->
+  <section id="builder" class="panel hidden">
+    <div class="panel-head">
+      <h3 id="builder-title">✨ Create your coach</h3>
+      <button type="button" class="icon-btn" id="builder-close" aria-label="Close">✕</button>
     </div>
+    <div class="grid-2">
+      <label>Name
+        <input id="cc-name" maxlength="40" placeholder="Cricket Uncle">
+      </label>
+      <label>Emoji
+        <select id="cc-emoji"></select>
+      </label>
+    </div>
+    <label>Personality
+      <textarea id="cc-personality" maxlength="400" rows="3"
+        placeholder="My strict Malayali uncle who loves cricket and compares every rep to a Sachin century."></textarea>
+    </label>
+    <div class="examples" id="cc-examples"></div>
+    <div class="grid-2">
+      <label>Voice
+        <select id="cc-voice"></select>
+      </label>
+      <label>Emotion
+        <select id="cc-emotion"></select>
+      </label>
+    </div>
+    <label>Speed <span class="val" id="cc-pace-val">1.0×</span>
+      <input type="range" id="cc-pace" min="0.5" max="2" step="0.05" value="1">
+    </label>
+    <div class="row-btns">
+      <button type="button" class="ghost" id="cc-preview">🔊 Preview voice</button>
+      <button type="button" class="ghost danger hidden" id="cc-delete">🗑 Delete</button>
+      <button type="button" class="primary" id="cc-save">Save coach</button>
+    </div>
+  </section>
+
+  <!-- 2. Profile -->
+  <details class="panel" id="profile-panel">
+    <summary>👤 Your profile <span class="hint" id="profile-summary"></span></summary>
+    <div class="grid-2">
+      <label>Name
+        <input id="p-name" maxlength="40" placeholder="Riya">
+      </label>
+      <label>Age
+        <input id="p-age" type="number" min="10" max="100" placeholder="21">
+      </label>
+    </div>
+    <label>Fitness level</label>
+    <div class="seg" id="p-level" data-single>
+      <button type="button" data-v="beginner">🌱 Beginner</button>
+      <button type="button" data-v="intermediate">💪 Intermediate</button>
+      <button type="button" data-v="advanced">🔥 Advanced</button>
+    </div>
+    <label>Injuries or limits
+      <input id="p-injuries" maxlength="200" placeholder="e.g. weak left knee, lower back pain">
+    </label>
+    <p class="note">Saved only in this browser. Not medical advice.</p>
+  </details>
+
+  <!-- 3. Workout builder -->
+  <section class="panel">
+    <div class="section-title">🏋️ Build today's workout</div>
+    <label>Duration</label>
+    <div class="seg" id="w-duration" data-single>
+      <button type="button" data-v="10">10 min</button>
+      <button type="button" data-v="15">15 min</button>
+      <button type="button" data-v="20">20 min</button>
+      <button type="button" data-v="30">30 min</button>
+      <button type="button" data-v="45">45 min</button>
+    </div>
+    <label>Focus</label>
+    <div class="seg wrap" id="w-focus" data-single>
+      <button type="button" data-v="Full body">🧍 Full body</button>
+      <button type="button" data-v="Chest">💪 Chest</button>
+      <button type="button" data-v="Back">🔙 Back</button>
+      <button type="button" data-v="Legs">🦵 Legs</button>
+      <button type="button" data-v="Arms">💪 Arms</button>
+      <button type="button" data-v="Shoulders">🏋️ Shoulders</button>
+      <button type="button" data-v="Core">🎯 Core</button>
+      <button type="button" data-v="Cardio">🏃 Cardio</button>
+      <button type="button" data-v="Yoga and stretching">🧘 Yoga</button>
+    </div>
+    <label>Where</label>
+    <div class="seg" id="w-location" data-single>
+      <button type="button" data-v="Gym">🏢 Gym</button>
+      <button type="button" data-v="Home">🏠 Home</button>
+      <button type="button" data-v="Park">🌳 Park</button>
+    </div>
+    <label>Equipment <span class="hint">(none = bodyweight)</span></label>
+    <div class="seg wrap" id="w-equipment">
+      <button type="button" data-v="Dumbbells">Dumbbells</button>
+      <button type="button" data-v="Barbell">Barbell</button>
+      <button type="button" data-v="Bench">Bench</button>
+      <button type="button" data-v="Kettlebell">Kettlebell</button>
+      <button type="button" data-v="Resistance band">Band</button>
+      <button type="button" data-v="Machines">Machines</button>
+      <button type="button" data-v="Yoga mat">Mat</button>
+      <button type="button" data-v="Chair">Chair</button>
+    </div>
+    <label>Anything else?
+      <input id="w-notes" maxlength="300" placeholder="e.g. I have a wedding in 2 weeks, want to feel energetic">
+    </label>
+  </section>
+
+  <!-- 4. Voice & vibe -->
+  <details class="panel" id="voice-panel">
+    <summary>🎚️ Voice &amp; vibe <span class="hint" id="voice-summary"></span></summary>
+    <label>Intensity <span class="val" id="v-intensity-val"></span>
+      <input type="range" id="v-intensity" min="1" max="5" step="1" value="3">
+    </label>
+    <div class="grid-2">
+      <label>Emotion
+        <select id="v-emotion"></select>
+      </label>
+      <label>Speed <span class="val" id="v-pace-val"></span>
+        <input type="range" id="v-pace" min="0.5" max="2" step="0.05" value="1">
+      </label>
+    </div>
+    <div class="grid-2">
+      <label>Pitch <span class="val" id="v-pitch-val"></span>
+        <input type="range" id="v-pitch" min="-0.5" max="0.5" step="0.05" value="0">
+      </label>
+      <label>Loudness <span class="val" id="v-loud-val"></span>
+        <input type="range" id="v-loud" min="0.5" max="2" step="0.05" value="1">
+      </label>
+    </div>
+    <button type="button" class="ghost small" id="v-reset">↺ Reset to coach defaults</button>
+  </details>
+
+  <!-- 5. Mode + go -->
+  <section>
+    <div class="mode" id="mode" data-single>
+      <button type="button" data-v="quick">⚡ Pep talk<small>plan + one voice clip</small></button>
+      <button type="button" data-v="guided">🎧 Guided workout<small>coach talks you through every set</small></button>
+    </div>
+    <button id="go" class="go" type="button">Generate ▶</button>
   </section>
 
   <section id="status" class="status hidden">
@@ -46,32 +171,63 @@
 
   <section id="error" class="error hidden"></section>
 
-  <section id="result" class="hidden">
+  <!-- Quick result -->
+  <section id="quick-result" class="hidden">
     <div class="bubble">
-      <div class="who"><span id="r-coach"></span> <span id="r-emotion" class="tag"></span></div>
-      <p id="r-script"></p>
+      <div class="who"><span id="q-coach"></span> <span id="q-emotion" class="tag"></span></div>
+      <p id="q-script"></p>
     </div>
-
     <div class="workout">
       <div class="row">
         <div>
-          <h2 id="r-title"></h2>
+          <h2 id="q-title"></h2>
           <div class="meta">Voiced by Bulbul v4 Pro</div>
         </div>
-        <button id="replay" class="play" type="button" aria-label="Play">▶</button>
+        <button id="q-replay" class="play" type="button" aria-label="Play">▶</button>
       </div>
-      <audio id="audio" controls></audio>
-      <ol id="r-plan" class="plan"></ol>
-    </div>
-
-    <div class="powered">
-      <span class="pill">🧠 sarvam-105b <b id="t-llm"></b></span>
-      <span class="pill">🔊 bulbul:v4-pro <b id="t-tts"></b></span>
+      <audio id="q-audio" controls></audio>
+      <ol id="q-plan" class="plan"></ol>
     </div>
   </section>
 
-  <footer>Built with Sarvam AI · #SarvamYearEndHackathon · AI-generated voices</footer>
+  <!-- Guided result -->
+  <section id="guided-result" class="hidden">
+    <div class="workout guided">
+      <div class="row">
+        <div>
+          <h2 id="g-title"></h2>
+          <div class="meta" id="g-meta"></div>
+        </div>
+        <div class="g-count" id="g-count"></div>
+      </div>
+      <div class="progress"><b id="g-progress"></b></div>
+
+      <div class="now">
+        <div class="now-label" id="g-state">Ready when you are</div>
+        <div class="now-name" id="g-name"></div>
+        <div class="now-sets" id="g-sets"></div>
+        <div class="timer hidden" id="g-timer"></div>
+        <p class="now-text" id="g-text"></p>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="ctl" id="g-start">▶ Start workout</button>
+        <button type="button" class="ctl hidden" id="g-done">✓ Set done</button>
+        <button type="button" class="ctl ghosty hidden" id="g-pause">⏸ Pause</button>
+        <button type="button" class="ctl ghosty hidden" id="g-skip">⏭ Skip</button>
+      </div>
+    </div>
+    <ol id="g-steps" class="steps"></ol>
+  </section>
+
+  <section id="powered" class="powered hidden">
+    <span class="pill">🧠 sarvam-105b <b id="t-llm"></b></span>
+    <span class="pill">🔊 bulbul:v4-pro <b id="t-tts"></b></span>
+  </section>
+
+  <footer>Built with Sarvam AI · #SarvamYearEndHackathon · AI-generated voices · Not medical advice</footer>
 </main>
+<audio id="player"></audio>
 <script src="/static/app.js"></script>
 </body>
 </html>

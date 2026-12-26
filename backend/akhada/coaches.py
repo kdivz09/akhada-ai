@@ -71,6 +71,52 @@ COACHES: dict[str, Coach] = {
 }
 
 
+# Bulbul v4 Pro voices offered in the custom-coach builder. A curated subset
+# of the voices the API accepts for bulbul:v4-pro.
+VOICES: dict[str, str] = {
+    "ratan_hi_sports": "Ratan · sports commentator (M)",
+    "ashwin_en_sports_energetic": "Ashwin · energetic sports (M)",
+    "shubh_hi_ads": "Shubh · bold announcer (M)",
+    "aryaman_hi_ads": "Aryaman · punchy ads (M)",
+    "advait_hi_character": "Advait · character voice (M)",
+    "ashok_hi_character": "Ashok · character voice (M)",
+    "shubh_hi_stories_dramatic": "Shubh · dramatic storyteller (M)",
+    "mukul_hi_suspense": "Mukul · suspense (M)",
+    "aparna_en_companion": "Aparna · friendly companion (F)",
+    "roopa_hi_companion": "Roopa · warm companion (F)",
+    "simran_hi_social_energetic": "Simran · energetic (F)",
+    "ritu_hi_social_lively": "Ritu · lively (F)",
+    "simran_hi_news": "Simran · calm news (F)",
+    "simran_en_therapist": "Simran · soothing therapist (F)",
+    "chhavi_hi_kids": "Chhavi · playful (F)",
+    "gokul_ta_narration": "Gokul · Tamil narrator (M)",
+    "kavitha_te_conversation": "Kavitha · Telugu (F)",
+    "roopa_bn_conversational": "Roopa · Bengali (F)",
+    "soham_mr_narration": "Soham · Marathi narrator (M)",
+}
+
+# Bulbul v4 Pro emotion tags offered to users.
+EMOTIONS = ("happy", "sad", "angry", "fear", "confused", "whisper", "shout")
+
+
+def custom_coach(name: str, personality: str, speaker: str, emotion: str,
+                 pace: float = 1.0, emoji: str = "⭐") -> Coach:
+    """Build a coach from the user's own description."""
+    if speaker not in VOICES:
+        raise ValueError(f"Unknown voice {speaker!r}.")
+    if emotion not in EMOTIONS:
+        raise ValueError(f"Unknown emotion {emotion!r}. Choose from: {', '.join(EMOTIONS)}")
+    return Coach(
+        key="custom",
+        name=name.strip()[:40] or "My Coach",
+        emoji=(emoji or "⭐")[:8],
+        speaker=speaker,
+        default_emotion=emotion,
+        pace=min(max(pace, 0.5), 2.0),
+        style=personality.strip()[:400],
+    )
+
+
 def get_coach(key: str) -> Coach:
     try:
         return COACHES[key]

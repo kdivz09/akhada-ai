@@ -90,10 +90,18 @@ def _join_wavs(parts: list[bytes]) -> bytes:
 
 
 def speak(text: str, coach: Coach, language_code: str = "hi-IN",
-          emotion: str | None = None) -> bytes:
-    """Return WAV bytes of `text` spoken in the coach's voice."""
+          emotion: str | None = None, pace: float | None = None,
+          pitch: float = 0.0, loudness: float = 1.0) -> bytes:
+    """Return WAV bytes of `text` spoken in the coach's voice.
+
+    `pace` overrides the coach's own pace. Ranges follow Bulbul v4 Pro:
+    pace 0.5 to 2.0, pitch -0.5 to 0.5, loudness 0.1 to 2.5.
+    """
     client = _client()
     emotion = emotion or coach.default_emotion
+    pace = min(max(pace if pace is not None else coach.pace, 0.5), 2.0)
+    pitch = min(max(pitch, -0.5), 0.5)
+    loudness = min(max(loudness, 0.1), 2.5)
     chunks = chunk_text(text, emotion)
     if not chunks:
         raise ValueError("The coach script had no words to speak.")
@@ -104,7 +112,9 @@ def speak(text: str, coach: Coach, language_code: str = "hi-IN",
             language_code=language_code,
             model=MODEL,
             speaker=coach.speaker,
-            pace=coach.pace,
+            pace=pace,
+            pitch=pitch,
+            loudness=loudness,
         )
         parts.append(base64.b64decode("".join(response.audios)))
     return parts[0] if len(parts) == 1 else _join_wavs(parts)
