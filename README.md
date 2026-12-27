@@ -8,6 +8,10 @@
 
 Sarvam Year-End Hackathon 2026 · Track: **Resolution 02 · Hit the Gym**
 
+### [▶ Try it live: akhada-ai.onrender.com](https://akhada-ai.onrender.com)
+
+<sub>Free hosting sleeps when idle, so the first load can take about 30 seconds.</sub>
+
 ![Sarvam products](https://img.shields.io/badge/Sarvam%20products-8-ff8c1a)
 ![Languages](https://img.shields.io/badge/Indian%20languages-10%20%2B%20English-d9480f)
 [![tests](https://github.com/kdivz09/akhada-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/kdivz09/akhada-ai/actions/workflows/tests.yml)
@@ -77,7 +81,7 @@ cp .env.example .env        # add your key from https://indus.sarvam.ai/key-mana
 uvicorn backend.app:app --port 8000
 ```
 
-Open http://127.0.0.1:8000.
+Open http://127.0.0.1:8000. Or skip the setup and use the live app: https://akhada-ai.onrender.com
 
 **How to use it**
 1. Pick a coach and a language at the top.
