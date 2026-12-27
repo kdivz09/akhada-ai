@@ -137,7 +137,8 @@ class TextGoalIn(BaseModel):
 
 
 class PreviewRequest(BaseModel):
-    speaker: str
+    coach: str | None = None      # a preset coach key; overrides speaker/emotion/pace
+    speaker: str | None = None
     emotion: str = "happy"
     language: str = "hi-IN"
     pace: float = Field(1.0, ge=0.5, le=2.0)
@@ -219,7 +220,7 @@ def _safe_plan(coach, req: CoachRequest, profile: Profile, spec: WorkoutSpec, fo
 def options():
     return {
         "coaches": [{"key": c.key, "name": c.name, "emoji": c.emoji, "pace": c.pace,
-                     "emotion": c.default_emotion} for c in COACHES.values()],
+                     "emotion": c.default_emotion, "tagline": c.tagline} for c in COACHES.values()],
         "languages": LANGUAGES,
         "voices": VOICES,
         "emotions": EMOTIONS,
@@ -378,6 +379,8 @@ async def diet(photo: UploadFile = File(...), language: str = Form("hi-IN"), coa
     return _sarvam_call(run)
 
 
+_preview_cache: dict[tuple[str, str], str] = {}
+
 PREVIEW_LINES = {
     "hi-IN": "चलो, आज का वर्कआउट शुरू करते हैं! तुम ये कर सकते हो।",
     "en-IN": "Come on, let's start today's workout! You can do this.",
@@ -395,14 +398,30 @@ PREVIEW_LINES = {
 
 @app.post("/api/preview")
 def preview_voice(req: PreviewRequest):
-    """Speak a short sample line so users can hear a voice before saving a coach."""
+    """Speak a short sample line so users can hear a voice before choosing a coach."""
+    line = PREVIEW_LINES.get(req.language)
+    if line is None:
+        raise HTTPException(400, f"Unsupported language {req.language!r}.")
+    if req.coach:
+        if req.coach not in COACHES:
+            raise HTTPException(400, f"Unknown coach {req.coach!r}.")
+        cache_key = (req.coach, req.language)
+        if cache_key in _preview_cache:          # preset samples never change: save credits
+            return {"audio_wav_base64": _preview_cache[cache_key], "cached": True}
+    elif not req.speaker:
+        raise HTTPException(400, "Give a coach or a speaker.")
+
     def run():
-        coach = custom_coach("Preview", "preview", req.speaker, req.emotion, req.pace)
-        line = PREVIEW_LINES.get(req.language)
-        if line is None:
-            raise ValueError(f"Unsupported language {req.language!r}.")
-        audio = speak(line, coach, language_code=req.language, pitch=req.pitch, loudness=req.loudness)
-        return {"audio_wav_base64": _b64(audio)}
+        if req.coach:
+            coach = COACHES[req.coach]
+            audio = speak(line, coach, language_code=req.language)
+        else:
+            coach = custom_coach("Preview", "preview", req.speaker, req.emotion, req.pace)
+            audio = speak(line, coach, language_code=req.language, pitch=req.pitch, loudness=req.loudness)
+        b64 = _b64(audio)
+        if req.coach:
+            _preview_cache[(req.coach, req.language)] = b64
+        return {"audio_wav_base64": b64, "cached": False}
     return _sarvam_call(run)
 
 

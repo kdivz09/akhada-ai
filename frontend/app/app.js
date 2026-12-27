@@ -76,6 +76,8 @@ function renderCoaches() {
   const presets = opts.coaches.map((c) => `
     <button type="button" class="coach${state.coachKey === c.key ? " active" : ""}" data-key="${c.key}">
       <span class="emoji">${c.emoji}</span>${esc(c.name)}
+      <span class="tagline">${esc(c.tagline || "")}</span>
+      <span class="hear" data-hear="${c.key}" title="Hear this coach">▶ hear</span>
     </button>`);
   const customs = state.customCoaches.map((c) => `
     <button type="button" class="coach${state.coachKey === "custom:" + c.id ? " active" : ""}" data-key="custom:${c.id}">
@@ -86,7 +88,25 @@ function renderCoaches() {
     `<button type="button" class="coach add" data-add="1"><span class="emoji">➕</span>Create coach</button>`].join("");
 }
 
+// Short voice samples, so people can hear a coach before choosing (from user testing).
+const sampleCache = new Map();
+async function hearCoach(el) {
+  const key = el.dataset.hear;
+  const ck = `${key}|${state.language}`;
+  el.classList.add("loading"); el.textContent = "…";
+  try {
+    if (!sampleCache.has(ck)) {
+      const d = await api("/api/preview", { coach: key, language: state.language });
+      sampleCache.set(ck, d.audio_wav_base64);
+    }
+    playOnce(sampleCache.get(ck));
+  } catch (err) { showError(err.message); }
+  finally { el.classList.remove("loading"); el.textContent = "▶ hear"; }
+}
+
 $("coaches").addEventListener("click", (e) => {
+  const hear = e.target.closest("[data-hear]");
+  if (hear) { e.stopPropagation(); hearCoach(hear); return; }
   const edit = e.target.closest("[data-edit]");
   if (edit) { e.stopPropagation(); openBuilder(edit.dataset.edit); return; }
   const btn = e.target.closest(".coach");
@@ -426,6 +446,15 @@ function renderGuided() {
     ? (G.phase === "set" ? `Set ${G.set} of ${sets} · ${s.reps} reps` : G.phase === "rest" ? `Next: set ${G.set + 1} of ${sets}` : `${sets} sets × ${s.reps} reps · ${s.rest_seconds}s rest`)
     : "";
   $("g-text").innerHTML = s && G.phase !== "rest" ? withTags(s.text) : "";
+  // Animated stick-figure demo of the current move (or the next one while resting).
+  const demoSeg = G.phase === "rest" ? s : s && G.phase !== "finished" ? s : null;
+  const demoKey = demoSeg ? `${G.i}:${demoSeg.exercise || demoSeg.type}` : "";
+  if (demoKey !== G.demoKey) {
+    G.demoKey = demoKey;
+    if (demoSeg && demoSeg.type !== "message" && window.AkhadaDemos) AkhadaDemos.mount($("g-demo"), demoSeg.exercise, demoSeg.type);
+    else if (window.AkhadaDemos) AkhadaDemos.stop();
+  }
+  $("g-demo").classList.toggle("hidden", !demoKey || demoSeg?.type === "message");
   $("g-timer").classList.toggle("hidden", G.phase !== "rest");
   $("g-timer").textContent = `${G.left}s`;
 
@@ -729,8 +758,11 @@ $("d-go").onclick = async () => {
   hideError();
   $("d-result").classList.add("hidden");
   $("d-go").disabled = true;
-  setStatus("👀 Looking at your plate…");
-  const t = setTimeout(() => setStatus("🔊 Your coach is preparing a tip…"), 6000);
+  const steps = ["👀 Looking at your plate…", "🍛 Spotting each dish…", "⚖️ Guessing portions…",
+    "🔥 Counting calories and protein…", "🌐 Translating your tip…", "🔊 Your coach is recording a tip…"];
+  let step = 0;
+  setStatus(steps[0]);
+  const t = setInterval(() => { step = Math.min(step + 1, steps.length - 1); setStatus(steps[step]); }, 2500);
   try {
     const c = currentCoach();
     const extra = { language: state.language, coach: c.custom ? "dadi" : c.key, goal: $("d-goal").value };
@@ -738,7 +770,7 @@ $("d-go").onclick = async () => {
     const d = await upload("/api/diet", "photo", dietFile, dietFile.name || "meal.jpg", extra);
     showDiet(d);
   } catch (err) { showError(err.message); }
-  finally { clearTimeout(t); setStatus(""); $("d-go").disabled = false; }
+  finally { clearInterval(t); setStatus(""); $("d-go").disabled = false; }
 };
 
 function showDiet(d) {

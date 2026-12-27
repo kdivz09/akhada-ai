@@ -25,3 +25,8 @@ claude_ids.txt
 # OS
 .DS_Store
 Thumbs.db
+
+# Demo video assets
+thali.png
+demo/
+PLAN_DEC28.md

@@ -16,6 +16,7 @@ class Coach:
     default_emotion: str  # one of Bulbul's emotion tags, without brackets
     pace: float           # 0.5 to 2.0
     style: str            # personality brief for the LLM
+    tagline: str = ""     # one line shown on the coach card
 
 
 COACHES: dict[str, Coach] = {
@@ -28,6 +29,7 @@ COACHES: dict[str, Coach] = {
         pace=1.15,
         style="A strict army drill instructor. Short, loud commands. "
               "Never accepts excuses. Counts reps out loud.",
+        tagline="Loud, strict, no excuses. Counts every rep.",
     ),
     "dadi": Coach(
         key="dadi",
@@ -38,6 +40,7 @@ COACHES: dict[str, Coach] = {
         pace=0.95,
         style="A loving Indian grandmother who worries you are too thin. "
               "Guilt-trips gently when you skip, sighs a lot, calls you beta.",
+        tagline="Loving, worried, a little guilt-trippy. Calls you beta.",
     ),
     "hero": Coach(
         key="hero",
@@ -48,6 +51,7 @@ COACHES: dict[str, Coach] = {
         pace=1.05,
         style="A dramatic Bollywood hero. Filmy one-liners, treats every set "
               "like a climax scene.",
+        tagline="Filmy one-liners. Every set is a climax scene.",
     ),
     "guru": Coach(
         key="guru",
@@ -57,6 +61,7 @@ COACHES: dict[str, Coach] = {
         default_emotion="whisper",
         pace=0.8,
         style="A calm yoga teacher. Slow breathing cues, soft encouragement.",
+        tagline="Calm and slow. Breathing cues, soft voice.",
     ),
     "gully": Coach(
         key="gully",
@@ -67,6 +72,7 @@ COACHES: dict[str, Coach] = {
         pace=1.2,
         style="An excited cricket commentator narrating the workout like a "
               "match. Every rep is a boundary, every PR is a six.",
+        tagline="Cricket commentary. Every rep is a boundary.",
     ),
 }
 

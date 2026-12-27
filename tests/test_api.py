@@ -48,3 +48,25 @@ def test_empty_uploads_are_rejected():
     assert r.status_code == 400
     r = client.post("/api/diet", files={"photo": ("a.jpg", b"", "image/jpeg")})
     assert r.status_code == 400
+
+
+def test_every_preset_coach_has_a_tagline():
+    d = client.get("/api/options").json()
+    assert all(c["tagline"] for c in d["coaches"])
+
+
+def test_preview_needs_a_known_coach_or_a_speaker():
+    assert client.post("/api/preview", json={"coach": "nobody"}).status_code == 400
+    assert client.post("/api/preview", json={}).status_code == 400
+
+
+def test_preset_coach_preview_is_cached(monkeypatch):
+    import backend.app as appmod
+    calls = []
+    monkeypatch.setattr(appmod, "speak", lambda *a, **k: calls.append(1) or b"RIFF")
+    appmod._preview_cache.clear()
+    for _ in range(2):
+        r = client.post("/api/preview", json={"coach": "guru", "language": "ta-IN"})
+        assert r.status_code == 200
+    assert len(calls) == 1
+    assert r.json()["cached"] is True
