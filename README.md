@@ -9,6 +9,7 @@
 Sarvam Year-End Hackathon 2026 · Track: **Resolution 02 · Hit the Gym**
 
 ### [▶ Try it live: akhada-ai.onrender.com](https://akhada-ai.onrender.com)
+### [🎬 Watch the 80-second demo](https://drive.google.com/file/d/1alYcybWP8JOBu_rUYuJKIRHx28bZkW5m/view?usp=sharing)
 
 <sub>Free hosting sleeps when idle, so the first load can take about 30 seconds.</sub>
 
