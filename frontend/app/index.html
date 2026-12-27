@@ -394,10 +394,18 @@
     <section id="l-result" class="hidden">
       <div class="lens-card">
         <div class="lens-head">
-          <div class="demo" id="l-demo"></div>
-          <div>
-            <h2 id="l-name"></h2>
-            <div class="chips" id="l-muscles"></div>
+          <h2 id="l-name"></h2>
+          <div class="chips" id="l-muscles"></div>
+        </div>
+        <div class="demo-player">
+          <div class="dp-stage" id="l-demo"></div>
+          <div class="dp-caption" id="l-caption"></div>
+          <div class="dp-bar"><b id="l-dp-bar"></b></div>
+          <div class="dp-ctl">
+            <button type="button" class="dp-btn main" id="l-dp-play">▶ Play demo</button>
+            <button type="button" class="dp-btn" id="l-dp-replay">↺ Replay</button>
+            <button type="button" class="dp-btn" id="l-dp-speed" title="Playback speed">1×</button>
+            <label class="dp-voice"><input type="checkbox" id="l-dp-voice" checked> 🔊 Coach voice</label>
           </div>
         </div>
         <div class="bubble" id="l-tip-box">

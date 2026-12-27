@@ -937,16 +937,40 @@ function showLens(d) {
     $("l-howto").innerHTML = m.how_to.map((x) => `<li>${esc(x)}</li>`).join("");
     $("l-mistakes").innerHTML = m.mistakes.map((x) => `<li>${esc(x)}</li>`).join("");
     $("l-beginner").textContent = m.beginner_tip ? `💡 ${m.beginner_tip}` : "";
-    if (window.AkhadaDemos) AkhadaDemos.mount($("l-demo"), m.demo_move || m.name, "exercise");
+    lensPlayer?.destroy();
     if (d.tip) {
       $("l-coach").textContent = `${d.coach.emoji} ${d.coach.name} says`;
       $("l-tip").textContent = d.tip.text;
       $("l-audio").src = `data:audio/wav;base64,${d.tip.audio_wav_base64}`;
-      $("l-audio").play().catch(() => {});
-    }
+    } else $("l-audio").removeAttribute("src");
     $("l-tip-box").classList.toggle("hidden", !d.tip);
     $("l-result").classList.remove("hidden");
+    // The demo "video": the move on loop with each how-to step as a caption, the coach's voice along.
+    lensPlayer = AkhadaDemos.player($("l-demo"), m.demo_move || m.name, {
+      steps: m.how_to, reps: 4, audio: d.tip ? $("l-audio") : null,
+      onState: (st) => {
+        $("l-caption").innerHTML = st.step ? `<b>Step ${st.step}/${m.how_to.length}</b> ${esc(st.caption)}` : esc(st.caption);
+        $("l-dp-bar").style.width = `${st.progress * 100}%`;
+        $("l-dp-play").textContent = st.playing ? "⏸ Pause" : st.done ? "↺ Play again" : st.progress > 0 ? "▶ Resume" : "▶ Play demo";
+      },
+    });
+    lensPlayer.setVoice($("l-dp-voice").checked && !!d.tip);
+    $("l-dp-speed").textContent = "1×";
+    $("l-result").scrollIntoView({ behavior: "smooth", block: "start" });
+    lensPlayer.play();
 }
+
+let lensPlayer = null;
+const SPEEDS = [1, 0.5, 0.75];
+$("l-dp-play").onclick = () => lensPlayer?.toggle();
+$("l-dp-replay").onclick = () => lensPlayer?.replay();
+$("l-dp-speed").onclick = () => {
+  const cur = parseFloat($("l-dp-speed").textContent);
+  const next = SPEEDS[(SPEEDS.indexOf(cur) + 1) % SPEEDS.length];
+  $("l-dp-speed").textContent = `${next}×`;
+  lensPlayer?.setSpeed(next);
+};
+$("l-dp-voice").onchange = () => lensPlayer?.setVoice($("l-dp-voice").checked);
 
 $("l-use").onclick = () => {
   if (lensFocus) state.workout.focus = lensFocus;

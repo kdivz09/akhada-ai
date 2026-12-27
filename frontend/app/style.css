@@ -357,9 +357,7 @@ footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 8
 /* room scan + gym lens */
 .mic.scan { display: grid; place-items: center; cursor: pointer; }
 .lens-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
-.lens-head { display: flex; gap: 14px; align-items: center; }
-.lens-head .demo { margin: 0; width: 120px; flex: 0 0 120px; }
-.lens-head .demo-svg { width: 120px; height: 120px; }
+.lens-head { display: block; }
 .lens-head h2 { font-size: 20px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .chip { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: rgba(255,140,26,.15); color: var(--saffron-soft); }
@@ -407,3 +405,20 @@ footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 8
 .seg.inmode button { flex: 1; }
 .describe textarea { flex: 1; min-height: 48px; }
 .describe .go { margin-top: 8px; }
+
+/* demo player (Gym Lens) */
+.demo-player { margin-top: 12px; background: rgba(0,0,0,.25); border-radius: 16px; padding: 12px; }
+.dp-stage { position: relative; display: flex; flex-direction: column; align-items: center; }
+.dp-stage .demo-svg { width: min(260px, 70vw); height: min(260px, 70vw); }
+.dp-stage .demo-label { margin-top: 4px; }
+.dp-rep { position: absolute; top: 6px; right: 8px; font-size: 13px; font-weight: 700; color: var(--saffron-soft); }
+.dp-caption { text-align: center; font-size: 14px; line-height: 1.45; min-height: 42px; margin-top: 8px; color: var(--cream); }
+.dp-caption b { color: var(--saffron); margin-right: 4px; }
+.dp-bar { height: 5px; background: rgba(255,255,255,.12); border-radius: 99px; margin-top: 8px; overflow: hidden; }
+.dp-bar b { display: block; height: 100%; width: 0; background: var(--saffron); }
+.dp-ctl { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.dp-btn { background: rgba(255,255,255,.08); color: var(--cream); border: 1px solid var(--line); border-radius: 12px;
+  padding: 9px 12px; font-size: 14px; cursor: pointer; }
+.dp-btn.main { flex: 1; background: var(--saffron); color: #fff; border: 0; font-weight: 700; }
+.dp-voice { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.dp-voice input { width: auto; }
