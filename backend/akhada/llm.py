@@ -353,3 +353,42 @@ def parse_set_log(text: str) -> dict:
         "Extract reps and weight in kg (0 if not said) and how it felt. "
         "note: a short English summary of anything else they said, else an empty string.",
         text[:300], _SET_SCHEMA, "set_log")
+
+
+# ---------- hands-free commands ----------
+
+COMMANDS = ("done", "skip", "pause", "resume", "repeat", "none")
+
+# Common words for each command in the app's languages (lowercase, native script and Latin).
+_COMMAND_WORDS = {
+    "done": ["done", "finished", "complete", "ho gaya", "hogaya", "हो गया", "होगया", "पूरा हुआ", "ஆச்சு", "முடிஞ்சது",
+             "முடிந்தது", "হয়ে গেছে", "শেষ", "झालं", "झाले", "అయిపోయింది", "అయింది", "થઈ ગયું", "ಆಯ್ತು", "ಮುಗಿಯಿತು",
+             "കഴിഞ്ഞു", "ਹੋ ਗਿਆ", "ହୋଇଗଲା"],
+    "skip": ["skip", "next", "agla", "अगला", "आगे", "स्किप", "அடுத்தது", "ஸ்கிப்", "পরের", "स्किप करा", "తర్వాత", "આગળ",
+             "ಮುಂದೆ", "അടുത്തത്", "ਅਗਲਾ", "ପରବର୍ତ୍ତୀ"],
+    "pause": ["pause", "stop", "wait", "ruko", "रुको", "रुकिए", "रोको", "रुक", "நிறுத்து", "பாஸ்", "থামো", "थांब", "ఆపు",
+              "રોકો", "ನಿಲ್ಲಿಸು", "നിർത്ത്", "ਰੁਕੋ", "ରୁହ"],
+    "resume": ["resume", "continue", "start", "chalo", "चलो", "शुरू", "जारी", "தொடங்கு", "தொடரு", "চলো", "चला", "కొనసాగించు",
+               "ચાલો", "ಮುಂದುವರಿಸು", "തുടരൂ", "ਚਲੋ", "ଚାଲ"],
+    "repeat": ["repeat", "again", "phir se", "फिर से", "दोबारा", "मीण்டும்", "மீண்டும்", "আবার", "पुन्हा", "మళ్ళీ", "ફરીથી",
+               "ಮತ್ತೆ", "വീണ്ടും", "ਦੁਬਾਰਾ", "ପୁଣି"],
+}
+
+
+def parse_command(text: str) -> str:
+    """Map a short spoken phrase in any language to one guided-workout command."""
+    t = " ".join(text.lower().split())
+    if not t:
+        return "none"
+    for cmd in ("pause", "resume", "repeat", "skip", "done"):   # specific before general
+        if any(w in t for w in _COMMAND_WORDS[cmd]):
+            return cmd
+    data = _structured(
+        "A user mid-workout said a short phrase, in any Indian language or English. Which command did "
+        "they mean? done: finished this set. skip: next exercise. pause: stop for now. resume: carry "
+        "on. repeat: say it again. none: not a command.",
+        text[:200],
+        {"type": "object", "additionalProperties": False, "required": ["command"],
+         "properties": {"command": {"type": "string", "enum": list(COMMANDS)}}},
+        "command")
+    return data["command"] if data.get("command") in COMMANDS else "none"

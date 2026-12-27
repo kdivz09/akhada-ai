@@ -201,3 +201,17 @@ def test_own_voice_lines_drop_bulbul_tags(monkeypatch):
     c = custom_coach("Me", "myself", "my_voice", "happy", voice_clip=b"x" * 5000)
     assert tts.speak("<happy> Let's go! [LAUGH] Ten squats.", c, "en-IN").startswith(b"RIFF")
     assert sent and all("[" not in t and "<" not in t for t in sent)
+
+
+@pytest.mark.parametrize("phrase,command", [
+    ("हो गया", "done"), ("ஆச்சு", "done"), ("next", "skip"), ("अगला", "skip"),
+    ("ruko", "pause"), ("चलो", "resume"), ("फिर से", "repeat"), ("again please", "repeat"),
+])
+def test_hands_free_keywords_need_no_model_call(phrase, command):
+    from akhada.llm import parse_command
+    assert parse_command(phrase) == command
+
+
+def test_empty_phrase_is_no_command():
+    from akhada.llm import parse_command
+    assert parse_command("   ") == "none"

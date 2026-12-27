@@ -31,6 +31,7 @@ from akhada.diet import analyze_meal  # noqa: E402
 from akhada.language import detect_language, translate  # noqa: E402
 from akhada.lens import identify_machine, scan_space  # noqa: E402
 from akhada.report import MAX_REPORT_BYTES, analyze_report, read_document  # noqa: E402
+from akhada.llm import parse_command  # noqa: E402
 from akhada.llm import (INTENSITY, LANGUAGES, Profile, WorkoutSpec, make_workout,  # noqa: E402
                         parse_goal, parse_set_log, profile_text)
 from akhada.safety import check_plan  # noqa: E402
@@ -358,6 +359,17 @@ async def voice_set(audio: UploadFile = File(...)):
         if not heard["text"]:
             raise ValueError("I couldn't hear anything. Try again.")
         return {"transcript": heard["text"], "log": parse_set_log(heard["text"])}
+    return _sarvam_call(run)
+
+
+@app.post("/api/voice/command")
+async def voice_command(audio: UploadFile = File(...)):
+    """Hands-free mode: a short spoken phrase ("हो गया", "next", "ஆச்சு") becomes a workout command."""
+    data = await _read_upload(audio, MAX_AUDIO_BYTES, "recording")
+
+    def run():
+        heard = transcribe(data, audio.filename or "command.webm")
+        return {"transcript": heard["text"], "command": parse_command(heard["text"]) if heard["text"] else "none"}
     return _sarvam_call(run)
 
 

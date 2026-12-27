@@ -505,6 +505,8 @@ function renderGuided() {
   $("g-pause").classList.toggle("hidden", !(G.phase === "speaking" || G.phase === "rest"));
   $("g-pause").textContent = G.paused ? "▶ Resume" : "⏸ Pause";
   $("g-skip").classList.toggle("hidden", G.phase === "idle" || G.phase === "finished");
+  $("g-hands").classList.toggle("hidden", G.phase === "idle" || G.phase === "finished");
+  $("g-hands").classList.toggle("on", !!HF.stream);
 
   $("g-steps").innerHTML = G.segs.map((x, i) => {
     const cls = i < G.i || G.phase === "finished" ? "done" : i === G.i ? "current" : "";
@@ -560,9 +562,89 @@ function startRest(seconds) {
 }
 
 function stopGuided() {
+  stopHandsFree();
   clearInterval(G.timer); player.pause(); player.onended = null;
   G.phase = "idle"; G.i = -1; G.paused = false;
 }
+
+// ---------- hands-free commands (Saaras) ----------
+// The mic listens for the start of speech (simple loudness check), records that
+// phrase only (max 3.5 s), and Saaras + a keyword list turn it into a command.
+// It ignores sound while the coach is speaking, so the coach can't command itself.
+
+const HF = { stream: null, ctx: null, raf: 0, rec: null, busy: false };
+
+async function startHandsFree() {
+  if (HF.stream) return;
+  HF.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  HF.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const analyser = HF.ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  HF.ctx.createMediaStreamSource(HF.stream).connect(analyser);
+  const buf = new Float32Array(analyser.fftSize);
+  let loud = 0, quiet = 0, started = 0, noise = 0.01;
+  const type = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+
+  const tick = () => {
+    analyser.getFloatTimeDomainData(buf);
+    const rms = Math.sqrt(buf.reduce((a, x) => a + x * x, 0) / buf.length);
+    const coachTalking = !player.paused || HF.busy || activeRecorder;
+    if (!HF.rec) {
+      noise = 0.95 * noise + 0.05 * Math.min(rms, 0.05);           // track background level
+      loud = !coachTalking && rms > Math.max(0.03, noise * 3) ? loud + 1 : 0;
+      if (loud > 4) {                                              // ~80 ms of speech: start recording
+        const chunks = [];
+        HF.rec = new MediaRecorder(HF.stream, type ? { mimeType: type } : undefined);
+        HF.rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+        HF.rec.onstop = () => sendCommand(new Blob(chunks, { type: HF.rec?.mimeType || "audio/webm" }));
+        HF.rec.start(); started = performance.now(); quiet = 0;
+        $("g-heard").textContent = "👂 Listening…"; $("g-heard").classList.remove("hidden");
+      }
+    } else {
+      quiet = rms < Math.max(0.02, noise * 2) ? quiet + 1 : 0;
+      if (quiet > 40 || performance.now() - started > 3500) HF.rec.stop();   // ~0.7 s of silence
+    }
+    HF.raf = requestAnimationFrame(tick);
+  };
+  HF.raf = requestAnimationFrame(tick);
+  $("g-heard").textContent = "🎙️ Hands-free on. Say “done”, “skip”, “pause” or “repeat”, in any language.";
+  $("g-heard").classList.remove("hidden");
+}
+
+function stopHandsFree() {
+  cancelAnimationFrame(HF.raf);
+  if (HF.rec?.state === "recording") { HF.rec.onstop = null; HF.rec.stop(); }
+  HF.stream?.getTracks().forEach((t) => t.stop());
+  HF.ctx?.close().catch(() => {});
+  Object.assign(HF, { stream: null, ctx: null, rec: null, busy: false });
+  $("g-heard").classList.add("hidden");
+}
+
+async function sendCommand(blob) {
+  HF.rec = null;
+  if (blob.size < 1500) { $("g-heard").textContent = "🎙️ Hands-free on"; return; }
+  HF.busy = true;
+  try {
+    const d = await upload("/api/voice/command", "audio", blob, `command.${extFor(blob)}`);
+    const act = {
+      done: () => G.phase === "set" && $("g-done").click(),
+      skip: () => $("g-skip").click(),
+      pause: () => !G.paused && (G.phase === "speaking" || G.phase === "rest") && $("g-pause").click(),
+      resume: () => G.paused && $("g-pause").click(),
+      repeat: () => G.i >= 0 && playSeg(G.i),
+    }[d.command];
+    $("g-heard").textContent = d.transcript ? `🎙️ “${d.transcript}”${act ? ` → ${d.command}` : ""}` : "🎙️ Hands-free on";
+    if (act) { beep(1000, 60); act(); }
+  } catch { $("g-heard").textContent = "🎙️ Didn't catch that. Try again."; }
+  finally { HF.busy = false; }
+}
+
+$("g-hands").onclick = async () => {
+  hideError();
+  try { HF.stream ? stopHandsFree() : await startHandsFree(); }
+  catch (err) { stopHandsFree(); showError(err.name === "NotAllowedError" ? "Allow microphone access for hands-free mode." : err.message); }
+  renderGuided();
+};
 
 $("g-start").onclick = () => playSeg(0);
 $("g-done").onclick = setDone;
