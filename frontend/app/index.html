@@ -120,6 +120,8 @@
       <textarea id="pa-note" maxlength="300" rows="2" placeholder="Mummy, I made this for you. Please do it every morning. I love you!"></textarea>
     </label>
     <p class="note">Translated by Sarvam Mayura and spoken before the routine. Not medical advice.</p>
+    <button type="button" class="go vo-open" id="vo-open">🗣️ Voice-only mode: hand the phone over</button>
+    <p class="note">No reading needed: the coach speaks every step in their language, they answer by voice and say “हो गया” when done. Bookmark <code>?voice=1</code> on their phone to open it straight away.</p>
   </section>
 
   <!-- 2. Profile -->
@@ -200,6 +202,12 @@
       <button type="button" data-v="Park">🌳 Park</button>
       <button type="button" data-v="Kitchen">🍳 Kitchen</button>
       <button type="button" data-v="Office">💼 Office</button>
+    </div>
+    <label>Fasting today? <span class="hint">(the plan goes gentle)</span></label>
+    <div class="seg" id="w-fast" data-single>
+      <button type="button" data-v="">No</button>
+      <button type="button" data-v="vrat">🪔 Vrat</button>
+      <button type="button" data-v="roza">🌙 Roza</button>
     </div>
     <div class="air" id="air">
       <button type="button" class="ghost small" id="air-check">🌫️ Check air &amp; weather here</button>
@@ -352,6 +360,7 @@
           <option value="lose fat">🔥 Lose fat</option>
           <option value="stay fit">🙂 Stay fit</option>
           <option value="eat healthy as a diabetic">🩺 Diabetes-friendly</option>
+          <option value="eat well on a fasting day (vrat or roza): enough protein, fluids and energy">🪔 Vrat / Roza</option>
         </select>
       </label>
       <div class="seg inmode" id="d-mode" data-single>
@@ -513,6 +522,16 @@
   <footer>Built with Sarvam AI · #SarvamYearEndHackathon · AI-generated voices · Not medical advice</footer>
 </main>
 <audio id="player"></audio>
+<div id="vo" class="vo hidden" role="dialog" aria-label="Voice-only mode">
+  <button type="button" class="vo-x" id="vo-close" aria-label="Close">✕</button>
+  <div class="vo-who" id="vo-who">👵</div>
+  <div class="vo-demo" id="vo-demo"></div>
+  <div class="vo-say" id="vo-say"></div>
+  <button type="button" class="vo-big" id="vo-big">🎤</button>
+  <div class="vo-hint" id="vo-hint"></div>
+  <a class="vo-share hidden" id="vo-share" target="_blank" rel="noopener">💬 Tell the family on WhatsApp</a>
+</div>
+
 <script src="/static/demos.js"></script>
 <script src="/static/spotter-core.js"></script>
 <script src="/static/spotter.js"></script>

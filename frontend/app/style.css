@@ -466,3 +466,25 @@ footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 8
 .share-actions .go { width: auto; padding: 10px 20px; margin: 0; }
 .share-actions a.ghost { display: inline-flex; align-items: center; text-decoration: none; }
 #journal-share { margin-top: 10px; }
+
+/* voice-only parent mode */
+.vo-open { margin-top: 12px; }
+body.vo-mode { overflow: hidden; }
+.vo { position: fixed; inset: 0; z-index: 50; background: radial-gradient(circle at 50% 30%, #4a2410, #160b05 70%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 64px 20px 24px;
+  text-align: center; overflow-y: auto; }
+.vo > * { flex-shrink: 0; }
+.vo-x { position: absolute; top: 14px; right: 14px; background: rgba(255,255,255,.1); color: #fff; border: 0;
+  width: 44px; height: 44px; border-radius: 50%; font-size: 20px; cursor: pointer; }
+.vo-who { font-size: 52px; line-height: 1; }
+.vo-demo:empty { display: none; }
+.vo-demo .demo-svg { width: min(200px, 46vw, 26vh); height: min(200px, 46vw, 26vh); }
+.vo-say { font-size: clamp(18px, 4.6vw, 24px); line-height: 1.45; max-width: 640px; color: var(--cream); min-height: 2em;
+  max-height: 26vh; overflow-y: auto; }
+.vo-big { width: min(170px, 42vw, 22vh); aspect-ratio: 1; height: auto; border-radius: 50%; border: 0; cursor: pointer;
+  background: linear-gradient(135deg, #ff8c1a, #d9480f); color: #fff; font-size: clamp(56px, 14vw, 84px); font-weight: 800;
+  box-shadow: 0 0 0 12px rgba(255,140,26,.18), 0 18px 40px rgba(0,0,0,.45); }
+.vo-big.listen { background: var(--red); animation: pulse 1s infinite; }
+.vo-big.wait { opacity: .7; }
+.vo-hint { font-size: 22px; color: var(--muted); min-height: 1.4em; }
+.vo-share { background: #25d366; color: #fff; text-decoration: none; font-size: 20px; font-weight: 700; padding: 14px 22px; border-radius: 16px; }

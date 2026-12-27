@@ -52,6 +52,8 @@ class WorkoutSpec:
     notes: str = ""
     outside: str = ""        # air quality and weather right now, from the browser (Open-Meteo)
     comeback_days: int = 0   # days since the last finished workout, when coming back after a break
+    fasting: str = ""        # "", "vrat" (Hindu fast) or "roza" (Ramadan fast, no water)
+    local_hour: int | None = None   # the user's local hour, to time a roza workout around iftar
 
 
 _RULES = """Rules:
@@ -172,6 +174,26 @@ _PLACE_RULES = {
 }
 
 
+def _roza(hour: int | None) -> str:
+    when = ""
+    if hour is not None:
+        when = (" It is after sunset now: if they broke the fast (iftar) at least an hour ago, normal moderate "
+                "training is fine; remind them to drink water between iftar and sehri." if hour >= 19 or hour < 4
+                else " It is daytime, during the fast: keep it very light.")
+    return ("I am keeping a roza (Ramadan fast): no food AND no water until iftar. Only gentle moves, no sweating, "
+            "no heat, no HIIT, 20 minutes or less; stop if dizzy. Best time is 1 to 2 hours after iftar." + when)
+
+
+# Fasting days (vrat, roza): gentler plans, and the coach knows why.
+_FAST_RULES = {
+    "vrat": lambda hour: ("I am keeping a vrat (fast) today, e.g. Navratri or Ekadashi: low energy. Gentle to moderate "
+                          "only: yoga, mobility, walking, light strength; no HIIT, no heavy lifting, no long cardio. "
+                          "Remind me to sip water if my vrat allows it, and to stop if I feel dizzy. You may suggest "
+                          "a vrat-friendly snack after (fruit, makhana, curd, sabudana, peanuts)."),
+    "roza": _roza,
+}
+
+
 def _context_lines(spec: WorkoutSpec, for_parent: bool) -> list[str]:
     lines = []
     if spec.duration_min <= 5:
@@ -182,6 +204,8 @@ def _context_lines(spec: WorkoutSpec, for_parent: bool) -> list[str]:
     if spec.outside:
         lines.append(f"- Outside right now: {spec.outside} Mention it in one short line and adapt the plan "
                      "(bad air or heat: indoors, no heavy-breathing cardio; cold: longer warm-up).")
+    if spec.fasting in _FAST_RULES:
+        lines.append(f"- {_FAST_RULES[spec.fasting](spec.local_hour)}")
     if spec.comeback_days >= 2 and not for_parent:
         lines.append(f"- I am coming back after {spec.comeback_days} days off. No guilt and no teasing: welcome me "
                      "back warmly, keep it short and easy (about 70% effort), and remind me of one rule: never miss twice.")
@@ -258,6 +282,8 @@ def make_workout(coach: Coach, language_code: str = "hi-IN", *,
     profile = profile or Profile()
     spec = spec or WorkoutSpec()
     intensity = min(max(int(intensity), 1), 5)
+    if spec.fasting in ("vrat", "roza"):   # fasting day: never more than "easy"
+        intensity = min(intensity, 2)
 
     system = "\n\n".join([
         f"You are {coach.name}, a fitness coach in the Akhada AI app.\n"

@@ -269,3 +269,13 @@ def test_week_stats_counts_only_the_last_7_days():
          {"date": "2026-12-28", "completed": False, "duration_min": 20},
          {"date": "bad", "completed": True, "duration_min": 99}]
     assert week_stats(h, "2026-12-28") == {"workouts": 3, "minutes": 33, "days": 2, "skipped": 1}
+
+
+def test_fasting_days_reach_the_planner():
+    from akhada.llm import Profile, WorkoutSpec, _user_message
+
+    vrat = _user_message(Profile(), WorkoutSpec(fasting="vrat"), [])
+    assert "vrat" in vrat and "no HIIT" in vrat
+    day = _user_message(Profile(), WorkoutSpec(fasting="roza", local_hour=14), [])
+    night = _user_message(Profile(), WorkoutSpec(fasting="roza", local_hour=21), [])
+    assert "no water" in day and "during the fast" in day and "after sunset" in night

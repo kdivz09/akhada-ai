@@ -36,7 +36,8 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 | **Dropping off in weeks 2 to 4.** Only 15% keep a new habit for 3 to 5 weeks ([Habuild survey](https://www.passionateinmarketing.com/43-of-indians-drop-wellness-habits-due-to-routine-disruptions-reveals-habuild-survey/)) | 🙏 Comeback coach, weekly voice report, streaks, a coach that remembers |
 | **Gym intimidation**, especially for women and beginners | 📷 Gym Lens explains any machine, 📹 AI Spotter checks form privately at home |
 | **Apps that don't fit Indian life**: English-only, silent, no idea what a *katori* of rajma is ([IIIT Hyderabad study](https://blogs.iiit.ac.in/?p=30606)) | 🗣️ A coach you hear in 11 languages, 🍛 Diet Dost for Indian food, 🌫️ smog- and heat-aware plans |
-| **Health worries** and parents who can't use English apps | 📄 Health report reader, 🛡️ Prism safety check, 👩‍🦳 Ghar Ka Gym |
+| **Health worries** and parents who can't use English apps | 📄 Health report reader, 🛡️ Prism safety check, 👩‍🦳 Ghar Ka Gym, 🗣️ voice-only mode |
+| **Festivals and fasting** (Navratri, Ekadashi, Ramadan) break routines | 🪔 Vrat / Roza mode keeps you moving, gently |
 
 ## ✨ What you can do
 
@@ -52,6 +53,8 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 | 📄 | **Health report reader** | Upload a lab report or doctor's note (photo or PDF). Each result is flagged high/low/normal with what it means for exercise and food, the plan follows it (e.g. *"high BP: no heavy lifting"*), and your coach explains it out loud. |
 | 🧠 | **A coach that remembers** | Your last 5 sessions and your post-workout **voice journal** go into the next plan: *"Riya, yesterday your knees hurt, so today we go easy."* |
 | 👩‍🦳 | **Ghar Ka Gym** | Set up a gentle routine for your parent. Type a message in English; they hear it in their own language, in a warm voice, before the routine. |
+| 🗣️ | **Voice-only mode for parents** | For a parent who can't read the screen: one big button. The coach greets them in their language, they say how they feel (*"இன்னைக்கு முட்டி வலிக்குது"*), a gentle chair routine is made for that, and they say *"முடிஞ்சது"* / *"हो गया"* to move on. At the end the family gets a WhatsApp message. Open it with `?voice=1`. |
+| 🪔 | **Vrat / Roza mode** | Fasting today? The plan goes gentle (no HIIT, no heavy lifting), the coach reminds you about water and dizziness, a roza workout is timed around iftar, Prism knows you're fasting, and Diet Dost has a vrat / roza goal. |
 | 🍛 | **Diet Dost** | Snap your thali, **or type or say what you ate** (*"2 roti, ek katori dal"*). Each dish is identified with calories and protein, and your coach gives you a spoken tip. |
 | 📷 | **Gym Lens** | New to the gym? Photograph any machine, **or type or say its name**. It's named, you get how-to steps and common mistakes, and a **demo player** (▶ play, ⏸ pause, ↺ replay, slow motion) shows the move with each step as a caption while your coach explains it. |
 | 🏠 | **Room scan** | Photograph your room, gym or park and the builder fills in the equipment it can see. |
@@ -71,6 +74,8 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 | <img src="docs/screenshots/03-guided-workout.png" width="400" alt="Guided workout with stick-figure demo"> | <img src="docs/screenshots/04-health-report.png" width="400" alt="Health report findings and plan rule"> |
 | **Comeback coach and chai-break** | **Share card** |
 | <img src="docs/screenshots/10-comeback-chai.png" width="400" alt="Comeback banner and chai-break buttons"> | <img src="docs/screenshots/09-share-card.png" width="300" alt="Shareable progress card"> |
+| **Voice-only mode for parents** | |
+| <img src="docs/screenshots/11-voice-only-parent.png" width="300" alt="Voice-only parent mode in Tamil"> | |
 | **Gym Lens with demo player** | **Diet Dost** |
 | <img src="docs/screenshots/05-gym-lens.png" width="400" alt="Gym Lens explaining a lat pulldown"> | <img src="docs/screenshots/06-type-or-speak.png" width="400" alt="Type or speak your meal"><br><img src="docs/screenshots/07-diet-dost.png" width="400" alt="Diet Dost result"> |
 
@@ -93,6 +98,7 @@ Every step of the loop runs on Sarvam: voice in, plan, safety check, voice out.
  🎙️ journal ──► Dictate ──► remembered in the next plan
  🙌 "हो गया" ──► Saaras ──► done / skip / pause / repeat
  💌 note to Mummy ──► Mayura translate ──► Bulbul v4 Pro
+ 🗣️ parent speaks ──► Saaras ──► 105B + Prism ──► Bulbul (lines by Mayura, classic-colloquial)
  🌫️ AQI + weather (Open-Meteo, in the browser) ──► Sarvam 105B adapts the plan
  📅 your week ──► Sarvam 105B ──► Bulbul v4 Pro: weekly voice report
 ```
@@ -155,7 +161,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-61 offline tests cover text chunking for Bulbul's 500-character limit, tag handling, coaches and own-voice coaches, prompt building, health-report rules, hands-free commands, API input limits, caching and the rate limiter, the Token Factory model fallback, and blank model replies, chai-break / air / comeback prompts and weekly stats. The AI Spotter's rep counter is tested in Node with synthetic poses (full reps, half reps, too-fast reps, out of frame). No API key is needed.
+63 offline tests cover text chunking for Bulbul's 500-character limit, tag handling, coaches and own-voice coaches, prompt building, health-report rules, hands-free commands, API input limits, caching and the rate limiter, the Token Factory model fallback, and blank model replies, chai-break / air / comeback / fasting prompts, weekly stats and the voice-only line list. The AI Spotter's rep counter is tested in Node with synthetic poses (full reps, half reps, too-fast reps, out of frame). No API key is needed.
 
 ## 📁 Project structure
 

@@ -13,8 +13,8 @@ TRANSLITERATE_LANGS = {"hi-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od
 
 
 def translate(text: str, target_language_code: str, source_language_code: str = "auto",
-              speaker_gender: str | None = None) -> str:
-    """Translate with Mayura in a natural, spoken style."""
+              speaker_gender: str | None = None, mode: str = "modern-colloquial") -> str:
+    """Translate with Mayura in a natural, spoken style ("classic-colloquial" uses fewer English words)."""
     if source_language_code == target_language_code:
         return text
     kwargs = {}
@@ -25,7 +25,7 @@ def translate(text: str, target_language_code: str, source_language_code: str = 
         source_language_code=source_language_code,
         target_language_code=target_language_code,
         model="mayura:v1",
-        mode="modern-colloquial",
+        mode=mode,
         **kwargs,
     )
     return response.translated_text

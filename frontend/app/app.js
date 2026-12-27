@@ -26,7 +26,7 @@ const DEFAULTS = {
   coachKey: "dadi",
   customCoaches: [],
   profile: { name: "", age: "", level: "beginner", injuries: "", health: "" },
-  workout: { duration: "20", focus: "Full body", location: "Gym", equipment: [], notes: "" },
+  workout: { duration: "20", focus: "Full body", location: "Gym", equipment: [], notes: "", fasting: "", fastDate: "" },
   voice: { intensity: 3, emotion: null, pace: null, pitch: 0, loudness: 1 },
   mode: "quick",
   who: "me",
@@ -278,6 +278,8 @@ function bindWorkout() {
   bindSeg("w-focus", () => w.focus, (v) => { w.focus = v; });
   bindSeg("w-location", () => w.location, (v) => { w.location = v; });
   bindSeg("w-equipment", () => w.equipment, (v) => { w.equipment = v; });
+  if (w.fastDate !== today()) w.fasting = "";   // a fast is for one day only
+  bindSeg("w-fast", () => w.fasting || "", (v) => { w.fasting = v; w.fastDate = today(); });
   $("w-notes").value = w.notes;
   $("w-notes").addEventListener("input", () => { w.notes = $("w-notes").value; save(); });
 }
@@ -337,7 +339,8 @@ function buildRequest() {
     custom_coach: c.custom ? coachPayload(c) : null,
     profile: { name: p.name.trim(), age: age >= 10 && age <= 100 ? age : null, level: p.level, injuries: p.injuries.trim(), health: (p.health || "").slice(0, 300) },
     workout: { duration_min: parseInt(w.duration, 10), focus: w.focus, location: w.location, equipment: w.equipment, notes: w.notes.trim(),
-      outside: freshAir()?.text || "", comeback_days: state.who === "me" ? Math.min(daysSinceLast() ?? 0, 365) : 0 },
+      outside: freshAir()?.text || "", comeback_days: state.who === "me" ? Math.min(daysSinceLast() ?? 0, 365) : 0,
+      fasting: w.fastDate === today() ? w.fasting || "" : "", local_hour: new Date().getHours() },
     voice: { pace: v.pace, pitch: v.pitch, loudness: v.loudness, emotion: v.emotion },
     intensity: v.intensity,
     history: state.history.filter((h) => !h.for_parent).slice(-5).map((h) => ({
@@ -446,6 +449,7 @@ $("q-replay").onclick = () => { $("q-audio").currentTime = 0; $("q-audio").play(
 // ---------- guided workout player ----------
 
 const player = $("player");
+const VO = { on: false, stage: "hello", audio: new Audio(), lines: new Map(), doneSaid: false };
 const G = { segs: [], i: -1, phase: "idle", set: 1, timer: null, left: 0, paused: false, coach: null, historyId: null };
 
 function playOnce(b64) { player.onended = null; player.src = `data:audio/wav;base64,${b64}`; player.play().catch(() => {}); }
@@ -500,7 +504,7 @@ function renderGuided() {
   const demoKey = demoSeg ? `${G.i}:${demoSeg.exercise || demoSeg.type}` : "";
   if (demoKey !== G.demoKey) {
     G.demoKey = demoKey;
-    if (demoSeg && demoSeg.type !== "message" && window.AkhadaDemos) AkhadaDemos.mount($("g-demo"), demoSeg.exercise, demoSeg.type);
+    if (demoSeg && demoSeg.type !== "message" && window.AkhadaDemos) AkhadaDemos.mount(VO.on ? $("vo-demo") : $("g-demo"), demoSeg.exercise, demoSeg.type);
     else if (window.AkhadaDemos) AkhadaDemos.stop();
   }
   $("g-demo").classList.toggle("hidden", !demoKey || demoSeg?.type === "message");
@@ -525,6 +529,7 @@ function renderGuided() {
     const meta = x.type === "exercise" ? `${esc(x.sets)} × ${esc(x.reps)}` : "";
     return `<li class="${cls}"><span class="ic">${ic}</span><span class="nm">${esc(segLabel(x))}</span><span>${meta}</span></li>`;
   }).join("");
+  if (VO.on) voPaint();
 }
 
 function playSeg(i) {
@@ -886,6 +891,134 @@ function renderHistory() {
 $("h-clear").onclick = () => {
   state.history = []; save(); renderHistory();
 };
+
+// ---------- voice-only parent mode ----------
+// For a parent who can't read the screen: one big button, the coach speaks every step
+// in their language (Mayura + Bulbul), they answer by voice (Saaras) and say "हो गया".
+
+const DONE_WORD = { "hi-IN": "हो गया", "ta-IN": "முடிஞ்சது", "te-IN": "అయిపోయింది", "bn-IN": "হয়ে গেছে", "mr-IN": "झालं",
+  "gu-IN": "થઈ ગયું", "kn-IN": "ಆಯ್ತು", "ml-IN": "കഴിഞ്ഞു", "pa-IN": "ਹੋ ਗਿਆ", "od-IN": "ହେଇଗଲା", "en-IN": "done" };
+const PARENT_EMOJI = { Mummy: "👩", Papa: "👨", Nani: "👵", Nana: "👴", Dadi: "👵", Dada: "👴", Amma: "👩", Appa: "👨" };
+
+function voFetch(line) {
+  const c = currentCoach(), p = state.parent;
+  const key = `${line}|${p.relation}|${p.language}|${c.id || c.key}`;
+  if (!VO.lines.has(key)) {
+    const req = api("/api/say", { line, relation: p.relation, language: p.language,
+      coach: c.custom ? "dadi" : c.key, custom_coach: c.custom ? coachPayload(c) : null });
+    VO.lines.set(key, req);
+    req.catch(() => VO.lines.delete(key));
+  }
+  return VO.lines.get(key);
+}
+
+async function voLine(line) {
+  const d = await voFetch(line);
+  $("vo-say").textContent = d.text;
+  VO.audio.src = `data:audio/wav;base64,${d.audio_wav_base64}`;
+  await new Promise((ok) => { VO.audio.onended = ok; VO.audio.play().catch(ok); });
+}
+
+function voSet(stage, big, hint = "") {
+  VO.stage = stage;
+  $("vo-big").textContent = big;
+  $("vo-big").classList.toggle("listen", stage === "listening");
+  $("vo-big").classList.toggle("wait", stage === "making" || stage === "speaking");
+  $("vo-hint").textContent = hint;
+}
+
+async function openVoiceOnly() {
+  hideError();
+  stopGuided();
+  state.who = "parent"; save(); repaintSegs();
+  VO.on = true; VO.doneSaid = false;
+  document.body.classList.add("vo-mode");
+  $("vo").classList.remove("hidden");
+  $("vo-share").classList.add("hidden");
+  $("vo-demo").innerHTML = "";
+  $("vo-who").textContent = PARENT_EMOJI[state.parent.relation] || "🙂";
+  voSet("hello", "🔊", "");
+  try { await voLine("hello"); } catch (err) { $("vo-say").textContent = err.message; }
+  voSet("ask", "🎤", "🎤 ➜ 🗣️");
+  for (const l of ["making", "start", "done", "again"]) voFetch(l).catch(() => {});   // ready before they're needed
+}
+
+function closeVoiceOnly() {
+  VO.on = false; VO.audio.pause();
+  stopGuided(); AkhadaDemos?.stop();
+  document.body.classList.remove("vo-mode");
+  $("vo").classList.add("hidden");
+  renderGuided();
+}
+
+async function voAsk() {
+  VO.audio.pause();
+  let blob;
+  try {
+    voSet("listening", "■", "🗣️ …");
+    blob = await record($("vo-big"), 15);
+  } catch (err) { voSet("ask", "🎤", ""); $("vo-say").textContent = err.message; return; }
+  $("vo-big").textContent = "■";
+  if (!blob) return;            // the tap that stopped the recording
+  voSet("making", "⏳", "");
+  try {
+    const heard = await upload("/api/voice/goal", "audio", blob, `feel.${extFor(blob)}`);
+    $("vo-say").textContent = `“${heard.transcript}”`;
+    const making = voLine("making").catch(() => {});
+    const minutes = Math.min(Math.max(parseInt(heard.workout?.duration_min, 10) || 10, 5), 15);
+    const req = buildRequest();
+    req.mode = "guided";
+    Object.assign(req.workout, { duration_min: minutes, focus: "Full body", location: "Home", equipment: ["Chair"],
+      notes: `How I feel today, in my own words: ${heard.transcript}`.slice(0, 300) });
+    const d = await api("/api/coach", req);
+    await making;
+    G.historyId = addHistory(d);
+    showGuided(d);
+    voSet("speaking", "🔊", "");
+    await voLine("start");
+    voSet("ready", "▶", "▶");
+  } catch (err) {
+    voSet("ask", "🎤", "🎤 ➜ 🗣️");
+    try { await voLine("again"); } catch { $("vo-say").textContent = err.message; }
+  }
+}
+
+// While the workout runs, the overlay mirrors the guided player.
+function voPaint() {
+  if (VO.stage !== "workout" && VO.stage !== "done") return;
+  const s = G.segs[G.i];
+  if (G.phase === "speaking") { voSet("workout", "🔊", ""); $("vo-say").innerHTML = s ? withTags(s.text) : ""; }
+  else if (G.phase === "set") voSet("workout", "✓", `${G.set} / ${parseInt(s.sets, 10) || 1} · “${DONE_WORD[state.parent.language] || "done"}” ✓`);
+  else if (G.phase === "rest") voSet("workout", `${G.left}`, "😮‍💨");
+  else if (G.phase === "finished" && !VO.doneSaid) {
+    VO.doneSaid = true;
+    stopHandsFree();
+    AkhadaDemos?.stop(); $("vo-demo").innerHTML = "";
+    voSet("done", "🎉", "");
+    const p = state.parent;
+    const mins = state.history.find((h) => h.id === G.historyId)?.duration_min || "";
+    const msg = `✅ ${p.name || p.relation} finished today's ${mins}-minute exercise with Akhada AI! 🙏💪`;
+    $("vo-share").href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    $("vo-share").classList.remove("hidden");
+    voLine("done").catch(() => {});
+  }
+}
+
+$("vo-big").onclick = async () => {
+  if (VO.stage === "ask" || VO.stage === "listening" || VO.stage === "hello") return voAsk();
+  if (VO.stage === "ready") {
+    VO.stage = "workout";
+    startHandsFree().catch(() => {});      // "हो गया" works without touching the screen
+    return playSeg(0);
+  }
+  if (VO.stage === "workout") {
+    if (G.phase === "set") setDone();
+    else if (G.phase === "rest") $("g-skip").click();
+  }
+  if (VO.stage === "done") closeVoiceOnly();
+};
+$("vo-open").onclick = openVoiceOnly;
+$("vo-close").onclick = closeVoiceOnly;
 
 // ---------- chai-break and comeback ----------
 
@@ -1410,6 +1543,7 @@ async function init() {
   $("journal-mic").onclick = recordJournal;
   paintAir();
   renderComeback();
+  if (new URLSearchParams(location.search).has("voice")) openVoiceOnly();   // bookmark for a parent's phone
   bindDescribe("d", "dietMode", "/api/diet/text", (d) => showDiet(d),
     ["🍛 Sarvam 105B is reading your meal…", "🔥 Counting calories and protein…", "🌐 Translating your tip…", "🔊 Your coach is recording a tip…"]);
   bindDescribe("l", "lensMode", "/api/lens/text", (d) => showLens(d),

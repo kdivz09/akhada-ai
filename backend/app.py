@@ -90,6 +90,8 @@ class WorkoutIn(BaseModel):
     notes: str = Field("", max_length=300)
     outside: str = Field("", max_length=200)          # air quality + weather, read in the browser
     comeback_days: int = Field(0, ge=0, le=365)       # days since the last finished workout
+    fasting: Literal["", "vrat", "roza"] = ""         # fasting day: gentler plan
+    local_hour: int | None = Field(None, ge=0, le=23)  # for timing a roza workout around iftar
 
 
 class CustomCoachIn(BaseModel):
@@ -214,6 +216,10 @@ async def _read_upload(upload: UploadFile, limit: int, kind: str) -> bytes:
     return data
 
 
+_FASTING_NOTE = {"vrat": " Fasting today (vrat): low energy, little food.",
+                 "roza": " Fasting today (roza): no food and no water since dawn."}
+
+
 def _safe_plan(coach, req: CoachRequest, profile: Profile, spec: WorkoutSpec, for_parent: bool):
     """Generate a plan, check it with Sarvam Prism, and regenerate once if it looks unsafe."""
     kwargs = dict(profile=profile, spec=spec, intensity=req.intensity, mode=req.mode,
@@ -224,13 +230,14 @@ def _safe_plan(coach, req: CoachRequest, profile: Profile, spec: WorkoutSpec, fo
 
     safety, regenerated = None, False
     try:
-        safety = check_plan(profile_text(profile), names(workout))
+        who = profile_text(profile) + _FASTING_NOTE.get(spec.fasting, "")
+        safety = check_plan(who, names(workout))
         if safety["verdict"] == "unsafe":
             workout = make_workout(coach, language, **kwargs, safety_feedback=(
                 "A safety check flagged the previous plan as risky for this user. Choose only "
                 "gentle, low-impact exercises that cannot strain their injuries or age."))
             regenerated = True
-            safety = check_plan(profile_text(profile), names(workout))
+            safety = check_plan(who, names(workout))
     except Exception as e:  # the safety check must never block a workout
         print(f"Prism safety check skipped: {_short_error(e)}", flush=True)
     if safety is not None:
@@ -634,6 +641,56 @@ def preview_voice(req: PreviewRequest):
             _preview_cache[(req.coach, req.language)] = b64
         return {"audio_wav_base64": b64, "cached": False}
     return _sarvam_call(run)
+
+
+# Voice-only parent mode: the coach speaks every step, so a parent who can't read can use the app.
+# A fixed list (not free text), so the endpoint can't be used to voice anything else.
+PARENT_LINES = {
+    "hello": "Hello {who}! I am your exercise coach. Press the big button and tell me how you feel today, "
+             "and if anything hurts.",
+    "making": "Thank you, {who}. I am making a gentle exercise for you. Please wait one minute.",
+    "start": "Your exercise is ready. Sit or stand near a wall or a chair. Press the big button to begin.",
+    "done": "Very good, {who}! You finished today's exercise. I will tell your family. See you tomorrow!",
+    "again": "Sorry, I could not hear you. Press the big button and speak again.",
+}
+RELATIONS = {"Mummy", "Papa", "Nani", "Nana", "Dadi", "Dada", "Amma", "Appa"}
+_say_cache: dict[tuple, str] = {}
+
+
+class SayIn(BaseModel):
+    line: Literal["hello", "making", "start", "done", "again"]
+    relation: str = "Mummy"
+    language: str = "hi-IN"
+    coach: str = "dadi"
+    custom_coach: CustomCoachIn | None = None
+
+
+@app.post("/api/say")
+def say_line(req: SayIn):
+    """One fixed line of voice-only parent mode, translated by Mayura and spoken by Bulbul (cached)."""
+    if req.language not in LANGUAGES:
+        raise HTTPException(400, f"Unsupported language {req.language!r}.")
+    if req.relation not in RELATIONS:
+        raise HTTPException(400, "Unknown relation.")
+    key = (req.line, req.relation, req.language, req.coach if not req.custom_coach else
+           (req.custom_coach.speaker, req.custom_coach.name, hash(req.custom_coach.voice_clip_b64)))
+    if key in _say_cache:
+        return {**_say_cache_value(key), "cached": True}
+
+    def run():
+        c = _resolve_coach(req.coach, req.custom_coach)
+        en = PARENT_LINES[req.line].format(who=req.relation)
+        # classic-colloquial: everyday words with little English, for parents who don't speak it
+        text = (translate(en, req.language, source_language_code="en-IN", mode="classic-colloquial")
+                if req.language != "en-IN" else en)
+        _say_cache[key] = (text, _b64(speak(text, c, language_code=req.language)))
+        return {**_say_cache_value(key), "cached": False}
+    return _sarvam_call(run)
+
+
+def _say_cache_value(key: tuple) -> dict:
+    text, audio = _say_cache[key]
+    return {"text": text, "audio_wav_base64": audio}
 
 
 @app.get("/api/health")

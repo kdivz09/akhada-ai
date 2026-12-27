@@ -111,3 +111,10 @@ def test_week_report_and_new_workout_fields_validate():
     bad = {"workout": {"duration_min": 2}}
     assert client.post("/api/coach", json=bad).status_code == 422          # 3 minutes is the shortest
     assert client.post("/api/coach", json={"workout": {"outside": "x" * 201}}).status_code == 422
+
+
+def test_voice_only_lines_are_a_fixed_list():
+    assert client.post("/api/say", json={"line": "anything I want"}).status_code == 422
+    assert client.post("/api/say", json={"line": "hello", "relation": "Boss"}).status_code == 400
+    assert client.post("/api/say", json={"line": "hello", "language": "xx-IN"}).status_code == 400
+    assert client.post("/api/coach", json={"workout": {"fasting": "keto"}}).status_code == 422
