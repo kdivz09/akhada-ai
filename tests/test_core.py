@@ -162,3 +162,15 @@ def test_vision_rejects_unsupported_images():
     from akhada.lens import identify_machine
     with pytest.raises(ValueError):
         identify_machine(b"x", "image/gif")
+
+
+def test_gym_words_stay_latin_for_the_pronunciation_dictionary():
+    # only kept words are Latin here, so no transliterate call is needed
+    line = "आज HIIT है, फिर AMRAP [LAUGH]"
+    assert to_native_script(line, "hi-IN") == line
+
+
+def test_pronunciation_dictionary_covers_tricky_gym_words():
+    from akhada.pronunciation import GYM_WORDS, KEEP_LATIN
+    assert {"HIIT", "AMRAP", "RDL"} <= set(GYM_WORDS["en-IN"]) and "HIIT" in KEEP_LATIN["hi-IN"]
+    assert all(len(words) <= 100 for words in GYM_WORDS.values())   # API limit per dictionary

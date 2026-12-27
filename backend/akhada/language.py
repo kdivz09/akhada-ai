@@ -40,14 +40,22 @@ def to_native_script(text: str, language_code: str) -> str:
     # Tags like [LAUGH] are Latin too, so look for English words outside them.
     if language_code not in TRANSLITERATE_LANGS or not _LATIN.search(_TAG_SPLIT.sub("", text)):
         return text
-    client = get_client()
+    from .pronunciation import KEEP_LATIN   # gym words the pronunciation dictionary says better
+    keep = KEEP_LATIN.get(language_code)
+    keep_re = re.compile(r"\b(" + "|".join(map(re.escape, sorted(keep, key=len, reverse=True))) + r")\b") if keep else None
     parts = []
     for piece in _TAG_SPLIT.split(text):
-        if piece and not _TAG_SPLIT.fullmatch(piece) and _LATIN.search(piece):
-            piece = client.text.transliterate(
-                input=piece, source_language_code="auto", target_language_code=language_code,
-            ).transliterated_text
-        parts.append(piece)
+        if not piece or _TAG_SPLIT.fullmatch(piece) or not _LATIN.search(piece):
+            parts.append(piece)
+            continue
+        for sub in (keep_re.split(piece) if keep_re else [piece]):
+            if sub and _LATIN.search(sub) and not (keep_re and keep_re.fullmatch(sub)):
+                core = sub.strip()   # the API drops edge spaces; put them back
+                lead, trail = sub[:len(sub) - len(sub.lstrip())], sub[len(sub.rstrip()):]
+                sub = lead + get_client().text.transliterate(
+                    input=core, source_language_code="auto", target_language_code=language_code,
+                ).transliterated_text + trail
+            parts.append(sub)
     return "".join(parts)
 
 

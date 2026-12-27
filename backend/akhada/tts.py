@@ -98,6 +98,10 @@ def speak(text: str, coach: Coach, language_code: str = "hi-IN",
     chunks = chunk_text(text, emotion)
     if not chunks:
         raise ValueError("The coach script had no words to speak.")
+    from .pronunciation import GYM_WORDS, dictionary_id
+    extra = {}
+    if language_code in GYM_WORDS and (did := dictionary_id()):
+        extra["dict_id"] = did      # say HIIT, AMRAP, RDL... correctly
     parts = []
     for chunk in chunks:
         response = client.text_to_speech.convert(
@@ -108,6 +112,7 @@ def speak(text: str, coach: Coach, language_code: str = "hi-IN",
             pace=pace,
             pitch=pitch,
             loudness=loudness,
+            **extra,
         )
         parts.append(base64.b64decode("".join(response.audios)))
     return parts[0] if len(parts) == 1 else _join_wavs(parts)
