@@ -1,0 +1,17 @@
+# One-click deploy on Render: https://render.com/deploy
+# Add SARVAM_API_KEY in the Render dashboard; it is never stored in this repo.
+services:
+  - type: web
+    name: akhada-ai
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: AKHADA_RATE_LIMIT
+        value: "40"

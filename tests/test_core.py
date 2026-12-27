@@ -1,0 +1,131 @@
+"""Offline tests: no Sarvam API key or network needed.
+
+Run from the repo root:  pytest -q
+"""
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT))
+
+from akhada.coaches import COACHES, EMOTIONS, VOICES, custom_coach, get_coach  # noqa: E402
+from akhada.language import to_native_script  # noqa: E402
+from akhada.llm import (LANGUAGES, Profile, WorkoutSpec, _history_lines, _n_exercises,  # noqa: E402
+                        _user_message, _valid, profile_text)
+from akhada.tts import MAX_CHARS, chunk_text, has_speech  # noqa: E402
+
+
+# ---------- text chunking for Bulbul (500-char limit) ----------
+
+def test_short_text_is_one_chunk_with_emotion_tag():
+    assert chunk_text("Go go go!", "shout") == ["<shout>Go go go!"]
+
+
+def test_long_text_splits_under_limit_and_keeps_tag():
+    text = "यह एक वाक्य है। " * 80
+    chunks = chunk_text(text, "happy")
+    assert len(chunks) > 1
+    assert all(len(c) <= MAX_CHARS for c in chunks)
+    assert all(c.startswith("<happy>") for c in chunks)
+
+
+def test_one_huge_sentence_is_hard_split():
+    chunks = chunk_text("word " * 300, "sad")
+    assert all(len(c) <= MAX_CHARS for c in chunks)
+
+
+def test_tag_only_pieces_are_never_sent_alone():
+    assert chunk_text("[LAUGH]", "happy") == []
+    assert chunk_text("Well done! [SIGH]", "sad") == ["<sad>Well done! [SIGH]"]
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("<happy>[LAUGH] [SIGH]", False),
+    ("...", False),
+    ("", False),
+    ("<happy>வணக்கம்", True),
+    ("Push!", True),
+])
+def test_has_speech(text, expected):
+    assert has_speech(text) is expected
+
+
+# ---------- transliteration guard ----------
+
+def test_native_script_untouched_without_latin_letters():
+    # No Latin letters means no API call is needed.
+    line = "आज छाती का दिन है। [LAUGH]"
+    assert to_native_script(line, "hi-IN") == line
+
+
+def test_english_is_never_transliterated():
+    line = "Chest day today!"
+    assert to_native_script(line, "en-IN") == line
+
+
+# ---------- coaches ----------
+
+def test_presets_use_known_voices_and_emotions():
+    for c in COACHES.values():
+        assert c.default_emotion in EMOTIONS
+        assert 0.5 <= c.pace <= 2.0
+
+
+def test_custom_coach_clamps_and_validates():
+    c = custom_coach("Uncle", "Strict cricket uncle", "advait_hi_character", "shout", pace=9)
+    assert c.pace == 2.0 and c.key == "custom"
+    with pytest.raises(ValueError):
+        custom_coach("x", "y", "not_a_voice", "happy")
+    with pytest.raises(ValueError):
+        custom_coach("x", "y", next(iter(VOICES)), "lust")
+    with pytest.raises(ValueError):
+        get_coach("nobody")
+
+
+# ---------- prompt building ----------
+
+def test_eleven_languages():
+    assert len(LANGUAGES) == 11
+    assert {"hi-IN", "ta-IN", "bn-IN", "te-IN", "mr-IN", "gu-IN", "kn-IN", "ml-IN", "pa-IN", "od-IN", "en-IN"} == set(LANGUAGES)
+
+
+@pytest.mark.parametrize("minutes,n", [(10, "3"), (20, "4"), (30, "5"), (45, "6")])
+def test_exercise_count_scales_with_time(minutes, n):
+    assert _n_exercises(minutes) == n
+
+
+def test_user_message_includes_profile_injuries_and_history():
+    msg = _user_message(
+        Profile(name="Riya", age=21, level="beginner", injuries="weak knee"),
+        WorkoutSpec(duration_min=15, focus="Legs", location="Home"),
+        history=[{"date": "2026-12-26", "title": "Leg day", "completed": False, "journal": "knees hurt"}],
+    )
+    assert "Riya" in msg and "weak knee" in msg and "15 minutes" in msg
+    assert "NOT finished" in msg and "knees hurt" in msg
+
+
+def test_parent_message_skips_history_and_speaks_to_parent():
+    msg = _user_message(Profile(name="Lakshmi", age=60), WorkoutSpec(), history=[{"title": "x"}], for_parent=True)
+    assert "my parent" in msg and "recent workouts" not in msg
+
+
+def test_first_session_is_welcomed():
+    assert "first session" in _history_lines([])[0]
+
+
+def test_profile_text_for_safety_check():
+    assert "arthritis" in profile_text(Profile(age=64, injuries="arthritis"))
+
+
+# ---------- LLM reply validation ----------
+
+def test_valid_quick_and_guided_replies():
+    assert _valid({"script": "चलो बेटा, आज बीस मिनट का वर्कआउट करते हैं, हिम्मत रखो और पूरा करो!"}, "quick") is None
+    assert _valid({"script": "..."}, "quick") is not None
+    good = {"intro": "Welcome!", "outro": "Well done!", "exercises": [{"cue": "Do ten squats."}]}
+    assert _valid(good, "guided") is None
+    assert _valid({**good, "exercises": []}, "guided") is not None
+    assert _valid({**good, "intro": "[LAUGH]"}, "guided") is not None

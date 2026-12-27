@@ -1,0 +1,50 @@
+"""API tests that never reach Sarvam: routes, static files and input validation."""
+import sys
+import warnings
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+warnings.filterwarnings("ignore", category=DeprecationWarning)
+
+from backend.app import app  # noqa: E402
+
+client = TestClient(app)
+
+
+def test_pages_and_static_files():
+    for path in ("/", "/static/app.js", "/static/style.css", "/api/health"):
+        assert client.get(path).status_code == 200, path
+
+
+def test_options_lists_coaches_languages_and_voices():
+    d = client.get("/api/options").json()
+    assert {c["key"] for c in d["coaches"]} == {"major", "dadi", "hero", "guru", "gully"}
+    assert len(d["languages"]) == 11
+    assert len(d["voices"]) >= 10
+
+
+def test_bad_custom_voice_is_rejected_before_any_api_call():
+    r = client.post("/api/coach", json={"custom_coach": {"name": "x", "personality": "hello there", "speaker": "bad", "emotion": "happy"}})
+    assert r.status_code == 400
+    assert "Unknown voice" in r.json()["detail"]
+
+
+def test_unknown_language_is_rejected():
+    r = client.post("/api/coach", json={"language": "xx-IN"})
+    assert r.status_code == 400
+
+
+def test_input_limits_are_enforced():
+    assert client.post("/api/coach", json={"intensity": 9}).status_code == 422
+    assert client.post("/api/coach", json={"workout": {"duration_min": 500}}).status_code == 422
+    assert client.post("/api/coach", json={"profile": {"age": 5}}).status_code == 422
+
+
+def test_empty_uploads_are_rejected():
+    r = client.post("/api/voice/goal", files={"audio": ("a.webm", b"", "audio/webm")})
+    assert r.status_code == 400
+    r = client.post("/api/diet", files={"photo": ("a.jpg", b"", "image/jpeg")})
+    assert r.status_code == 400

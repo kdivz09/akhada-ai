@@ -4,81 +4,68 @@
 
 ### A fitness coach that speaks your language
 
-**Workout plans, meal tracking and motivation in Indian languages, voiced by coaches with real personality.**
+**Your coach plans the workout, talks you through every set in your mother tongue, remembers how yesterday went, checks the plan is safe for your body, and reads your thali.**
 
-Built for the **Sarvam Year-End Hackathon 2026** · Track: **Resolution 02 · Hit the Gym**
+Sarvam Year-End Hackathon 2026 · Track: **Resolution 02 · Hit the Gym**
 
+![Sarvam products](https://img.shields.io/badge/Sarvam%20products-8-ff8c1a)
+![Languages](https://img.shields.io/badge/Indian%20languages-10%20%2B%20English-d9480f)
+![Tests](https://img.shields.io/badge/tests-30%20passing-4caf7a)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![Sarvam AI](https://img.shields.io/badge/powered%20by-Sarvam%20AI-ff8c1a)
-![TTS](https://img.shields.io/badge/TTS-Bulbul%20v4%20Pro-d9480f)
-![Status](https://img.shields.io/badge/status-in%20progress-yellow)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 </div>
 
 ---
 
-## 💡 The problem
+## 💡 Why
 
-Getting fit is one of the most common New Year resolutions, and most people drop it within weeks. Most fitness apps are English-only and silent. They don't know what a *katori* of rajma is, and they can't encourage your mother in Tamil.
+Getting fit is one of the most common New Year resolutions, and most people quit within weeks. The apps meant to help are English-only and silent. They don't know what a *katori* of rajma is, can't encourage your mother in Tamil, and forget you skipped leg day.
 
-## ✨ The idea
+**Akhada AI is a coach you hear**: in Hindi, Tamil, Bengali or 8 other languages, in a personality you pick or invent, and it keeps you coming back.
 
-Akhada AI is a coach you *hear*, in your own language, in the personality you choose.
+## ✨ What you can do
 
-| Coach | Personality | Voice style |
+| | Feature | What happens |
 |---|---|---|
-| 🪖 **Army Major** | Strict, loud, no excuses | `<shout>` on the last reps |
-| 👵 **Worried Dadi** | Loving, guilt-trips you when you skip | `<sad>`, `[SIGH]` |
-| 🎬 **Bollywood Hero** | Filmy one-liners, every set is a climax | `<happy>` |
-| 🧘 **Yoga Guru** | Calm breathing cues | `<whisper>` |
-| 🏏 **Gully Commentator** | Your workout as a cricket match | `[LAUGH]`, sports voice |
+| 🎤 | **Speak your goal** | Say *"आज लेग डे, 15 मिनट, घर पे"*. The workout builder fills itself in. |
+| 🧑‍🏫 | **Pick or create a coach** | Army Major, Worried Dadi, Bollywood Hero, Yoga Guru, Gully Commentator, or describe your own ("my strict Malayali uncle who loves cricket"), choose from 19 voices and preview it. |
+| 🎧 | **Guided workout** | The coach voices a cue for every exercise. Tap *Set done* or **log the set by voice** ("12 reps, 10 kilo, tough tha"), and a rest timer beeps you into the next set. |
+| 🛡️ | **Safety check** | Every plan is checked against your age and injuries. If it looks risky, it is rebuilt with gentler moves before you see it. |
+| 🧠 | **A coach that remembers** | Your last 5 sessions and your post-workout **voice journal** go into the next plan: *"Riya, yesterday your knees hurt, so today we go easy."* |
+| 👩‍🦳 | **Ghar Ka Gym** | Set up a gentle routine for your parent. Type a message in English; they hear it in their own language, in a warm voice, before the routine. |
+| 🍛 | **Diet Dost** | Snap your thali. Each dish is identified with calories and protein, and your coach gives you a spoken tip. |
+| 📅 | **Streaks** | Every finished workout builds your streak. |
 
-## 🧩 Features
+## 🛠️ Sarvam at the heart of every step
 
-- **🎧 Voiced workout plans.** Tell it your goal, time and equipment, and get a downloadable mp3 workout in your coach's voice. Pace follows intensity.
-- **🏏 Commentary mode.** Every session becomes a 30-second cricket-style highlight clip you can share.
-- **🎤 Voice logging.** Say *"3 set bench, 60 kilo, 10 reps"* in Hinglish or Tamil and it is logged.
-- **🍛 Diet Dost.** Snap your thali or say what you ate, and get protein and calorie estimates that understand Indian food.
-- **👩‍🦳 Ghar Ka Gym.** Gentle routines for parents over 50, set up remotely by their children and voiced in the parent's language.
-- **📄 Report upload.** Upload a diet chart or blood report and the plan adapts.
-- **📈 Weekly voice report.** Your coach reviews your week: happy about PRs, confused about skipped leg day.
+Every step of the loop runs on Sarvam: voice in, plan, safety check, voice out.
 
-## 🛠️ Sarvam AI products
+```
+ 🎤 you speak ──► Saaras ──► Sarvam 105B ──► Prism 🛡️ ──► Bulbul v4 Pro ──► 🔊 coach speaks
+                  (STT)      (plan + lines)   (safe?)        (+ transliterate)
+ 📷 thali ─────► gemma4 vision ──► Mayura translate ──► Bulbul v4 Pro
+ 🎙️ journal ───► Dictate ──► remembered in the next plan
+ 💌 note to Mummy ──► Mayura translate ──► Bulbul v4 Pro
+```
 
-| Product | Model | Used for | Status |
+| Sarvam product | Model | What it does in Akhada AI | Code |
 |---|---|---|---|
-| Text-to-speech | `bulbul:v4-pro` | Coach voices with emotion and sound tags | ✅ Working |
-| Text-to-speech | `bulbul:v4-flash` | Fast short replies | 🔜 Planned |
-| Speech-to-text | `saaras:v4` | Voice logging, parent check-ins | 🔜 Planned |
-| Chat LLM | `sarvam-105b` | Workout plans and coach scripts (JSON) | ✅ Working |
-| Vision LLM | `gemma4` | Thali photo analysis | 🔜 Planned |
-| Translate | `mayura:v1` | Messages from children to parents | 🔜 Planned |
-| Transliterate + language ID | Text APIs | Roman-to-native script, auto language | 🔜 Planned |
-| Document AI | `sarvam-vision-v1` | Diet charts and lab reports | 🔜 Planned |
-| Embeddings | `embeddinggemma-2` | Indian food search | 🔜 Planned |
+| **Bulbul** | `bulbul:v4-pro` | Every coach voice, with emotion and sound tags (`<shout>`, `[SIGH]`, `[LAUGH]`), in 11 languages | [`tts.py`](backend/akhada/tts.py) |
+| **Sarvam 105B** | `sarvam-105b` | Writes plans, pep talks and guided cues as strict JSON; turns spoken goals and set logs into data | [`llm.py`](backend/akhada/llm.py) |
+| **Saaras** | `saaras:v4` (codemix) | Speak-your-goal and voice set logging, Hinglish included | [`speech.py`](backend/akhada/speech.py) |
+| **Dictate** | `dictate` | Post-workout voice journal, cleaned up and fed back to the coach | [`speech.py`](backend/akhada/speech.py) |
+| **Mayura / Sarvam Translate** | `mayura:v1`, transliterate, language ID | Child-to-parent messages and diet tips in your language; English words rewritten into native script before Bulbul speaks; typed goals auto-detect the language | [`language.py`](backend/akhada/language.py) |
+| **Sarvam Prism** | `sarvam-prism` | Calibrated safe/unsafe probability for every plan; unsafe plans are rebuilt | [`safety.py`](backend/akhada/safety.py) |
+| **Token Factory** | `gemma4` (vision) | Reads meal photos: dishes, portions, calories, protein | [`diet.py`](backend/akhada/diet.py) |
 
-## 🎬 Working demo
+## 🗣️ Languages
 
-Pick a coach and a language, build your workout, and press **Generate**.
+Hindi · Bengali · Tamil · Telugu · Marathi · Gujarati · Kannada · Malayalam · Punjabi · Odia · English
 
-**Make it yours**
-- **👤 Profile:** name, age, fitness level and injuries. The coach calls you by name and avoids exercises that strain your injuries.
-- **✨ Build your own coach:** describe a personality ("my strict Malayali uncle who loves cricket"), pick one of 19 Bulbul v4 Pro voices and an emotion, and preview the voice before saving.
-- **🏋️ Workout builder:** duration, focus (chest, legs, core, yoga…), place (gym, home, park) and equipment.
-- **🎚️ Voice & vibe:** intensity from calm to beast mode, emotion, speed, pitch and loudness.
+Hear all of them: `python backend/examples/languages_demo.py`
 
-**Two modes**
-- **⚡ Pep talk:** a plan and one voiced motivation clip.
-- **🎧 Guided workout:** the coach talks you through every exercise. Tap *Set done* and a rest timer counts down with beeps before the next set.
-
-**How it works:** Sarvam 105B writes the plan and every coach line as strict JSON. Bulbul v4 Pro voices each line with the coach's emotion, with guided cues generated in parallel. Works in Hindi, English, Tamil, Bengali, Marathi and Telugu.
-
-Settings and custom coaches are saved only in your browser.
-
-Design mockup of the full app: [`frontend/mockup/index.html`](frontend/mockup/index.html).
-
-## 🚀 Quick start
+## 🚀 Run it
 
 ```bash
 git clone https://github.com/kdivz09/akhada-ai.git
@@ -86,56 +73,60 @@ cd akhada-ai
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # then add your key from https://indus.sarvam.ai/key-management
-```
-
-Run the web app:
-
-```bash
+cp .env.example .env        # add your key from https://indus.sarvam.ai/key-management
 uvicorn backend.app:app --port 8000
 ```
 
-Then open http://127.0.0.1:8000.
+Open http://127.0.0.1:8000.
 
-Or hear a coach from the terminal:
+**How to use it**
+1. Pick a coach and a language at the top.
+2. Say or type your goal, or set duration, focus, place and equipment.
+3. Choose **⚡ Pep talk** or **🎧 Guided workout** and press **Generate**.
+4. Finish the workout, record how it felt, and watch your streak grow.
+
+> **Note:** Bulbul v4 Pro is limited access and needs the pinned alpha SDK `sarvamai==0.1.54a1`.
+
+### Deploy
+
+[`render.yaml`](render.yaml) deploys the app on Render. Add `SARVAM_API_KEY` as a secret in the dashboard. Requests are rate-limited per visitor (`AKHADA_RATE_LIMIT`, default 40 per 10 minutes) so a public link can't drain your credits.
+
+## 🧪 Tests
 
 ```bash
-python backend/examples/coach_demo.py dadi    # or: major, hero, guru, gully
+pip install -r requirements-dev.txt
+pytest -q
 ```
 
-> **Note:** Bulbul v4 Pro is limited access and needs the pinned alpha SDK `sarvamai==0.1.54a1`. The stable release does not support it.
+30 offline tests cover text chunking for Bulbul's 500-character limit, tag handling, coach validation, prompt building, reply validation, API input limits and the rate limiter. No API key is needed.
 
 ## 📁 Project structure
 
 ```
 akhada-ai/
 ├── backend/
-│   ├── app.py              # FastAPI server: /api/coach, /api/preview, /api/options
+│   ├── app.py              # FastAPI: /api/coach, voice, diet, preview, rate limit
 │   ├── akhada/
-│   │   ├── coaches.py      # preset + custom coaches, voice list
-│   │   ├── llm.py          # Sarvam 105B plans, pep talks, guided cues
-│   │   └── tts.py          # Bulbul v4 Pro wrapper, splits text over 500 chars
-│   └── examples/
-│       ├── bulbul_pro_demo.py
-│       └── coach_demo.py
-├── frontend/
-│   ├── app/                # the working web page
-│   └── mockup/index.html   # full app design
-├── docs/
-│   ├── ARCHITECTURE.md
-│   └── ROADMAP.md
-├── .env.example
-└── requirements.txt
+│   │   ├── client.py       # shared Sarvam client
+│   │   ├── coaches.py      # preset + custom coaches, 19 Bulbul voices
+│   │   ├── llm.py          # Sarvam 105B: plans, cues, goal and set-log parsing
+│   │   ├── tts.py          # Bulbul v4 Pro: chunking, emotion, joining audio
+│   │   ├── speech.py       # Saaras + Dictate
+│   │   ├── language.py     # Mayura translate, transliterate, language ID
+│   │   ├── safety.py       # Sarvam Prism safety check
+│   │   └── diet.py         # vision meal analysis
+│   └── examples/           # runnable demos, incl. all 11 languages
+├── frontend/app/           # the web app (no build step)
+├── tests/                  # pytest, offline
+├── docs/                   # architecture + roadmap
+└── render.yaml             # deploy config
 ```
 
-## 🗺️ Roadmap
+## ⚠️ Good to know
 
-See [`docs/ROADMAP.md`](docs/ROADMAP.md).
-
-## ⚠️ Disclaimers
-
-- Akhada AI is not medical advice. Check with a doctor before starting a new routine, especially in parent mode.
+- Not medical advice. Check with a doctor before a new routine, especially in parent mode.
 - All coach voices are AI-generated.
+- Your profile, coaches and history are stored only in your browser.
 
 ## 📜 License
 
