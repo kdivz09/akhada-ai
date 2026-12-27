@@ -3,29 +3,68 @@
 Run from the repo root:
     uvicorn backend.app:app --port 8000
 Then open http://127.0.0.1:8000
+
+Sarvam products used here:
+  Sarvam 105B (plans, parsing), Bulbul v4 Pro (voices), Saaras (voice
+  commands), Dictate (journal), Mayura translate + transliterate + language
+  ID, Sarvam Prism (safety check), gemma4 vision on Sarvam (meal photos).
 """
 import base64
+import json
+import os
 import sys
 import time
+from collections import defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from akhada.coaches import COACHES, EMOTIONS, VOICES, custom_coach, get_coach  # noqa: E402
-from akhada.llm import INTENSITY, LANGUAGES, Profile, WorkoutSpec, make_workout  # noqa: E402
+from akhada.coaches import COACHES, EMOTIONS, VOICES, Coach, custom_coach, get_coach  # noqa: E402
+from akhada.diet import analyze_meal  # noqa: E402
+from akhada.language import detect_language, translate  # noqa: E402
+from akhada.llm import (INTENSITY, LANGUAGES, Profile, WorkoutSpec, make_workout,  # noqa: E402
+                        parse_goal, parse_set_log, profile_text)
+from akhada.safety import check_plan  # noqa: E402
+from akhada.speech import dictate, transcribe  # noqa: E402
 from akhada.tts import speak  # noqa: E402
 
 FRONTEND = Path(__file__).resolve().parents[1] / "frontend" / "app"
-TTS_WORKERS = 4  # parallel Bulbul calls for guided workouts
+TTS_WORKERS = 4                     # parallel Bulbul calls for guided workouts
+MAX_AUDIO_BYTES = 5 * 1024 * 1024   # Saaras REST takes clips up to 30 seconds
+MAX_IMAGE_BYTES = 7 * 1024 * 1024
 
 app = FastAPI(title="Akhada AI")
+
+
+# ---------- rate limit ----------
+# A public deploy spends the owner's Sarvam credits, so cap requests per
+# visitor. Simple in-memory sliding window; good enough for one instance.
+RATE_LIMIT = int(os.environ.get("AKHADA_RATE_LIMIT", "40"))        # API calls ...
+RATE_WINDOW_S = int(os.environ.get("AKHADA_RATE_WINDOW_S", "600"))  # ... per 10 minutes
+_hits: dict[str, deque] = defaultdict(deque)
+
+
+@app.middleware("http")
+async def rate_limit(request: Request, call_next):
+    if request.method == "POST" and request.url.path.startswith("/api/"):
+        ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+              or (request.client.host if request.client else "unknown"))
+        now = time.monotonic()
+        q = _hits[ip]
+        while q and now - q[0] > RATE_WINDOW_S:
+            q.popleft()
+        if len(q) >= RATE_LIMIT:
+            return JSONResponse(status_code=429, content={
+                "detail": "Too many requests from you. Please wait a few minutes and try again."})
+        q.append(now)
+    return await call_next(request)
 
 
 # ---------- request models ----------
@@ -61,6 +100,25 @@ class VoiceIn(BaseModel):
     emotion: str | None = None  # None = coach default
 
 
+class HistoryIn(BaseModel):
+    date: str = Field("", max_length=20)
+    title: str = Field("", max_length=80)
+    focus: str = Field("", max_length=40)
+    duration_min: int | None = None
+    completed: bool = False
+    journal: str = Field("", max_length=300)
+
+
+class ParentIn(BaseModel):
+    relation: str = Field("Mummy", max_length=20)
+    name: str = Field("", max_length=40)
+    age: int | None = Field(None, ge=30, le=100)
+    language: str = "hi-IN"
+    conditions: str = Field("", max_length=200)
+    note: str = Field("", max_length=300)   # child's message, any language
+    gender: Literal["Male", "Female"] = "Female"
+
+
 class CoachRequest(BaseModel):
     mode: Literal["quick", "guided"] = "quick"
     language: str = "hi-IN"
@@ -70,6 +128,21 @@ class CoachRequest(BaseModel):
     workout: WorkoutIn = Field(default_factory=WorkoutIn)
     voice: VoiceIn = Field(default_factory=VoiceIn)
     intensity: int = Field(3, ge=1, le=5)
+    history: list[HistoryIn] = Field(default_factory=list, max_length=10)
+    parent: ParentIn | None = None   # set for "Ghar Ka Gym" parent mode
+
+
+class TextGoalIn(BaseModel):
+    text: str = Field(..., min_length=2, max_length=500)
+
+
+class PreviewRequest(BaseModel):
+    speaker: str
+    emotion: str = "happy"
+    language: str = "hi-IN"
+    pace: float = Field(1.0, ge=0.5, le=2.0)
+    pitch: float = Field(0.0, ge=-0.5, le=0.5)
+    loudness: float = Field(1.0, ge=0.5, le=2.0)
 
 
 # ---------- helpers ----------
@@ -89,6 +162,57 @@ def _b64(audio: bytes) -> str:
     return base64.b64encode(audio).decode()
 
 
+def _sarvam_call(fn):
+    """Run fn, turning errors into clean HTTP errors for the page."""
+    try:
+        return fn()
+    except HTTPException:
+        raise
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Sarvam API error: {_short_error(e)}")
+
+
+def _resolve_coach(key: str, custom: CustomCoachIn | None) -> Coach:
+    if custom:
+        return custom_coach(custom.name, custom.personality, custom.speaker, custom.emotion, custom.pace, custom.emoji)
+    return get_coach(key)
+
+
+async def _read_upload(upload: UploadFile, limit: int, kind: str) -> bytes:
+    data = await upload.read()
+    if not data:
+        raise HTTPException(status_code=400, detail=f"The {kind} was empty.")
+    if len(data) > limit:
+        raise HTTPException(status_code=400, detail=f"The {kind} is too large.")
+    return data
+
+
+def _safe_plan(coach, req: CoachRequest, profile: Profile, spec: WorkoutSpec, for_parent: bool):
+    """Generate a plan, check it with Sarvam Prism, and regenerate once if it looks unsafe."""
+    kwargs = dict(profile=profile, spec=spec, intensity=req.intensity, mode=req.mode,
+                  history=[h.model_dump() for h in req.history], for_parent=for_parent)
+    language = req.parent.language if for_parent else req.language
+    workout = make_workout(coach, language, **kwargs)
+    names = lambda w: [p["exercise"] for p in (w.get("plan") or w.get("exercises") or [])]  # noqa: E731
+
+    safety, regenerated = None, False
+    try:
+        safety = check_plan(profile_text(profile), names(workout))
+        if safety["verdict"] == "unsafe":
+            workout = make_workout(coach, language, **kwargs, safety_feedback=(
+                "A safety check flagged the previous plan as risky for this user. Choose only "
+                "gentle, low-impact exercises that cannot strain their injuries or age."))
+            regenerated = True
+            safety = check_plan(profile_text(profile), names(workout))
+    except Exception as e:  # the safety check must never block a workout
+        print(f"Prism safety check skipped: {_short_error(e)}", flush=True)
+    if safety is not None:
+        safety["regenerated"] = regenerated
+    return workout, safety
+
+
 # ---------- routes ----------
 
 @app.get("/api/options")
@@ -105,42 +229,58 @@ def options():
 
 @app.post("/api/coach")
 def coach_workout(req: CoachRequest):
-    try:
-        if req.custom_coach:
-            cc = req.custom_coach
-            coach = custom_coach(cc.name, cc.personality, cc.speaker, cc.emotion, cc.pace, cc.emoji)
+    def run():
+        for_parent = req.parent is not None
+        if for_parent:
+            p = req.parent
+            coach = _resolve_coach(req.coach, req.custom_coach)
+            language = p.language
+            profile = Profile(name=p.name or p.relation, age=p.age, level="beginner", injuries=p.conditions)
         else:
-            coach = get_coach(req.coach)
+            coach = _resolve_coach(req.coach, req.custom_coach)
+            language = req.language
+            profile = Profile(**req.profile.model_dump())
+        if language not in LANGUAGES:
+            raise ValueError(f"Unsupported language {language!r}.")
         emotion = req.voice.emotion or coach.default_emotion
         if emotion not in EMOTIONS:
             raise ValueError(f"Unknown emotion {emotion!r}.")
 
         t0 = time.perf_counter()
-        workout = make_workout(
-            coach, req.language,
-            profile=Profile(**req.profile.model_dump()),
-            spec=WorkoutSpec(**req.workout.model_dump()),
-            intensity=req.intensity, mode=req.mode,
-        )
+        workout, safety = _safe_plan(coach, req, profile, WorkoutSpec(**req.workout.model_dump()), for_parent)
         t1 = time.perf_counter()
 
-        def say(text: str) -> bytes:
+        def say(text: str, emo: str = emotion) -> bytes:
             try:
-                return speak(text, coach, language_code=req.language, emotion=emotion,
-                             pace=req.voice.pace, pitch=req.voice.pitch,
-                             loudness=req.voice.loudness)
+                return speak(text, coach, language_code=language, emotion=emo,
+                             pace=req.voice.pace, pitch=req.voice.pitch, loudness=req.voice.loudness)
             except Exception:
                 print(f"TTS failed for text: {text!r}", flush=True)
                 raise
 
+        # Parent mode: the child's own message, translated by Mayura, is spoken first.
+        message = None
+        if for_parent and req.parent.note.strip():
+            translated = translate(req.parent.note.strip(), language, speaker_gender=req.parent.gender)
+            message = {"original": req.parent.note.strip(), "text": translated}
+
         if req.mode == "quick":
-            payload = {"script": workout["script"], "plan": workout["plan"],
-                       "audio_wav_base64": _b64(say(workout["script"]))}
+            texts = ([message["text"]] if message else []) + [workout["script"]]
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                audios = list(pool.map(say, texts))
+            if message:
+                message["audio_wav_base64"] = _b64(audios.pop(0))
+            payload = {"script": workout["script"], "plan": workout["plan"], "audio_wav_base64": _b64(audios[0])}
         else:
-            texts = [workout["intro"], *[ex["cue"] for ex in workout["exercises"]], workout["outro"]]
+            texts = ([message["text"]] if message else []) + \
+                [workout["intro"], *[ex["cue"] for ex in workout["exercises"]], workout["outro"]]
             with ThreadPoolExecutor(max_workers=TTS_WORKERS) as pool:
                 audios = list(pool.map(say, texts))
-            segments = [{"type": "intro", "text": workout["intro"], "audio_wav_base64": _b64(audios[0])}]
+            segments = []
+            if message:
+                segments.append({"type": "message", "text": message["text"], "original": message["original"],
+                                 "audio_wav_base64": _b64(audios.pop(0))})
+            segments.append({"type": "intro", "text": workout["intro"], "audio_wav_base64": _b64(audios[0])})
             for ex, audio in zip(workout["exercises"], audios[1:-1]):
                 segments.append({"type": "exercise", "exercise": ex["exercise"], "sets": ex["sets"],
                                  "reps": ex["reps"], "rest_seconds": ex["rest_seconds"],
@@ -148,20 +288,94 @@ def coach_workout(req: CoachRequest):
             segments.append({"type": "outro", "text": workout["outro"], "audio_wav_base64": _b64(audios[-1])})
             payload = {"segments": segments}
         t2 = time.perf_counter()
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:  # surface Sarvam API errors to the page, without headers
-        raise HTTPException(status_code=502, detail=f"Sarvam API error: {_short_error(e)}")
 
-    return {
-        "mode": req.mode,
-        "coach": {"name": coach.name, "emoji": coach.emoji},
-        "title": workout["title"],
-        "emotion": emotion,
-        **payload,
-        "timings": {"llm_s": round(t1 - t0, 1), "tts_s": round(t2 - t1, 1)},
-        "models": {"llm": "sarvam-105b", "tts": "bulbul:v4-pro"},
-    }
+        return {
+            "mode": req.mode,
+            "for_parent": for_parent,
+            "language": language,
+            "coach": {"name": coach.name, "emoji": coach.emoji},
+            "title": workout["title"],
+            "focus": req.workout.focus,
+            "duration_min": req.workout.duration_min,
+            "emotion": emotion,
+            "safety": safety,
+            "message": message if (message and req.mode == "quick") else None,
+            **payload,
+            "timings": {"llm_s": round(t1 - t0, 1), "tts_s": round(t2 - t1, 1)},
+        }
+    return _sarvam_call(run)
+
+
+@app.post("/api/voice/goal")
+async def voice_goal(audio: UploadFile = File(...)):
+    """Speak your goal: Saaras transcribes it, Sarvam 105B fills in the workout builder."""
+    data = await _read_upload(audio, MAX_AUDIO_BYTES, "recording")
+
+    def run():
+        heard = transcribe(data, audio.filename or "goal.webm")
+        if not heard["text"]:
+            raise ValueError("I couldn't hear anything. Try again a little closer to the mic.")
+        return {"transcript": heard["text"], "language_code": heard["language_code"],
+                "workout": parse_goal(heard["text"])}
+    return _sarvam_call(run)
+
+
+@app.post("/api/text/goal")
+def text_goal(req: TextGoalIn):
+    """Type your goal in any language: language ID picks the reply language, 105B fills the builder."""
+    def run():
+        return {"language_code": detect_language(req.text), "workout": parse_goal(req.text)}
+    return _sarvam_call(run)
+
+
+@app.post("/api/voice/set")
+async def voice_set(audio: UploadFile = File(...)):
+    """Log a set by voice during a guided workout ("बारह रेप्स, दस किलो, थोड़ा टफ था")."""
+    data = await _read_upload(audio, MAX_AUDIO_BYTES, "recording")
+
+    def run():
+        heard = transcribe(data, audio.filename or "set.webm")
+        if not heard["text"]:
+            raise ValueError("I couldn't hear anything. Try again.")
+        return {"transcript": heard["text"], "log": parse_set_log(heard["text"])}
+    return _sarvam_call(run)
+
+
+@app.post("/api/voice/journal")
+async def voice_journal(audio: UploadFile = File(...)):
+    """Post-workout voice journal, cleaned up by Dictate. The coach reads it next session."""
+    data = await _read_upload(audio, 15 * 1024 * 1024, "recording")
+
+    def run():
+        result = dictate(data, audio.filename or "journal.webm")
+        if not result["text"]:
+            raise ValueError("I couldn't hear anything. Try again.")
+        return result
+    return _sarvam_call(run)
+
+
+@app.post("/api/diet")
+async def diet(photo: UploadFile = File(...), language: str = Form("hi-IN"), coach: str = Form("dadi"),
+               custom_coach_json: str = Form(""), goal: str = Form("stay fit")):
+    """Diet Dost: a vision model reads the meal photo, the coach gives a voiced tip."""
+    image = await _read_upload(photo, MAX_IMAGE_BYTES, "photo")
+
+    def run():
+        if language not in LANGUAGES:
+            raise ValueError(f"Unsupported language {language!r}.")
+        custom = CustomCoachIn(**json.loads(custom_coach_json)) if custom_coach_json else None
+        c = _resolve_coach(coach, custom)
+        meal = analyze_meal(image, photo.content_type or "image/jpeg", goal)
+        if not meal.get("is_food"):
+            return {"meal": meal, "tip": None}
+        t = meal["totals"]
+        tip_en = (f"{meal['verdict']} This plate has about {t['calories']} calories "
+                  f"and {t['protein_g']} grams of protein.")
+        tip = translate(tip_en, language, source_language_code="en-IN") if language != "en-IN" else tip_en
+        audio = speak(tip, c, language_code=language)
+        return {"meal": meal, "tip": {"text": tip, "audio_wav_base64": _b64(audio)},
+                "coach": {"name": c.name, "emoji": c.emoji}}
+    return _sarvam_call(run)
 
 
 PREVIEW_LINES = {
@@ -171,32 +385,30 @@ PREVIEW_LINES = {
     "bn-IN": "চলো, আজকের ব্যায়াম শুরু করি! তুমি পারবে।",
     "mr-IN": "चला, आजचा व्यायाम सुरू करूया! तुम्ही हे करू शकता.",
     "te-IN": "రండి, ఈరోజు వ్యాయామం మొదలుపెడదాం! మీరు చేయగలరు.",
+    "gu-IN": "ચાલો, આજનો વ્યાયામ શરૂ કરીએ! તમે આ કરી શકો છો.",
+    "kn-IN": "ಬನ್ನಿ, ಇಂದಿನ ವ್ಯಾಯಾಮ ಶುರು ಮಾಡೋಣ! ನೀವು ಇದನ್ನು ಮಾಡಬಹುದು.",
+    "ml-IN": "വരൂ, ഇന്നത്തെ വ്യായാമം തുടങ്ങാം! നിങ്ങൾക്ക് ഇത് ചെയ്യാൻ കഴിയും.",
+    "pa-IN": "ਚਲੋ, ਅੱਜ ਦੀ ਕਸਰਤ ਸ਼ੁਰੂ ਕਰੀਏ! ਤੁਸੀਂ ਇਹ ਕਰ ਸਕਦੇ ਹੋ।",
+    "od-IN": "ଚାଲ, ଆଜିର ବ୍ୟାୟାମ ଆରମ୍ଭ କରିବା! ତୁମେ ଏହା କରିପାରିବ।",
 }
-
-
-class PreviewRequest(BaseModel):
-    speaker: str
-    emotion: str = "happy"
-    language: str = "hi-IN"
-    pace: float = Field(1.0, ge=0.5, le=2.0)
-    pitch: float = Field(0.0, ge=-0.5, le=0.5)
-    loudness: float = Field(1.0, ge=0.5, le=2.0)
 
 
 @app.post("/api/preview")
 def preview_voice(req: PreviewRequest):
     """Speak a short sample line so users can hear a voice before saving a coach."""
-    try:
+    def run():
         coach = custom_coach("Preview", "preview", req.speaker, req.emotion, req.pace)
         line = PREVIEW_LINES.get(req.language)
         if line is None:
             raise ValueError(f"Unsupported language {req.language!r}.")
         audio = speak(line, coach, language_code=req.language, pitch=req.pitch, loudness=req.loudness)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Sarvam API error: {_short_error(e)}")
-    return {"audio_wav_base64": _b64(audio)}
+        return {"audio_wav_base64": _b64(audio)}
+    return _sarvam_call(run)
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True}
 
 
 @app.get("/")

@@ -2,17 +2,15 @@
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import dataclass, field
 
-from dotenv import load_dotenv
-from sarvamai import SarvamAI
-
+from .client import get_client
 from .coaches import Coach
 from .tts import has_speech
 
 MODEL = "sarvam-105b"
 
+# All 11 languages Bulbul v4 Pro speaks.
 LANGUAGES = {
     "hi-IN": "Hindi (Devanagari script)",
     "en-IN": "English (full English sentences; at most two Hindi words like beta or yaar)",
@@ -20,6 +18,11 @@ LANGUAGES = {
     "bn-IN": "Bengali (Bengali script)",
     "mr-IN": "Marathi (Devanagari script)",
     "te-IN": "Telugu (Telugu script)",
+    "gu-IN": "Gujarati (Gujarati script)",
+    "kn-IN": "Kannada (Kannada script)",
+    "ml-IN": "Malayalam (Malayalam script)",
+    "pa-IN": "Punjabi (Gurmukhi script)",
+    "od-IN": "Odia (Odia script)",
 }
 
 INTENSITY = {
@@ -124,14 +127,6 @@ while the user exercises. Reply with ONLY a JSON object:
   reps in words, one form tip, and a line of motivation."""
 
 
-def _client() -> SarvamAI:
-    load_dotenv()
-    key = os.environ.get("SARVAM_API_KEY")
-    if not key:
-        raise RuntimeError("SARVAM_API_KEY is not set. Copy .env.example to .env and add your key.")
-    return SarvamAI(api_subscription_key=key, timeout=90)
-
-
 def _n_exercises(duration_min: int) -> str:
     if duration_min <= 10:
         return "3"
@@ -142,8 +137,29 @@ def _n_exercises(duration_min: int) -> str:
     return "6"
 
 
-def _user_message(profile: Profile, spec: WorkoutSpec) -> str:
-    lines = ["About me:"]
+def profile_text(profile: Profile) -> str:
+    """One-line description of the user, for the safety check."""
+    return (f"User: age {profile.age or 'unknown'}, {profile.level}, "
+            f"injuries or limits: {profile.injuries or 'none'}.")
+
+
+def _history_lines(history: list[dict]) -> list[str]:
+    if not history:
+        return ["- No past workouts yet. This is my first session, welcome me."]
+    lines = []
+    for h in history[-5:]:
+        line = f"- {h.get('date', '?')}: {h.get('title', 'workout')} ({h.get('focus', '')}, {h.get('duration_min', '?')} min)"
+        line += ", completed" if h.get("completed") else ", NOT finished"
+        if h.get("journal"):
+            line += f'. I said afterwards: "{str(h["journal"])[:200]}"'
+        lines.append(line)
+    return lines
+
+
+def _user_message(profile: Profile, spec: WorkoutSpec, history: list[dict] | None = None,
+                  for_parent: bool = False) -> str:
+    who = "my parent (I am setting this up for them; speak directly TO them, warmly and respectfully)" if for_parent else "me"
+    lines = [f"This workout is for {who}.", "About them:" if for_parent else "About me:"]
     if profile.name:
         lines.append(f"- Name: {profile.name} (call me by name)")
     if profile.age:
@@ -157,6 +173,9 @@ def _user_message(profile: Profile, spec: WorkoutSpec) -> str:
     lines.append(f"- Equipment: {', '.join(spec.equipment) if spec.equipment else 'none, bodyweight only'}")
     if spec.notes:
         lines.append(f"- Extra notes: {spec.notes}")
+    if not for_parent:
+        lines.append("My recent workouts (mention them naturally, e.g. praise a streak or tease a skipped session):")
+        lines.extend(_history_lines(history or []))
     return "\n".join(lines)
 
 
@@ -188,11 +207,13 @@ def _valid(data: dict, mode: str) -> str | None:
 
 def make_workout(coach: Coach, language_code: str = "hi-IN", *,
                  profile: Profile | None = None, spec: WorkoutSpec | None = None,
-                 intensity: int = 3, mode: str = "quick") -> dict:
+                 intensity: int = 3, mode: str = "quick", history: list[dict] | None = None,
+                 for_parent: bool = False, safety_feedback: str = "") -> dict:
     """Ask Sarvam 105B for a workout written by the coach.
 
     mode "quick" returns {"title", "plan", "script"}.
     mode "guided" returns {"title", "intro", "exercises": [... "cue"], "outro"}.
+    `safety_feedback` is set when a previous plan failed the Prism safety check.
     """
     language = LANGUAGES.get(language_code)
     if language is None:
@@ -210,12 +231,16 @@ def make_workout(coach: Coach, language_code: str = "hi-IN", *,
         (_QUICK if mode == "quick" else _GUIDED).format(n_ex=_n_exercises(spec.duration_min)),
         _RULES.format(language=language),
     ])
+    if for_parent:
+        system += "\n- This is for an older parent: gentle, low-impact, seated or standing moves, lots of reassurance."
+    if safety_feedback:
+        system += f"\n- IMPORTANT: {safety_feedback}"
     messages = [
         {"role": "system", "content": system},
-        {"role": "user", "content": _user_message(profile, spec)},
+        {"role": "user", "content": _user_message(profile, spec, history, for_parent)},
     ]
 
-    client = _client()
+    client = get_client()
     # Even with a schema the model can return a placeholder script like
     # "...", so retry with a cooler temperature before giving up.
     last_error = ""
@@ -258,3 +283,68 @@ def make_workout(coach: Coach, language_code: str = "hi-IN", *,
             except (TypeError, ValueError):
                 ex["rest_seconds"] = 45
     return data
+
+
+# ---------- voice commands ----------
+
+FOCUS_OPTIONS = ["Full body", "Chest", "Back", "Legs", "Arms", "Shoulders", "Core", "Cardio", "Yoga and stretching"]
+LOCATION_OPTIONS = ["Gym", "Home", "Park"]
+EQUIPMENT_OPTIONS = ["Dumbbells", "Barbell", "Bench", "Kettlebell", "Resistance band", "Machines", "Yoga mat", "Chair"]
+
+_GOAL_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "duration_min": {"type": "integer"},
+        "focus": {"type": "string", "enum": FOCUS_OPTIONS},
+        "location": {"type": "string", "enum": LOCATION_OPTIONS},
+        "equipment": {"type": "array", "items": {"type": "string", "enum": EQUIPMENT_OPTIONS}},
+        "notes": {"type": "string"},
+    },
+    "required": ["duration_min", "focus", "location", "equipment", "notes"],
+}
+
+_SET_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "reps": {"type": "integer"},
+        "weight_kg": {"type": "number"},
+        "feeling": {"type": "string", "enum": ["easy", "good", "hard", "pain", "unknown"]},
+        "note": {"type": "string"},
+    },
+    "required": ["reps", "weight_kg", "feeling", "note"],
+}
+
+
+def _structured(system: str, user: str, schema: dict, name: str) -> dict:
+    last = ""
+    for temperature in (0.2, 0.4):
+        response = get_client().chat.completions(
+            model=MODEL, reasoning_effort="low", max_tokens=800, temperature=temperature,
+            response_format={"type": "json_schema", "json_schema": {"name": name, "schema": schema, "strict": True}},
+            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+        )
+        try:
+            return json.loads(response.choices[0].message.content)
+        except json.JSONDecodeError as e:
+            last = str(e)
+    raise RuntimeError(f"Sarvam 105B could not parse that ({last})")
+
+
+def parse_goal(text: str) -> dict:
+    """Turn a spoken or typed goal ("आज लेग डे, 15 मिनट, घर पे") into workout builder fields."""
+    data = _structured(
+        "You turn a user's workout request, in any Indian language or Hinglish, into settings. "
+        "Use 20 minutes, Full body, Gym and no equipment when the user does not say. "
+        "Put anything else useful (goals, mood, events) in notes, in English, else an empty string.",
+        text[:500], _GOAL_SCHEMA, "workout_goal")
+    data["duration_min"] = min(max(int(data.get("duration_min") or 20), 5), 90)
+    return data
+
+
+def parse_set_log(text: str) -> dict:
+    """Turn "set done, 12 reps, 10 kilo, bahut tough tha" into {reps, weight_kg, feeling, note}."""
+    return _structured(
+        "You read a gym user's spoken set log, in any Indian language or Hinglish. "
+        "Extract reps and weight in kg (0 if not said) and how it felt. "
+        "note: a short English summary of anything else they said, else an empty string.",
+        text[:300], _SET_SCHEMA, "set_log")

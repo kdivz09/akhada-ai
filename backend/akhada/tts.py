@@ -3,33 +3,23 @@
 Bulbul v4 Pro accepts at most 500 characters per request, tags included.
 `speak()` splits longer scripts by sentence, repeats the emotion tag at the
 start of every chunk, keeps the same voice and settings, and joins the audio.
+English words inside Indian-language lines are transliterated to native
+script first, because Bulbul reads native script best.
 """
 from __future__ import annotations
 
 import base64
 import io
-import os
 import re
 import wave
 
-from dotenv import load_dotenv
-from sarvamai import SarvamAI
-
+from .client import get_client
 from .coaches import Coach
 
 MODEL = "bulbul:v4-pro"
 MAX_CHARS = 500
-TIMEOUT_S = 90  # Pro is slower than the SDK's 60 s default
 
 _SENTENCE_END = re.compile(r"(?<=[.!?।])\s+")
-
-
-def _client() -> SarvamAI:
-    load_dotenv()
-    key = os.environ.get("SARVAM_API_KEY")
-    if not key:
-        raise RuntimeError("SARVAM_API_KEY is not set. Copy .env.example to .env and add your key.")
-    return SarvamAI(api_subscription_key=key, timeout=TIMEOUT_S)
 
 
 def chunk_text(text: str, emotion: str | None, limit: int = MAX_CHARS) -> list[str]:
@@ -97,7 +87,10 @@ def speak(text: str, coach: Coach, language_code: str = "hi-IN",
     `pace` overrides the coach's own pace. Ranges follow Bulbul v4 Pro:
     pace 0.5 to 2.0, pitch -0.5 to 0.5, loudness 0.1 to 2.5.
     """
-    client = _client()
+    from .language import to_native_script  # local import keeps module loading simple
+
+    client = get_client()
+    text = to_native_script(text, language_code)
     emotion = emotion or coach.default_emotion
     pace = min(max(pace if pace is not None else coach.pace, 0.5), 2.0)
     pitch = min(max(pitch, -0.5), 0.5)

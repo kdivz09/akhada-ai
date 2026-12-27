@@ -1,0 +1,58 @@
+"""Translation, transliteration and language detection with Sarvam's text APIs."""
+from __future__ import annotations
+
+import re
+
+from .client import get_client
+
+# Bulbul tags must survive transliteration untouched ([LAUGH] would become [लाफ]).
+_TAG_SPLIT = re.compile(r"(<[^>]*>|\[[A-Za-z]+\])")
+_LATIN = re.compile(r"[A-Za-z]")
+
+TRANSLITERATE_LANGS = {"hi-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"}
+
+
+def translate(text: str, target_language_code: str, source_language_code: str = "auto",
+              speaker_gender: str | None = None) -> str:
+    """Translate with Mayura in a natural, spoken style."""
+    if source_language_code == target_language_code:
+        return text
+    kwargs = {}
+    if speaker_gender in ("Male", "Female"):
+        kwargs["speaker_gender"] = speaker_gender
+    response = get_client().text.translate(
+        input=text[:1000],  # mayura:v1 input limit
+        source_language_code=source_language_code,
+        target_language_code=target_language_code,
+        model="mayura:v1",
+        mode="modern-colloquial",
+        **kwargs,
+    )
+    return response.translated_text
+
+
+def to_native_script(text: str, language_code: str) -> str:
+    """Rewrite English words in an Indian-language line into that language's script.
+
+    Sarvam 105B often mixes in English words ("आज Chest day है"). Bulbul reads
+    native script best, so transliterate those words and leave tags alone.
+    """
+    if language_code not in TRANSLITERATE_LANGS or not _LATIN.search(text):
+        return text
+    client = get_client()
+    parts = []
+    for piece in _TAG_SPLIT.split(text):
+        if piece and not _TAG_SPLIT.fullmatch(piece) and _LATIN.search(piece):
+            piece = client.text.transliterate(
+                input=piece, source_language_code="auto", target_language_code=language_code,
+            ).transliterated_text
+        parts.append(piece)
+    return "".join(parts)
+
+
+def detect_language(text: str) -> str | None:
+    """Return a code like "ta-IN" for typed text, or None if unsure."""
+    if not text.strip():
+        return None
+    response = get_client().text.identify_language(input=text[:1000])
+    return response.language_code
