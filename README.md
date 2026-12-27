@@ -10,7 +10,7 @@ Sarvam Year-End Hackathon 2026 · Track: **Resolution 02 · Hit the Gym**
 
 ![Sarvam products](https://img.shields.io/badge/Sarvam%20products-8-ff8c1a)
 ![Languages](https://img.shields.io/badge/Indian%20languages-10%20%2B%20English-d9480f)
-![Tests](https://img.shields.io/badge/tests-30%20passing-4caf7a)
+[![tests](https://github.com/kdivz09/akhada-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/kdivz09/akhada-ai/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
