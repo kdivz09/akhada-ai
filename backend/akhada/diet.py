@@ -1,13 +1,10 @@
 """Diet Dost: read a photo of a meal with a vision model on Sarvam."""
 from __future__ import annotations
 
-import base64
-import json
 
-from .client import get_client
+from .token_factory import MAX_IMAGE_BYTES, VISION_MODELS, vision_json  # noqa: F401
 
-VISION_MODEL = "gemma4"
-MAX_IMAGE_BYTES = 7 * 1024 * 1024  # the whole request, base64 included, must stay under 10 MB
+VISION_MODEL = VISION_MODELS[0]
 
 _SCHEMA = {
     "type": "object",
@@ -44,25 +41,7 @@ If the photo is not food, set is_food to false and return no dishes."""
 
 def analyze_meal(image: bytes, mime: str = "image/jpeg", goal: str = "stay fit") -> dict:
     """Return {"is_food", "dishes": [...], "verdict", "totals": {...}}."""
-    if len(image) > MAX_IMAGE_BYTES:
-        raise ValueError("Photo is too large. Please use one under 7 MB.")
-    if mime not in ("image/jpeg", "image/png", "image/webp"):
-        raise ValueError("Please upload a JPG, PNG or WebP photo.")
-    data_url = f"data:{mime};base64,{base64.b64encode(image).decode()}"
-    response = get_client().chat.completions_v2(
-        model=VISION_MODEL,
-        max_tokens=1200,
-        temperature=0.2,
-        response_format={"type": "json_schema", "json_schema": {"name": "meal", "schema": _SCHEMA, "strict": True}},
-        messages=[{
-            "role": "user",
-            "content": [
-                {"type": "text", "text": _PROMPT.format(goal=goal[:100])},
-                {"type": "image_url", "image_url": {"url": data_url, "detail": "high"}},
-            ],
-        }],
-    )
-    data = json.loads(response.choices[0].message.content)
+    data = vision_json(image, mime, _PROMPT.format(goal=goal[:100]), _SCHEMA, "meal", max_tokens=1200)
     dishes = data.get("dishes") or []
     data["totals"] = {k: sum(int(d.get(k) or 0) for d in dishes) for k in ("calories", "protein_g", "carbs_g", "fat_g")}
     return data

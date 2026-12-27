@@ -6,11 +6,8 @@ the workout builder can fill itself in.
 """
 from __future__ import annotations
 
-import base64
-import json
 
-from .client import get_client
-from .diet import MAX_IMAGE_BYTES, VISION_MODEL
+from .token_factory import vision_json
 from .llm import EQUIPMENT_OPTIONS, FOCUS_OPTIONS, LOCATION_OPTIONS
 
 _MACHINE_SCHEMA = {
@@ -61,22 +58,7 @@ good for running"). If the photo is not a place to exercise, set is_space false.
 
 
 def _ask(image: bytes, mime: str, prompt: str, schema: dict, name: str) -> dict:
-    if len(image) > MAX_IMAGE_BYTES:
-        raise ValueError("Photo is too large. Please use one under 7 MB.")
-    if mime not in ("image/jpeg", "image/png", "image/webp"):
-        raise ValueError("Please upload a JPG, PNG or WebP photo.")
-    data_url = f"data:{mime};base64,{base64.b64encode(image).decode()}"
-    response = get_client().chat.completions_v2(
-        model=VISION_MODEL,
-        max_tokens=1000,
-        temperature=0.2,
-        response_format={"type": "json_schema", "json_schema": {"name": name, "schema": schema, "strict": True}},
-        messages=[{"role": "user", "content": [
-            {"type": "text", "text": prompt},
-            {"type": "image_url", "image_url": {"url": data_url, "detail": "high"}},
-        ]}],
-    )
-    return json.loads(response.choices[0].message.content)
+    return vision_json(image, mime, prompt, schema, name, max_tokens=1000)
 
 
 def identify_machine(image: bytes, mime: str = "image/jpeg") -> dict:

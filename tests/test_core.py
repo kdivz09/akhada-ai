@@ -215,3 +215,23 @@ def test_hands_free_keywords_need_no_model_call(phrase, command):
 def test_empty_phrase_is_no_command():
     from akhada.llm import parse_command
     assert parse_command("   ") == "none"
+
+
+def test_token_factory_falls_back_to_next_vision_model(monkeypatch):
+    from akhada import token_factory
+
+    tried = []
+
+    class Msg:
+        content = '{"is_food": true}'
+
+    class Completions:
+        def completions_v2(self, model, **kw):
+            tried.append(model)
+            if model == "gemma4":
+                raise RuntimeError("model busy")
+            return type("R", (), {"choices": [type("C", (), {"message": Msg})]})
+
+    monkeypatch.setattr(token_factory, "get_client", lambda: type("Cl", (), {"chat": Completions()})())
+    out = token_factory.vision_json(b"\xff\xd8x", "image/jpeg", "p", {}, "meal")
+    assert tried == ["gemma4", "qwen38-27b"] and out["_model"] == "qwen38-27b" and out["is_food"]
