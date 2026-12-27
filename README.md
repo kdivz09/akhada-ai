@@ -11,9 +11,11 @@ Sarvam Year-End Hackathon 2026 · Track: **Resolution 02 · Hit the Gym**
 ### [▶ Try it live: akhada-ai.onrender.com](https://akhada-ai.onrender.com)
 ### [🎬 Watch the 80-second demo](https://drive.google.com/file/d/1alYcybWP8JOBu_rUYuJKIRHx28bZkW5m/view?usp=sharing)
 
+Also dubbed with **Sarvam Content Studio**: [▶ हिंदी में देखें](https://drive.google.com/file/d/12t_vQ660wNcBJ07ZcFD5e73I2NWbW7ZZ/view?usp=sharing) · [▶ தமிழில் பாருங்கள்](https://drive.google.com/file/d/1YeZ-P8W-21CBuY2s8Nm45uyF6dVSP4Iz/view?usp=sharing)
+
 <sub>Free hosting sleeps when idle, so the first load can take about 30 seconds.</sub>
 
-![Sarvam products](https://img.shields.io/badge/Sarvam%20products-8-ff8c1a)
+![Sarvam products](https://img.shields.io/badge/Sarvam%20products-9-ff8c1a)
 ![Sarvam APIs](https://img.shields.io/badge/Sarvam%20APIs-14-ff8c1a)
 ![Languages](https://img.shields.io/badge/Indian%20languages-10%20%2B%20English-d9480f)
 [![tests](https://github.com/kdivz09/akhada-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/kdivz09/akhada-ai/actions/workflows/tests.yml)
@@ -77,6 +79,7 @@ Every step of the loop runs on Sarvam: voice in, plan, safety check, voice out.
 | **Sarvam Prism** | `sarvam-prism` | Calibrated safe/unsafe probability for every plan, using injuries and health-report rules; unsafe plans are rebuilt | [`safety.py`](backend/akhada/safety.py) |
 | **Document AI** | `doc_ai.parse` (Sarvam Vision) | Reads lab reports and doctor's notes, tables included, for the health report reader | [`report.py`](backend/akhada/report.py) |
 | **Token Factory** | `gemma4`, falling back to `qwen38-27b` and then `glm5.3-flash` (vision) | Reads meal photos (Diet Dost), gym machines (Gym Lens) and rooms (Room scan). If one model is busy or returns broken JSON, the next one answers | [`token_factory.py`](backend/akhada/token_factory.py), [`diet.py`](backend/akhada/diet.py), [`lens.py`](backend/akhada/lens.py) |
+| **Content Studio** | Video dubbing | Dubbed the demo video into Hindi and Tamil (links at the top) | — |
 
 The AI Spotter's pose detection runs on the user's device (MediaPipe Pose Landmarker in the browser), so camera video never leaves the phone; Sarvam voices the coaching.
 
