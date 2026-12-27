@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from akhada.coaches import COACHES, EMOTIONS, VOICES, Coach, custom_coach, get_coach  # noqa: E402
 from akhada.diet import analyze_meal  # noqa: E402
 from akhada.language import detect_language, translate  # noqa: E402
+from akhada.lens import identify_machine, scan_space  # noqa: E402
 from akhada.report import MAX_REPORT_BYTES, analyze_report, read_document  # noqa: E402
 from akhada.llm import (INTENSITY, LANGUAGES, Profile, WorkoutSpec, make_workout,  # noqa: E402
                         parse_goal, parse_set_log, profile_text)
@@ -407,6 +408,37 @@ async def health_report(file: UploadFile = File(...), language: str = Form("hi-I
                 "coach": {"name": c.name, "emoji": c.emoji},
                 "timings": {"doc_ai_s": round(t1 - t0, 1), "llm_s": round(t2 - t1, 1), "voice_s": round(time.time() - t2, 1)}}
     return _sarvam_call(run)
+
+
+@app.post("/api/lens")
+async def gym_lens(photo: UploadFile = File(...), language: str = Form("hi-IN"), coach: str = Form("dadi"),
+                   custom_coach_json: str = Form("")):
+    """Gym Lens: name a machine from a photo and have the coach explain it in the user's language."""
+    image = await _read_upload(photo, MAX_IMAGE_BYTES, "photo")
+
+    def run():
+        if language not in LANGUAGES:
+            raise ValueError(f"Unsupported language {language!r}.")
+        custom = CustomCoachIn(**json.loads(custom_coach_json)) if custom_coach_json else None
+        c = _resolve_coach(coach, custom)
+        m = identify_machine(image, photo.content_type or "image/jpeg")
+        if not m["is_equipment"]:
+            return {"machine": m, "tip": None}
+        steps = " ".join(m["how_to"][:3])
+        say_en = (f"This is a {m['name']}. It works your {', '.join(m['muscles'][:3])}. {steps} "
+                  f"{m['beginner_tip']}")[:900]
+        say = translate(say_en, language, source_language_code="en-IN") if language != "en-IN" else say_en
+        audio = speak(say, c, language_code=language)
+        return {"machine": m, "tip": {"text": say, "audio_wav_base64": _b64(audio)},
+                "coach": {"name": c.name, "emoji": c.emoji}}
+    return _sarvam_call(run)
+
+
+@app.post("/api/scan")
+async def room_scan(photo: UploadFile = File(...)):
+    """Room Scan: find the equipment in a photo of where the user will work out."""
+    image = await _read_upload(photo, MAX_IMAGE_BYTES, "photo")
+    return _sarvam_call(lambda: scan_space(image, photo.content_type or "image/jpeg"))
 
 
 _preview_cache: dict[tuple[str, str], str] = {}

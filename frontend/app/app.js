@@ -736,9 +736,83 @@ $("h-clear").onclick = () => {
 $("tabs").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
-  for (const t of ["workout", "diet", "history"]) $(`tab-${t}`).classList.toggle("hidden", t !== b.dataset.tab);
+  for (const t of ["workout", "diet", "lens", "history"]) $(`tab-${t}`).classList.toggle("hidden", t !== b.dataset.tab);
   if (b.dataset.tab === "history") renderHistory();
 });
+
+// ---------- Room scan (vision) ----------
+
+$("scan-photo").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  hideError();
+  setStatus("📷 Looking around your space…");
+  try {
+    const d = await upload("/api/scan", "photo", f, f.name || "room.jpg");
+    if (!d.is_space) { showError("That doesn't look like a place to work out. Try a photo of your room, gym or park."); return; }
+    Object.assign(state.workout, { location: d.location, equipment: d.equipment });
+    if (d.notes) state.workout.notes = [state.workout.notes, d.notes].filter(Boolean).join(" ").slice(0, 300);
+    save(); repaintSegs(); $("w-notes").value = state.workout.notes;
+    $("goal-heard").textContent = `📷 Saw: ${d.location}, ${d.space} space, ${d.equipment.length ? d.equipment.join(", ") : "no equipment (bodyweight)"}. ${d.notes || ""}`;
+  } catch (err) { showError(err.message); }
+  finally { setStatus(""); }
+});
+
+// ---------- Gym Lens (vision) ----------
+
+let lensFile = null, lensFocus = null;
+$("l-photo").addEventListener("change", () => {
+  lensFile = $("l-photo").files[0] || null;
+  $("l-go").disabled = !lensFile;
+  if (lensFile) {
+    $("l-preview").src = URL.createObjectURL(lensFile);
+    $("l-preview").classList.remove("hidden");
+    $("l-upload-text").classList.add("hidden");
+  }
+});
+
+$("l-go").onclick = async () => {
+  if (!lensFile) return;
+  hideError();
+  $("l-result").classList.add("hidden");
+  $("l-go").disabled = true;
+  const steps = ["👀 Looking at the machine…", "🏋️ Working out how it's used…", "🌐 Translating…", "🔊 Your coach is explaining…"];
+  let i = 0; setStatus(steps[0]);
+  const t = setInterval(() => { i = Math.min(i + 1, steps.length - 1); setStatus(steps[i]); }, 2500);
+  try {
+    const c = currentCoach();
+    const extra = { language: state.language, coach: c.custom ? "dadi" : c.key };
+    if (c.custom) extra.custom_coach_json = JSON.stringify({ name: c.name, emoji: c.emoji, personality: c.personality, speaker: c.speaker, emotion: c.emotion, pace: c.pace });
+    const d = await upload("/api/lens", "photo", lensFile, lensFile.name || "machine.jpg", extra);
+    const m = d.machine;
+    if (!m.is_equipment) { showError("I can't see any gym equipment there. Try a closer photo of the machine."); return; }
+    lensFocus = m.focus;
+    $("l-name").textContent = m.name;
+    $("l-muscles").innerHTML = m.muscles.map((x) => `<span class="chip">${esc(x)}</span>`).join("");
+    $("l-howto").innerHTML = m.how_to.map((x) => `<li>${esc(x)}</li>`).join("");
+    $("l-mistakes").innerHTML = m.mistakes.map((x) => `<li>${esc(x)}</li>`).join("");
+    $("l-beginner").textContent = m.beginner_tip ? `💡 ${m.beginner_tip}` : "";
+    if (window.AkhadaDemos) AkhadaDemos.mount($("l-demo"), m.demo_move || m.name, "exercise");
+    if (d.tip) {
+      $("l-coach").textContent = `${d.coach.emoji} ${d.coach.name} says`;
+      $("l-tip").textContent = d.tip.text;
+      $("l-audio").src = `data:audio/wav;base64,${d.tip.audio_wav_base64}`;
+      $("l-audio").play().catch(() => {});
+    }
+    $("l-tip-box").classList.toggle("hidden", !d.tip);
+    $("l-result").classList.remove("hidden");
+  } catch (err) { showError(err.message); }
+  finally { clearInterval(t); setStatus(""); $("l-go").disabled = false; }
+};
+
+$("l-use").onclick = () => {
+  if (lensFocus) state.workout.focus = lensFocus;
+  state.workout.location = "Gym";
+  if (!state.workout.equipment.includes("Machines")) state.workout.equipment = [...state.workout.equipment, "Machines"];
+  save(); repaintSegs(); $("w-notes").value = state.workout.notes;
+  document.querySelector('#tabs button[data-tab="workout"]').click();
+  $("go").scrollIntoView({ behavior: "smooth", block: "center" });
+};
 
 // ---------- Diet Dost ----------
 

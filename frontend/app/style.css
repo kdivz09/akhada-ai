@@ -353,3 +353,18 @@ footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 8
 .report-result .notes ul { margin: 4px 0 0 18px; }
 .report-result .notes p { margin-top: 4px; line-height: 1.5; }
 .report-result audio { width: 100%; margin-top: 6px; }
+
+/* room scan + gym lens */
+.mic.scan { display: grid; place-items: center; cursor: pointer; }
+.lens-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+.lens-head { display: flex; gap: 14px; align-items: center; }
+.lens-head .demo { margin: 0; width: 120px; flex: 0 0 120px; }
+.lens-head .demo-svg { width: 120px; height: 120px; }
+.lens-head h2 { font-size: 20px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chip { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: rgba(255,140,26,.15); color: var(--saffron-soft); }
+.lens-card .notes { margin-top: 12px; font-size: 13px; }
+.lens-card .notes ol, .lens-card .notes ul { margin: 4px 0 0 18px; line-height: 1.5; }
+.lens-card .bubble { margin-top: 12px; }
+.lens-card .go { margin-top: 12px; }
+.lens-head .demo-label { text-align: center; }

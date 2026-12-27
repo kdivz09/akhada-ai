@@ -75,3 +75,9 @@ def test_preset_coach_preview_is_cached(monkeypatch):
 def test_empty_report_upload_is_rejected():
     r = client.post("/api/report", files={"file": ("r.png", b"", "image/png")})
     assert r.status_code == 400
+
+
+def test_empty_photo_is_rejected_by_lens_and_scan():
+    for path in ("/api/lens", "/api/scan"):
+        r = client.post(path, files={"photo": ("p.png", b"", "image/png")})
+        assert r.status_code == 400, path

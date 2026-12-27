@@ -149,3 +149,16 @@ def test_unsupported_report_type_is_rejected():
     import pytest
     with pytest.raises(ValueError):
         read_document(b"hello", "text/plain")
+
+
+def test_room_scan_keeps_only_known_equipment(monkeypatch):
+    import akhada.lens as lens
+    monkeypatch.setattr(lens, "_ask", lambda *a: {"is_space": True, "location": "Home", "space": "small",
+                                                  "notes": "", "equipment": ["Chair", "Sofa", "Chair", "Yoga mat"]})
+    assert lens.scan_space(b"x", "image/png")["equipment"] == ["Chair", "Yoga mat"]
+
+
+def test_vision_rejects_unsupported_images():
+    from akhada.lens import identify_machine
+    with pytest.raises(ValueError):
+        identify_machine(b"x", "image/gif")
