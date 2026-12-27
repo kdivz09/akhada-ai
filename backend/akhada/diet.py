@@ -66,3 +66,45 @@ def analyze_meal(image: bytes, mime: str = "image/jpeg", goal: str = "stay fit")
     dishes = data.get("dishes") or []
     data["totals"] = {k: sum(int(d.get(k) or 0) for d in dishes) for k in ("calories", "protein_g", "carbs_g", "fat_g")}
     return data
+
+
+_TEXT_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "required": ["is_food", "dishes", "verdict"],
+    "properties": {
+        "is_food": {"type": "boolean"},
+        "dishes": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["name", "portion", "calories", "protein_g", "carbs_g", "fat_g"],
+            "properties": {
+                "name": {"type": "string"}, "portion": {"type": "string"},
+                "calories": {"type": "integer"}, "protein_g": {"type": "integer"},
+                "carbs_g": {"type": "integer"}, "fat_g": {"type": "integer"},
+            }}},
+        "verdict": {"type": "string"},
+    },
+}
+
+
+def analyze_meal_text(text: str, goal: str = "stay fit") -> dict:
+    """Same result as analyze_meal, from a typed or spoken description ("2 roti, dal, thoda chawal")."""
+    from .llm import _structured
+
+    system = ("You are a nutrition assistant who knows Indian food very well. The user describes what "
+              "they ate, in any Indian language, Hinglish or English. List every dish or item with an "
+              "English name, the portion (use the amount they say, else a realistic Indian home portion) "
+              "and its calories, protein, carbs and fat. "
+              f"User's goal: {goal[:100]}. verdict: one short English sentence on how this meal fits the "
+              "goal. If it is not about food, set is_food false and return no dishes.")
+    data = {"is_food": False, "dishes": [], "verdict": ""}
+    for effort in ("medium", "low", "medium"):   # Sarvam 105B sometimes returns an empty list or broken JSON
+        try:
+            data = _structured(system, text[:500], _TEXT_SCHEMA, "meal_text", max_tokens=2000, effort=effort)
+        except RuntimeError:
+            continue
+        if data["dishes"] or not data["is_food"]:
+            break
+    dishes = data.get("dishes") or []
+    data["is_food"] = bool(data["is_food"] and dishes)
+    data["totals"] = {k: sum(int(d.get(k) or 0) for d in dishes) for k in ("calories", "protein_g", "carbs_g", "fat_g")}
+    return data

@@ -91,3 +91,26 @@ def scan_space(image: bytes, mime: str = "image/jpeg") -> dict:
     data = _ask(image, mime, _SPACE_PROMPT, _SPACE_SCHEMA, "workout_space")
     data["equipment"] = [e for e in dict.fromkeys(data["equipment"]) if e in EQUIPMENT_OPTIONS]
     return data
+
+
+def explain_machine_text(text: str) -> dict:
+    """Gym Lens from words instead of a photo ("lat pulldown", "वो मशीन जिसमें पैरों से धक्का देते हैं")."""
+    from .llm import _structured
+
+    prompt = _MACHINE_PROMPT.replace("Look at this photo of gym\nequipment or a gym machine",
+                                     "The user names or describes, in any Indian language, Hinglish or\nEnglish, a piece of gym\nequipment or a gym machine")
+    prompt = prompt.replace("If the photo shows no gym equipment", "If it is not about gym equipment")
+    data = {"is_equipment": False, "name": "", "muscles": [], "focus": "Full body", "how_to": [],
+            "mistakes": [], "beginner_tip": "", "demo_move": ""}
+    for effort in ("medium", "low", "medium"):   # retry on empty lists or broken JSON
+        try:
+            data = _structured(prompt, text[:300], _MACHINE_SCHEMA, "gym_machine_text", max_tokens=1500, effort=effort)
+        except RuntimeError:
+            continue
+        if data["how_to"] or not data["is_equipment"]:
+            break
+    data["is_equipment"] = bool(data["is_equipment"] and data["how_to"])
+    data["muscles"] = data["muscles"][:4]
+    data["how_to"] = data["how_to"][:4]
+    data["mistakes"] = data["mistakes"][:2]
+    return data

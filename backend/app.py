@@ -27,9 +27,9 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from akhada.coaches import COACHES, EMOTIONS, VOICES, Coach, custom_coach, get_coach  # noqa: E402
-from akhada.diet import analyze_meal  # noqa: E402
+from akhada.diet import analyze_meal, analyze_meal_text  # noqa: E402
 from akhada.language import detect_language, translate  # noqa: E402
-from akhada.lens import identify_machine, scan_space  # noqa: E402
+from akhada.lens import explain_machine_text, identify_machine, scan_space  # noqa: E402
 from akhada.report import MAX_REPORT_BYTES, analyze_report, read_document  # noqa: E402
 from akhada.llm import parse_command  # noqa: E402
 from akhada.llm import (INTENSITY, LANGUAGES, Profile, WorkoutSpec, make_workout,  # noqa: E402
@@ -373,6 +373,19 @@ async def voice_command(audio: UploadFile = File(...)):
     return _sarvam_call(run)
 
 
+@app.post("/api/voice/text")
+async def voice_text(audio: UploadFile = File(...)):
+    """Plain speech to text (Saaras), for any "type or speak" box. The user can edit it before sending."""
+    data = await _read_upload(audio, MAX_AUDIO_BYTES, "recording")
+
+    def run():
+        heard = transcribe(data, audio.filename or "speech.webm")
+        if not heard["text"]:
+            raise ValueError("I couldn't hear anything. Try again.")
+        return heard
+    return _sarvam_call(run)
+
+
 @app.post("/api/voice/journal")
 async def voice_journal(audio: UploadFile = File(...)):
     """Post-workout voice journal, cleaned up by Dictate. The coach reads it next session."""
@@ -397,16 +410,38 @@ async def diet(photo: UploadFile = File(...), language: str = Form("hi-IN"), coa
             raise ValueError(f"Unsupported language {language!r}.")
         custom = CustomCoachIn(**json.loads(custom_coach_json)) if custom_coach_json else None
         c = _resolve_coach(coach, custom)
-        meal = analyze_meal(image, photo.content_type or "image/jpeg", goal)
-        if not meal.get("is_food"):
-            return {"meal": meal, "tip": None}
-        t = meal["totals"]
-        tip_en = (f"{meal['verdict']} This plate has about {t['calories']} calories "
-                  f"and {t['protein_g']} grams of protein.")
-        tip = translate(tip_en, language, source_language_code="en-IN") if language != "en-IN" else tip_en
-        audio = speak(tip, c, language_code=language)
-        return {"meal": meal, "tip": {"text": tip, "audio_wav_base64": _b64(audio)},
-                "coach": {"name": c.name, "emoji": c.emoji}}
+        return _diet_reply(analyze_meal(image, photo.content_type or "image/jpeg", goal), c, language)
+    return _sarvam_call(run)
+
+
+def _diet_reply(meal: dict, c: Coach, language: str) -> dict:
+    if not meal.get("is_food"):
+        return {"meal": meal, "tip": None}
+    t = meal["totals"]
+    tip_en = (f"{meal['verdict']} This meal has about {t['calories']} calories "
+              f"and {t['protein_g']} grams of protein.")
+    tip = translate(tip_en, language, source_language_code="en-IN") if language != "en-IN" else tip_en
+    audio = speak(tip, c, language_code=language)
+    return {"meal": meal, "tip": {"text": tip, "audio_wav_base64": _b64(audio)},
+            "coach": {"name": c.name, "emoji": c.emoji}}
+
+
+class DescribeIn(BaseModel):
+    text: str = Field(..., min_length=2, max_length=500)
+    language: str = "hi-IN"
+    coach: str = "dadi"
+    custom_coach: CustomCoachIn | None = None
+    goal: str = Field("stay fit", max_length=100)
+
+
+@app.post("/api/diet/text")
+def diet_text(req: DescribeIn):
+    """Diet Dost without a photo: type or say what you ate."""
+    def run():
+        if req.language not in LANGUAGES:
+            raise ValueError(f"Unsupported language {req.language!r}.")
+        c = _resolve_coach(req.coach, req.custom_coach)
+        return _diet_reply(analyze_meal_text(req.text, req.goal), c, req.language)
     return _sarvam_call(run)
 
 
@@ -448,16 +483,30 @@ async def gym_lens(photo: UploadFile = File(...), language: str = Form("hi-IN"),
             raise ValueError(f"Unsupported language {language!r}.")
         custom = CustomCoachIn(**json.loads(custom_coach_json)) if custom_coach_json else None
         c = _resolve_coach(coach, custom)
-        m = identify_machine(image, photo.content_type or "image/jpeg")
-        if not m["is_equipment"]:
-            return {"machine": m, "tip": None}
-        steps = " ".join(m["how_to"][:3])
-        say_en = (f"This is a {m['name']}. It works your {', '.join(m['muscles'][:3])}. {steps} "
-                  f"{m['beginner_tip']}")[:900]
-        say = translate(say_en, language, source_language_code="en-IN") if language != "en-IN" else say_en
-        audio = speak(say, c, language_code=language)
-        return {"machine": m, "tip": {"text": say, "audio_wav_base64": _b64(audio)},
-                "coach": {"name": c.name, "emoji": c.emoji}}
+        return _lens_reply(identify_machine(image, photo.content_type or "image/jpeg"), c, language)
+    return _sarvam_call(run)
+
+
+def _lens_reply(m: dict, c: Coach, language: str) -> dict:
+    if not m["is_equipment"]:
+        return {"machine": m, "tip": None}
+    steps = " ".join(m["how_to"][:3])
+    say_en = (f"This is a {m['name']}. It works your {', '.join(m['muscles'][:3])}. {steps} "
+              f"{m['beginner_tip']}")[:900]
+    say = translate(say_en, language, source_language_code="en-IN") if language != "en-IN" else say_en
+    audio = speak(say, c, language_code=language)
+    return {"machine": m, "tip": {"text": say, "audio_wav_base64": _b64(audio)},
+            "coach": {"name": c.name, "emoji": c.emoji}}
+
+
+@app.post("/api/lens/text")
+def lens_text(req: DescribeIn):
+    """Gym Lens without a photo: type or say the machine's name or what it looks like."""
+    def run():
+        if req.language not in LANGUAGES:
+            raise ValueError(f"Unsupported language {req.language!r}.")
+        c = _resolve_coach(req.coach, req.custom_coach)
+        return _lens_reply(explain_machine_text(req.text), c, req.language)
     return _sarvam_call(run)
 
 

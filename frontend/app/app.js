@@ -32,6 +32,8 @@ const DEFAULTS = {
   who: "me",
   parent: { relation: "Mummy", name: "", age: "", language: "ta-IN", conditions: "", note: "", health: "" },
   history: [],   // {id, date, title, focus, duration_min, completed, journal, for_parent}
+  dietMode: "photo",   // Diet Dost input: "photo" or "text"
+  lensMode: "photo",   // Gym Lens input: "photo" or "text"
 };
 
 let opts = null;          // /api/options
@@ -921,9 +923,14 @@ $("l-go").onclick = async () => {
     const c = currentCoach();
     const extra = { language: state.language, coach: c.custom ? "dadi" : c.key };
     if (c.custom) extra.custom_coach_json = JSON.stringify(coachPayload(c));
-    const d = await upload("/api/lens", "photo", lensFile, lensFile.name || "machine.jpg", extra);
+    showLens(await upload("/api/lens", "photo", lensFile, lensFile.name || "machine.jpg", extra));
+  } catch (err) { showError(err.message); }
+  finally { clearInterval(t); setStatus(""); $("l-go").disabled = false; }
+};
+
+function showLens(d) {
     const m = d.machine;
-    if (!m.is_equipment) { showError("I can't see any gym equipment there. Try a closer photo of the machine."); return; }
+    if (!m.is_equipment) { showError("I couldn't find gym equipment in that. Try a closer photo, or name the machine."); return; }
     lensFocus = m.focus;
     $("l-name").textContent = m.name;
     $("l-muscles").innerHTML = m.muscles.map((x) => `<span class="chip">${esc(x)}</span>`).join("");
@@ -939,9 +946,7 @@ $("l-go").onclick = async () => {
     }
     $("l-tip-box").classList.toggle("hidden", !d.tip);
     $("l-result").classList.remove("hidden");
-  } catch (err) { showError(err.message); }
-  finally { clearInterval(t); setStatus(""); $("l-go").disabled = false; }
-};
+}
 
 $("l-use").onclick = () => {
   if (lensFocus) state.workout.focus = lensFocus;
@@ -951,6 +956,46 @@ $("l-use").onclick = () => {
   document.querySelector('#tabs button[data-tab="workout"]').click();
   $("go").scrollIntoView({ behavior: "smooth", block: "center" });
 };
+
+// ---------- photo or "type or speak" input (Diet Dost, Gym Lens) ----------
+
+function bindDescribe(prefix, modeKey, path, show, steps) {
+  const sync = () => {
+    const text = state[modeKey] === "text";
+    $(`${prefix}-describe`).classList.toggle("hidden", !text);
+    $(`${prefix}-photo-box`).classList.toggle("hidden", text);
+  };
+  bindSeg(`${prefix}-mode`, () => state[modeKey], (v) => { state[modeKey] = v; sync(); });
+  sync();
+  $(`${prefix}-mic`).onclick = async () => {   // Saaras fills the box; the user can edit before sending
+    hideError();
+    try {
+      const blob = await record($(`${prefix}-mic`), 30);
+      if (!blob) return;
+      setStatus("🎧 Saaras is listening…");
+      const d = await upload("/api/voice/text", "audio", blob, `speech.${extFor(blob)}`);
+      $(`${prefix}-text`).value = d.text;
+    } catch (err) { showError(err.message); }
+    finally { setStatus(""); }
+  };
+  $(`${prefix}-go-text`).onclick = async () => {
+    const text = $(`${prefix}-text`).value.trim();
+    if (text.length < 2) { $(`${prefix}-text`).focus(); return showError("Type or say something first."); }
+    hideError();
+    $(`${prefix}-go-text`).disabled = true;
+    let i = 0; setStatus(steps[0]);
+    const t = setInterval(() => { i = Math.min(i + 1, steps.length - 1); setStatus(steps[i]); }, 2500);
+    try {
+      const c = currentCoach();
+      show(await api(path, {
+        text, language: state.language, coach: c.custom ? "dadi" : c.key,
+        custom_coach: c.custom ? coachPayload(c) : null,
+        ...(prefix === "d" ? { goal: $("d-goal").value } : {}),
+      }));
+    } catch (err) { showError(err.message); }
+    finally { clearInterval(t); setStatus(""); $(`${prefix}-go-text`).disabled = false; }
+  };
+}
 
 // ---------- Diet Dost ----------
 
@@ -988,7 +1033,7 @@ $("d-go").onclick = async () => {
 function showDiet(d) {
   const m = d.meal;
   if (!m.is_food) {
-    showError("That doesn't look like food. Try a photo of your plate or thali.");
+    showError("That doesn't look like food. Try a photo of your plate, or list what you ate.");
     return;
   }
   const t = m.totals;
@@ -1125,6 +1170,10 @@ async function init() {
   $("goal-text").addEventListener("keydown", (e) => { if (e.key === "Enter") goalFromText(); });
   $("g-voicelog").onclick = voiceSetLog;
   $("journal-mic").onclick = recordJournal;
+  bindDescribe("d", "dietMode", "/api/diet/text", (d) => showDiet(d),
+    ["🍛 Sarvam 105B is reading your meal…", "🔥 Counting calories and protein…", "🌐 Translating your tip…", "🔊 Your coach is recording a tip…"]);
+  bindDescribe("l", "lensMode", "/api/lens/text", (d) => showLens(d),
+    ["🏋️ Sarvam 105B is looking it up…", "📋 Writing how to use it…", "🌐 Translating…", "🔊 Your coach is explaining…"]);
 }
 
 init().catch((e) => showError(`Could not load the app: ${e.message}`));

@@ -332,12 +332,26 @@
           <option value="eat healthy as a diabetic">🩺 Diabetes-friendly</option>
         </select>
       </label>
+      <div class="seg inmode" id="d-mode" data-single>
+        <button type="button" data-v="photo">📷 Photo</button>
+        <button type="button" data-v="text">✍️ Type or 🎤 speak</button>
+      </div>
+      <div class="describe hidden" id="d-describe">
+        <div class="say">
+          <button type="button" class="mic" id="d-mic" title="Speak">🎤</button>
+          <textarea id="d-text" maxlength="500" rows="2" placeholder="e.g. 2 roti, ek katori dal, thoda chawal aur paneer sabzi"></textarea>
+        </div>
+        <p class="note">Type or speak in any language. Saaras listens, you can edit the text, then Sarvam 105B works out the nutrition.</p>
+        <button type="button" class="go" id="d-go-text">Analyse my meal ▶</button>
+      </div>
+      <div id="d-photo-box">
       <label class="upload" for="d-photo">
         <input type="file" id="d-photo" accept="image/jpeg,image/png,image/webp" capture="environment">
         <img id="d-preview" class="hidden" alt="Your meal">
         <span id="d-upload-text">📷 Tap to take or choose a photo</span>
       </label>
       <button type="button" class="go" id="d-go" disabled>Analyse my meal ▶</button>
+      </div>
     </section>
     <section id="d-result" class="hidden">
       <div class="bubble" id="d-tip-box">
@@ -356,12 +370,26 @@
     <section class="panel">
       <div class="section-title">📷 Gym Lens: what is this machine?</div>
       <p class="note">New to the gym? Photograph any machine or piece of equipment. A vision model on Sarvam names it, and your coach explains how to use it in your language.</p>
+      <div class="seg inmode" id="l-mode" data-single>
+        <button type="button" data-v="photo">📷 Photo</button>
+        <button type="button" data-v="text">✍️ Type or 🎤 speak</button>
+      </div>
+      <div class="describe hidden" id="l-describe">
+        <div class="say">
+          <button type="button" class="mic" id="l-mic" title="Speak">🎤</button>
+          <textarea id="l-text" maxlength="500" rows="2" placeholder="e.g. lat pulldown, or “वो मशीन जिसमें बैठकर पैरों से वजन धकेलते हैं”"></textarea>
+        </div>
+        <p class="note">Name the machine or describe it in any language. Saaras listens, you can edit the text, then Sarvam 105B explains it.</p>
+        <button type="button" class="go" id="l-go-text">Explain it ▶</button>
+      </div>
+      <div id="l-photo-box">
       <label class="upload" for="l-photo">
         <input type="file" id="l-photo" accept="image/jpeg,image/png,image/webp" capture="environment">
         <img id="l-preview" class="hidden" alt="Your photo">
         <span id="l-upload-text">📷 Tap to take or choose a photo</span>
       </label>
       <button type="button" class="go" id="l-go" disabled>What is this? ▶</button>
+      </div>
     </section>
     <section id="l-result" class="hidden">
       <div class="lens-card">

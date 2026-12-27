@@ -95,3 +95,11 @@ def test_spotter_cues_are_made_once_per_voice_and_language(monkeypatch):
     assert set(r.json()["cues"]) == set(appmod.SPOTTER_CUES)
     assert len(calls) == len(appmod.SPOTTER_CUES)   # second call came from the cache
     assert client.post("/api/cues", json={"language": "xx-IN"}).status_code == 400
+
+
+def test_describe_endpoints_validate_input():
+    for path in ("/api/diet/text", "/api/lens/text"):
+        assert client.post(path, json={"text": "x"}).status_code == 422, path            # too short
+        assert client.post(path, json={"text": "leg press", "language": "xx-IN"}).status_code == 400, path
+    r = client.post("/api/voice/text", files={"audio": ("a.webm", b"", "audio/webm")})
+    assert r.status_code == 400
