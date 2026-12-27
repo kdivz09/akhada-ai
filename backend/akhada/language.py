@@ -37,7 +37,8 @@ def to_native_script(text: str, language_code: str) -> str:
     Sarvam 105B often mixes in English words ("आज Chest day है"). Bulbul reads
     native script best, so transliterate those words and leave tags alone.
     """
-    if language_code not in TRANSLITERATE_LANGS or not _LATIN.search(text):
+    # Tags like [LAUGH] are Latin too, so look for English words outside them.
+    if language_code not in TRANSLITERATE_LANGS or not _LATIN.search(_TAG_SPLIT.sub("", text)):
         return text
     client = get_client()
     parts = []
