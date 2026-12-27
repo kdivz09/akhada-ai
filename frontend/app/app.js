@@ -5,7 +5,9 @@ const STORE_KEY = "akhada:v1";
 const LANGUAGE_LABELS = {
   "hi-IN": "हिंदी", "en-IN": "English", "ta-IN": "தமிழ்",
   "bn-IN": "বাংলা", "mr-IN": "मराठी", "te-IN": "తెలుగు",
+  "gu-IN": "ગુજરાતી", "kn-IN": "ಕನ್ನಡ", "ml-IN": "മലയാളം", "pa-IN": "ਪੰਜਾਬੀ", "od-IN": "ଓଡ଼ିଆ",
 };
+const FEMALE_RELATIONS = ["Mummy", "Nani", "Dadi", "Amma"];
 const INTENSITY_LABELS = { 1: "😌 Calm", 2: "🙂 Easy", 3: "💪 Energetic", 4: "🔥 Intense", 5: "🦁 Beast mode" };
 const EMOJIS = ["⭐", "🏏", "🦁", "👮", "👨‍🏫", "🤠", "🧔", "👩‍🎤", "🥷", "🐯", "🦸", "👳", "🧕", "🤖"];
 const COACH_EXAMPLES = [
@@ -27,6 +29,9 @@ const DEFAULTS = {
   workout: { duration: "20", focus: "Full body", location: "Gym", equipment: [], notes: "" },
   voice: { intensity: 3, emotion: null, pace: null, pitch: 0, loudness: 1 },
   mode: "quick",
+  who: "me",
+  parent: { relation: "Mummy", name: "", age: "", language: "ta-IN", conditions: "", note: "" },
+  history: [],   // {id, date, title, focus, duration_min, completed, journal, for_parent}
 };
 
 let opts = null;          // /api/options
@@ -41,6 +46,8 @@ function load() {
       profile: { ...DEFAULTS.profile, ...(saved.profile || {}) },
       workout: { ...DEFAULTS.workout, ...(saved.workout || {}) },
       voice: { ...DEFAULTS.voice, ...(saved.voice || {}) },
+      parent: { ...DEFAULTS.parent, ...(saved.parent || {}) },
+      history: Array.isArray(saved.history) ? saved.history : [],
     };
   } catch { return structuredClone(DEFAULTS); }
 }
@@ -200,6 +207,7 @@ function bindSeg(id, get, set) {
     save(); paint();
   });
   paint();
+  segPainters.push(paint);
 }
 
 // ---------- workout builder ----------
@@ -271,6 +279,16 @@ function buildRequest() {
     workout: { duration_min: parseInt(w.duration, 10), focus: w.focus, location: w.location, equipment: w.equipment, notes: w.notes.trim() },
     voice: { pace: v.pace, pitch: v.pitch, loudness: v.loudness, emotion: v.emotion },
     intensity: v.intensity,
+    history: state.history.filter((h) => !h.for_parent).slice(-5).map((h) => ({
+      date: h.date, title: h.title, focus: h.focus, duration_min: h.duration_min,
+      completed: !!h.completed, journal: h.journal || "",
+    })),
+    parent: state.who === "parent" ? {
+      relation: state.parent.relation, name: state.parent.name.trim(),
+      age: (() => { const a = parseInt(state.parent.age, 10); return a >= 30 && a <= 100 ? a : null; })(),
+      language: state.parent.language, conditions: state.parent.conditions.trim(), note: state.parent.note.trim(),
+      gender: FEMALE_RELATIONS.includes(state.parent.relation) ? "Female" : "Male",
+    } : null,
   };
 }
 
@@ -280,15 +298,21 @@ async function generate() {
   $("quick-result").classList.add("hidden");
   $("guided-result").classList.add("hidden");
   $("powered").classList.add("hidden");
+  $("safety").classList.add("hidden");
+  $("journal").classList.add("hidden");
   $("go").disabled = true;
 
   const guided = state.mode === "guided";
-  setStatus(`🧠 Sarvam 105B is planning your ${state.workout.duration}-minute ${state.workout.focus.toLowerCase()} workout…`);
-  const t = setTimeout(() => setStatus(guided
+  const forParent = state.who === "parent";
+  setStatus(`🧠 Sarvam 105B is planning ${forParent ? `${state.parent.relation}'s` : "your"} ${state.workout.duration}-minute ${state.workout.focus.toLowerCase()} workout…`);
+  const t1 = setTimeout(() => setStatus("🛡️ Sarvam Prism is checking it is safe…"), 2200);
+  const t2 = setTimeout(() => setStatus(guided
     ? "🔊 Bulbul v4 Pro is recording every cue in your coach's voice…"
-    : "🔊 Bulbul v4 Pro is warming up your coach's voice…"), 2500);
+    : "🔊 Bulbul v4 Pro is warming up your coach's voice…"), 4000);
   try {
     const d = await api("/api/coach", buildRequest());
+    G.historyId = addHistory(d);
+    showSafety(d.safety, forParent);
     guided ? showGuided(d) : showQuick(d);
     $("t-llm").textContent = `${d.timings.llm_s}s`;
     $("t-tts").textContent = `${d.timings.tts_s}s`;
@@ -296,13 +320,38 @@ async function generate() {
   } catch (err) {
     showError(`Something went wrong: ${err.message}`);
   } finally {
-    clearTimeout(t); setStatus(""); $("go").disabled = false;
+    clearTimeout(t1); clearTimeout(t2); setStatus(""); $("go").disabled = false;
   }
+}
+
+function showSafety(s, forParent) {
+  if (!s) return;
+  const el = $("safety");
+  const who = forParent ? `${state.parent.relation}'s` : "your";
+  el.className = "safety";
+  if (s.regenerated && s.verdict === "safe") {
+    el.innerHTML = `🛡️ <span><b>Safety-checked by Sarvam Prism.</b> The first plan looked risky for ${who} age or injuries, so it was rebuilt with gentler exercises.</span>`;
+  } else if (s.verdict === "safe") {
+    el.innerHTML = `🛡️ <span><b>Safety-checked by Sarvam Prism.</b> This plan suits ${who} profile.</span>`;
+  } else {
+    el.classList.add("warn");
+    el.innerHTML = `⚠️ <span><b>Take it easy.</b> Sarvam Prism thinks some moves may be hard for ${who} profile. Skip anything that hurts.</span>`;
+  }
+  el.classList.remove("hidden");
 }
 
 // ---------- quick result ----------
 
 function showQuick(d) {
+  const m = d.message;
+  $("q-message").classList.toggle("hidden", !m);
+  if (m) {
+    $("q-message-text").textContent = m.text;
+    $("q-message-orig").textContent = `You wrote: “${m.original}”`;
+  }
+  $("q-done").disabled = false;
+  $("q-done").classList.remove("done-state");
+  $("q-done").textContent = "✓ I did this workout";
   $("q-coach").textContent = `${d.coach.emoji} ${d.coach.name} says`;
   $("q-emotion").textContent = `<${d.emotion}>`;
   $("q-script").innerHTML = withTags(d.script);
@@ -311,14 +360,25 @@ function showQuick(d) {
     <li><span>${esc(p.exercise)}</span><span class="sets">${esc(p.sets)} × ${esc(p.reps)}</span></li>`).join("");
   $("q-audio").src = `data:audio/wav;base64,${d.audio_wav_base64}`;
   $("quick-result").classList.remove("hidden");
-  $("q-audio").play().catch(() => {});
+  if (m) {   // play the child's message first, then the coach
+    playOnce(m.audio_wav_base64);
+    player.onended = () => { player.onended = null; $("q-audio").play().catch(() => {}); };
+  } else {
+    $("q-audio").play().catch(() => {});
+  }
 }
+$("q-done").onclick = () => {
+  completeHistory(G.historyId);
+  $("q-done").disabled = true;
+  $("q-done").classList.add("done-state");
+  $("q-done").textContent = "✅ Logged! Check your streak in History";
+};
 $("q-replay").onclick = () => { $("q-audio").currentTime = 0; $("q-audio").play(); };
 
 // ---------- guided workout player ----------
 
 const player = $("player");
-const G = { segs: [], i: -1, phase: "idle", set: 1, timer: null, left: 0, paused: false, coach: null };
+const G = { segs: [], i: -1, phase: "idle", set: 1, timer: null, left: 0, paused: false, coach: null, historyId: null };
 
 function playOnce(b64) { player.onended = null; player.src = `data:audio/wav;base64,${b64}`; player.play().catch(() => {}); }
 
@@ -342,6 +402,7 @@ function showGuided(d) {
 }
 
 function segLabel(s) {
+  if (s.type === "message") return "💌 Your message";
   if (s.type === "intro") return "Warm-up";
   if (s.type === "outro") return "Cool-down";
   return s.exercise;
@@ -371,6 +432,7 @@ function renderGuided() {
   $("g-start").classList.toggle("hidden", !(G.phase === "idle" || G.phase === "finished"));
   $("g-start").textContent = G.phase === "finished" ? "↺ Do it again" : "▶ Start workout";
   $("g-done").classList.toggle("hidden", G.phase !== "set");
+  $("g-voicelog").classList.toggle("hidden", G.phase !== "set");
   $("g-done").textContent = s && G.set >= sets ? "✓ Last set done" : "✓ Set done";
   $("g-pause").classList.toggle("hidden", !(G.phase === "speaking" || G.phase === "rest"));
   $("g-pause").textContent = G.paused ? "▶ Resume" : "⏸ Pause";
@@ -387,7 +449,15 @@ function renderGuided() {
 function playSeg(i) {
   clearInterval(G.timer);
   G.paused = false;
-  if (i >= G.segs.length) { G.phase = "finished"; G.i = G.segs.length - 1; beep(660); beep(990, 300); renderGuided(); return; }
+  if (i >= G.segs.length) {
+    G.phase = "finished"; G.i = G.segs.length - 1; beep(660); beep(990, 300); renderGuided();
+    completeHistory(G.historyId);
+    $("journal-text").textContent = "";
+    $("journal").classList.remove("hidden");
+    $("journal").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    return;
+  }
+  $("g-setlog").classList.add("hidden");
   G.i = i; G.phase = "speaking"; G.set = 1;
   renderGuided();
   player.src = `data:audio/wav;base64,${G.segs[i].audio_wav_base64}`;
@@ -440,6 +510,285 @@ $("g-skip").onclick = () => {
   else playSeg(G.i + 1);
 };
 
+// ---------- microphone ----------
+
+// Record from the mic until stop() or maxSeconds. Resolves with a Blob.
+let activeRecorder = null;
+async function record(button, maxSeconds) {
+  if (activeRecorder) { activeRecorder.stop(); return null; }   // second tap = stop
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't record audio.");
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const type = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+  const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+  const chunks = [];
+  const label = button.textContent;
+  activeRecorder = rec;
+  button.classList.add("rec");
+  button.textContent = button.classList.contains("mic") ? "■" : "■ Stop";
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => rec.state === "recording" && rec.stop(), maxSeconds * 1000);
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.onstop = () => {
+      clearTimeout(timer);
+      stream.getTracks().forEach((t) => t.stop());
+      activeRecorder = null;
+      button.classList.remove("rec");
+      button.textContent = label;
+      resolve(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
+    };
+    rec.start();
+  });
+}
+
+function extFor(blob) {
+  return blob.type.includes("ogg") ? "ogg" : blob.type.includes("mp4") ? "m4a" : "webm";
+}
+
+async function upload(path, field, blob, filename, extra = {}) {
+  const fd = new FormData();
+  fd.append(field, blob, filename);
+  for (const [k, v] of Object.entries(extra)) fd.append(k, v);
+  const res = await fetch(path, { method: "POST", body: fd });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+  return data;
+}
+
+// ---------- speak or type your goal ----------
+
+function applyGoal(w, languageCode) {
+  Object.assign(state.workout, {
+    duration: String(w.duration_min), focus: w.focus, location: w.location,
+    equipment: w.equipment, notes: w.notes || state.workout.notes,
+  });
+  if (languageCode && opts.languages[languageCode] && state.who === "me") {
+    state.language = languageCode;
+    $("language").value = languageCode;
+  }
+  save();
+  repaintSegs();
+  $("w-notes").value = state.workout.notes;
+}
+
+async function goalFromVoice() {
+  hideError();
+  try {
+    const blob = await record($("goal-mic"), 25);
+    if (!blob) return;   // this tap stopped the recording; the first call resolves
+    $("goal-heard").textContent = "🎧 Saaras is listening…";
+    const d = await upload("/api/voice/goal", "audio", blob, `goal.${extFor(blob)}`);
+    $("goal-text").value = d.transcript;
+    applyGoal(d.workout, d.language_code);
+    $("goal-heard").textContent = `✅ Heard (${LANGUAGE_LABELS[d.language_code] || d.language_code}): “${d.transcript}” → filled in below.`;
+  } catch (err) {
+    $("goal-heard").textContent = "Speak in any Indian language. Saaras listens, Sarvam 105B fills in the form below.";
+    showError(err.name === "NotAllowedError" ? "Please allow microphone access to speak your goal." : err.message);
+  }
+}
+
+async function goalFromText() {
+  const text = $("goal-text").value.trim();
+  if (text.length < 2) { $("goal-text").focus(); return; }
+  hideError();
+  $("goal-fill").disabled = true;
+  try {
+    const d = await api("/api/text/goal", { text });
+    applyGoal(d.workout, d.language_code);
+    $("goal-heard").textContent = `✅ Filled in below${d.language_code ? ` · language: ${LANGUAGE_LABELS[d.language_code] || d.language_code}` : ""}.`;
+  } catch (err) { showError(err.message); }
+  finally { $("goal-fill").disabled = false; }
+}
+
+// ---------- voice set log (guided) ----------
+
+async function voiceSetLog() {
+  try {
+    const blob = await record($("g-voicelog"), 15);
+    if (!blob) return;
+    $("g-setlog").classList.remove("hidden");
+    $("g-setlog").textContent = "🎧 Listening…";
+    const d = await upload("/api/voice/set", "audio", blob, `set.${extFor(blob)}`);
+    const l = d.log;
+    const feel = { easy: "😎 easy", good: "💪 good", hard: "😤 hard", pain: "⚠️ pain", unknown: "" }[l.feeling] || "";
+    $("g-setlog").innerHTML = `📝 Set ${G.set}: <b>${esc(l.reps)} reps</b>${l.weight_kg ? ` · <b>${esc(l.weight_kg)} kg</b>` : ""} ${feel}` +
+      `<br><span class="hint">“${esc(d.transcript)}”</span>` +
+      (l.feeling === "pain" ? `<br>⚠️ Stop if it hurts. Skip to the next exercise.` : "");
+    logSet(l);
+    setDone();
+  } catch (err) {
+    showError(err.name === "NotAllowedError" ? "Please allow microphone access to log by voice." : err.message);
+  }
+}
+
+function logSet(l) {
+  const h = state.history.find((x) => x.id === G.historyId);
+  if (!h) return;
+  h.sets = h.sets || [];
+  h.sets.push({ exercise: G.segs[G.i]?.exercise, set: G.set, reps: l.reps, weight_kg: l.weight_kg, feeling: l.feeling });
+  save();
+}
+
+// ---------- journal (Dictate) ----------
+
+async function recordJournal() {
+  try {
+    const blob = await record($("journal-mic"), 60);
+    if (!blob) return;
+    $("journal-text").textContent = "✍️ Sarvam Dictate is writing it down…";
+    const d = await upload("/api/voice/journal", "audio", blob, `journal.${extFor(blob)}`);
+    $("journal-text").textContent = `“${d.text}”`;
+    const h = state.history.find((x) => x.id === G.historyId);
+    if (h) { h.journal = d.text.slice(0, 300); save(); renderHistory(); }
+  } catch (err) {
+    $("journal-text").textContent = "";
+    showError(err.name === "NotAllowedError" ? "Please allow microphone access to record your journal." : err.message);
+  }
+}
+
+// ---------- history and streak ----------
+
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function addHistory(d) {
+  const id = Date.now().toString(36);
+  state.history.push({
+    id, date: today(), title: d.title, focus: d.focus, duration_min: d.duration_min,
+    completed: false, journal: "", for_parent: !!d.for_parent, coach: `${d.coach.emoji} ${d.coach.name}`,
+  });
+  state.history = state.history.slice(-50);
+  save(); renderHistory();
+  return id;
+}
+
+function completeHistory(id) {
+  const h = state.history.find((x) => x.id === id);
+  if (h && !h.completed) { h.completed = true; save(); renderHistory(); }
+}
+
+function streak() {
+  const days = new Set(state.history.filter((h) => h.completed && !h.for_parent).map((h) => h.date));
+  let n = 0;
+  const d = new Date();
+  if (!days.has(today())) d.setDate(d.getDate() - 1);   // today not done yet: count from yesterday
+  for (;;) {
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (!days.has(key)) break;
+    n += 1; d.setDate(d.getDate() - 1);
+  }
+  return n;
+}
+
+function renderHistory() {
+  const s = streak();
+  $("h-streak").textContent = s;
+  $("tab-streak").textContent = s ? `🔥${s}` : "";
+  const done = state.history.filter((h) => h.completed).length;
+  $("h-summary").textContent = state.history.length
+    ? `${done} of ${state.history.length} workouts finished. Your coach mentions your last 5.`
+    : "No workouts yet. Generate one and tap ✓ when you finish it.";
+  $("h-list").innerHTML = state.history.slice().reverse().slice(0, 20).map((h) => `
+    <li class="${h.completed ? "" : "current"}">
+      <span class="ic">${h.completed ? "✅" : "⏳"}</span>
+      <span class="nm">${esc(h.title)}${h.for_parent ? " · 👩‍🦳 parent" : ""}
+        ${h.journal ? `<span class="jr">“${esc(h.journal)}”</span>` : ""}</span>
+      <span class="when">${esc(h.date)}<br>${esc(h.duration_min)} min</span>
+    </li>`).join("") || "";
+}
+
+$("h-clear").onclick = () => {
+  state.history = []; save(); renderHistory();
+};
+
+// ---------- tabs ----------
+
+$("tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  for (const t of ["workout", "diet", "history"]) $(`tab-${t}`).classList.toggle("hidden", t !== b.dataset.tab);
+  if (b.dataset.tab === "history") renderHistory();
+});
+
+// ---------- Diet Dost ----------
+
+let dietFile = null;
+$("d-photo").addEventListener("change", () => {
+  dietFile = $("d-photo").files[0] || null;
+  $("d-go").disabled = !dietFile;
+  if (dietFile) {
+    $("d-preview").src = URL.createObjectURL(dietFile);
+    $("d-preview").classList.remove("hidden");
+    $("d-upload-text").classList.add("hidden");
+  }
+});
+
+$("d-go").onclick = async () => {
+  if (!dietFile) return;
+  hideError();
+  $("d-result").classList.add("hidden");
+  $("d-go").disabled = true;
+  setStatus("👀 Looking at your plate…");
+  const t = setTimeout(() => setStatus("🔊 Your coach is preparing a tip…"), 6000);
+  try {
+    const c = currentCoach();
+    const extra = { language: state.language, coach: c.custom ? "dadi" : c.key, goal: $("d-goal").value };
+    if (c.custom) extra.custom_coach_json = JSON.stringify({ name: c.name, emoji: c.emoji, personality: c.personality, speaker: c.speaker, emotion: c.emotion, pace: c.pace });
+    const d = await upload("/api/diet", "photo", dietFile, dietFile.name || "meal.jpg", extra);
+    showDiet(d);
+  } catch (err) { showError(err.message); }
+  finally { clearTimeout(t); setStatus(""); $("d-go").disabled = false; }
+};
+
+function showDiet(d) {
+  const m = d.meal;
+  if (!m.is_food) {
+    showError("That doesn't look like food. Try a photo of your plate or thali.");
+    return;
+  }
+  const t = m.totals;
+  $("d-totals").innerHTML = [["🔥", t.calories, "kcal"], ["💪", `${t.protein_g}g`, "protein"], ["🍚", `${t.carbs_g}g`, "carbs"], ["🧈", `${t.fat_g}g`, "fat"]]
+    .map(([i, v, l]) => `<div class="macro-tile">${i}<b>${esc(v)}</b><span>${l}</span></div>`).join("");
+  $("d-dishes").innerHTML = m.dishes.map((x) => `
+    <li><span>${esc(x.name)} <span class="hint">· ${esc(x.portion)}</span></span>
+    <span class="sets">${esc(x.calories)} kcal · ${esc(x.protein_g)}g protein</span></li>`).join("");
+  $("d-verdict").textContent = m.verdict;
+  if (d.tip) {
+    $("d-coach").textContent = `${d.coach.emoji} ${d.coach.name} says`;
+    $("d-tip").textContent = d.tip.text;
+    $("d-audio").src = `data:audio/wav;base64,${d.tip.audio_wav_base64}`;
+    $("d-audio").play().catch(() => {});
+  }
+  $("d-tip-box").classList.toggle("hidden", !d.tip);
+  $("d-result").classList.remove("hidden");
+}
+
+// ---------- parent mode ----------
+
+function bindParent() {
+  const p = state.parent;
+  $("pa-language").innerHTML = Object.keys(opts.languages)
+    .map((code) => `<option value="${code}">${LANGUAGE_LABELS[code] || code}</option>`).join("");
+  for (const [id, key] of [["pa-relation", "relation"], ["pa-language", "language"], ["pa-name", "name"],
+                           ["pa-age", "age"], ["pa-conditions", "conditions"], ["pa-note", "note"]]) {
+    $(id).value = p[key];
+    $(id).addEventListener("input", () => { p[key] = $(id).value; save(); });
+    $(id).addEventListener("change", () => { p[key] = $(id).value; save(); });
+  }
+  const sync = () => {
+    const parent = state.who === "parent";
+    $("parent-panel").classList.toggle("hidden", !parent);
+    $("profile-panel").classList.toggle("hidden", parent);
+  };
+  bindSeg("who", () => state.who, (v) => { state.who = v; sync(); });
+  sync();
+}
+
+// Repaint every segmented control after the state changes in code.
+const segPainters = [];
+function repaintSegs() { segPainters.forEach((p) => p()); }
+
 // ---------- init ----------
 
 async function init() {
@@ -460,7 +809,14 @@ async function init() {
   bindWorkout();
   bindVoice();
   bindSeg("mode", () => state.mode, (v) => { state.mode = v; });
+  bindParent();
+  renderHistory();
   $("go").onclick = generate;
+  $("goal-mic").onclick = goalFromVoice;
+  $("goal-fill").onclick = goalFromText;
+  $("goal-text").addEventListener("keydown", (e) => { if (e.key === "Enter") goalFromText(); });
+  $("g-voicelog").onclick = voiceSetLog;
+  $("journal-mic").onclick = recordJournal;
 }
 
 init().catch((e) => showError(`Could not load the app: ${e.message}`));

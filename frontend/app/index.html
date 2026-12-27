@@ -62,6 +62,52 @@
     </div>
   </section>
 
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="workout" class="on">🏋️ Workout</button>
+    <button type="button" data-tab="diet">🍛 Diet Dost</button>
+    <button type="button" data-tab="history">📅 History <span id="tab-streak" class="streak-chip"></span></button>
+  </nav>
+
+  <div id="tab-workout">
+
+  <!-- Who is it for -->
+  <section>
+    <div class="mode who" id="who" data-single>
+      <button type="button" data-v="me">🙋 For me<small>your profile and history</small></button>
+      <button type="button" data-v="parent">👩‍🦳 Ghar Ka Gym<small>a gentle routine for your parent</small></button>
+    </div>
+  </section>
+
+  <section id="parent-panel" class="panel hidden">
+    <div class="section-title">👩‍🦳 Set it up for your parent</div>
+    <div class="grid-2">
+      <label>Who
+        <select id="pa-relation">
+          <option>Mummy</option><option>Papa</option><option>Nani</option><option>Nana</option>
+          <option>Dadi</option><option>Dada</option><option>Amma</option><option>Appa</option>
+        </select>
+      </label>
+      <label>Their language
+        <select id="pa-language"></select>
+      </label>
+    </div>
+    <div class="grid-2">
+      <label>Name <span class="hint">(optional)</span>
+        <input id="pa-name" maxlength="40" placeholder="Lakshmi">
+      </label>
+      <label>Age
+        <input id="pa-age" type="number" min="30" max="100" placeholder="58">
+      </label>
+    </div>
+    <label>Health conditions
+      <input id="pa-conditions" maxlength="200" placeholder="e.g. high BP, knee pain, diabetes">
+    </label>
+    <label>Your message to them <span class="hint">(type in English, they hear it in their language)</span>
+      <textarea id="pa-note" maxlength="300" rows="2" placeholder="Mummy, I made this for you. Please do it every morning. I love you!"></textarea>
+    </label>
+    <p class="note">Translated by Sarvam Mayura and spoken before the routine. Not medical advice.</p>
+  </section>
+
   <!-- 2. Profile -->
   <details class="panel" id="profile-panel">
     <summary>👤 Your profile <span class="hint" id="profile-summary"></span></summary>
@@ -88,6 +134,12 @@
   <!-- 3. Workout builder -->
   <section class="panel">
     <div class="section-title">🏋️ Build today's workout</div>
+    <div class="say">
+      <button type="button" class="mic" id="goal-mic" title="Speak your goal">🎤</button>
+      <input id="goal-text" maxlength="500" placeholder="Say or type it: “आज लेग डे, 15 मिनट, घर पे”">
+      <button type="button" class="ghost" id="goal-fill">Fill ↓</button>
+    </div>
+    <p class="note" id="goal-heard">Speak in any Indian language. Saaras listens, Sarvam 105B fills in the form below.</p>
     <label>Duration</label>
     <div class="seg" id="w-duration" data-single>
       <button type="button" data-v="10">10 min</button>
@@ -171,8 +223,15 @@
 
   <section id="error" class="error hidden"></section>
 
+  <div id="safety" class="safety hidden"></div>
+
   <!-- Quick result -->
   <section id="quick-result" class="hidden">
+    <div class="bubble message hidden" id="q-message">
+      <div class="who">💌 Your message, in their language</div>
+      <p id="q-message-text"></p>
+      <p class="orig" id="q-message-orig"></p>
+    </div>
     <div class="bubble">
       <div class="who"><span id="q-coach"></span> <span id="q-emotion" class="tag"></span></div>
       <p id="q-script"></p>
@@ -187,6 +246,7 @@
       </div>
       <audio id="q-audio" controls></audio>
       <ol id="q-plan" class="plan"></ol>
+      <button type="button" class="ctl full" id="q-done">✓ I did this workout</button>
     </div>
   </section>
 
@@ -213,17 +273,77 @@
       <div class="controls">
         <button type="button" class="ctl" id="g-start">▶ Start workout</button>
         <button type="button" class="ctl hidden" id="g-done">✓ Set done</button>
+        <button type="button" class="ctl ghosty hidden" id="g-voicelog" title="Say your reps and weight">🎤 Log by voice</button>
         <button type="button" class="ctl ghosty hidden" id="g-pause">⏸ Pause</button>
         <button type="button" class="ctl ghosty hidden" id="g-skip">⏭ Skip</button>
       </div>
+      <div class="setlog hidden" id="g-setlog"></div>
     </div>
     <ol id="g-steps" class="steps"></ol>
+
+    <div class="panel journal hidden" id="journal">
+      <div class="section-title">🎙️ How did it feel?</div>
+      <p class="note">Talk for up to a minute. Sarvam Dictate writes it down, and your coach will remember it next time.</p>
+      <button type="button" class="ghost" id="journal-mic">🎤 Record journal</button>
+      <p class="journal-text" id="journal-text"></p>
+    </div>
   </section>
 
   <section id="powered" class="powered hidden">
     <span class="pill">🧠 sarvam-105b <b id="t-llm"></b></span>
     <span class="pill">🔊 bulbul:v4-pro <b id="t-tts"></b></span>
+    <span class="pill">🛡️ sarvam-prism</span>
   </section>
+
+  </div><!-- /tab-workout -->
+
+  <!-- Diet Dost -->
+  <div id="tab-diet" class="hidden">
+    <section class="panel">
+      <div class="section-title">🍛 Diet Dost: snap your thali</div>
+      <p class="note">Take a photo of your meal. A vision model on Sarvam spots each dish and estimates calories and protein, then your coach gives you a tip in your language.</p>
+      <label>Your goal
+        <select id="d-goal">
+          <option value="build muscle">💪 Build muscle</option>
+          <option value="lose fat">🔥 Lose fat</option>
+          <option value="stay fit">🙂 Stay fit</option>
+          <option value="eat healthy as a diabetic">🩺 Diabetes-friendly</option>
+        </select>
+      </label>
+      <label class="upload" for="d-photo">
+        <input type="file" id="d-photo" accept="image/jpeg,image/png,image/webp" capture="environment">
+        <img id="d-preview" class="hidden" alt="Your meal">
+        <span id="d-upload-text">📷 Tap to take or choose a photo</span>
+      </label>
+      <button type="button" class="go" id="d-go" disabled>Analyse my meal ▶</button>
+    </section>
+    <section id="d-result" class="hidden">
+      <div class="bubble" id="d-tip-box">
+        <div class="who" id="d-coach"></div>
+        <p id="d-tip"></p>
+        <audio id="d-audio" controls></audio>
+      </div>
+      <div class="macros" id="d-totals"></div>
+      <ol class="plan dark" id="d-dishes"></ol>
+      <p class="note" id="d-verdict"></p>
+    </section>
+  </div>
+
+  <!-- History -->
+  <div id="tab-history" class="hidden">
+    <section class="panel streak-card">
+      <div class="streak-big" id="h-streak">0</div>
+      <div>
+        <div class="streak-label">day streak 🔥</div>
+        <div class="note" id="h-summary"></div>
+      </div>
+    </section>
+    <section>
+      <div class="section-title">Recent workouts <span class="hint">(your coach sees the last 5)</span></div>
+      <ol class="steps" id="h-list"></ol>
+      <button type="button" class="ghost small danger" id="h-clear">Clear history</button>
+    </section>
+  </div>
 
   <footer>Built with Sarvam AI · #SarvamYearEndHackathon · AI-generated voices · Not medical advice</footer>
 </main>
