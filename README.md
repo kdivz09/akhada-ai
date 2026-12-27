@@ -4,7 +4,7 @@
 
 ### A fitness coach that speaks your language
 
-**Your coach plans the workout, talks you through every set in your mother tongue, remembers how yesterday went, checks the plan is safe for your body, and reads your thali.**
+**Your coach plans the workout, talks you through every set in your mother tongue, counts your reps through the camera, reads your lab report and your thali, and checks every plan is safe for your body.**
 
 Sarvam Year-End Hackathon 2026 · Track: **Resolution 02 · Hit the Gym**
 
@@ -14,6 +14,7 @@ Sarvam Year-End Hackathon 2026 · Track: **Resolution 02 · Hit the Gym**
 <sub>Free hosting sleeps when idle, so the first load can take about 30 seconds.</sub>
 
 ![Sarvam products](https://img.shields.io/badge/Sarvam%20products-8-ff8c1a)
+![Sarvam APIs](https://img.shields.io/badge/Sarvam%20APIs-14-ff8c1a)
 ![Languages](https://img.shields.io/badge/Indian%20languages-10%20%2B%20English-d9480f)
 [![tests](https://github.com/kdivz09/akhada-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/kdivz09/akhada-ai/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
@@ -34,12 +35,18 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 | | Feature | What happens |
 |---|---|---|
 | 🎤 | **Speak your goal** | Say *"आज लेग डे, 15 मिनट, घर पे"*. The workout builder fills itself in. |
-| 🧑‍🏫 | **Pick or create a coach** | Army Major, Worried Dadi, Bollywood Hero, Yoga Guru, Gully Commentator, or describe your own ("my strict Malayali uncle who loves cricket"), choose from 19 voices and preview it. |
-| 🎧 | **Guided workout** | The coach voices a cue for every exercise. Tap *Set done* or **log the set by voice** ("12 reps, 10 kilo, tough tha"), and a rest timer beeps you into the next set. |
-| 🛡️ | **Safety check** | Every plan is checked against your age and injuries. If it looks risky, it is rebuilt with gentler moves before you see it. |
+| 🧑‍🏫 | **Pick or create a coach** | Army Major, Worried Dadi, Bollywood Hero, Yoga Guru, Gully Commentator: tap **▶ hear** to listen before you choose. Or describe your own ("my strict Malayali uncle who loves cricket") and pick from 19 voices. |
+| 🎙️ | **Be your own coach** | Record 15 seconds of your voice (with consent). Your coach then speaks in **your own voice**, in any language, using Sarvam voice cloning. |
+| 🎧 | **Guided workout** | The coach voices a cue for every exercise while an **animated demo** shows the move. Tap *Set done* or **log the set by voice** ("12 reps, 10 kilo, tough tha"), and a rest timer beeps you into the next set. |
+| 📹 | **AI Spotter** | Prop up your phone: the camera **counts your reps and checks your form** on your device. Your coach calls out *"go deeper"*, *"knees out"*, *"last one!"* in your language and marks the set done. |
+| 🙌 | **Hands-free** | Mid-set, just say *"हो गया"*, *"next"*, *"ruko"* or *"phir se"* in any language. |
+| 🛡️ | **Safety check** | Every plan is checked against your age, injuries and health report. If it looks risky, it is rebuilt with gentler moves before you see it. |
+| 📄 | **Health report reader** | Upload a lab report or doctor's note (photo or PDF). Each result is flagged high/low/normal with what it means for exercise and food, the plan follows it (e.g. *"high BP: no heavy lifting"*), and your coach explains it out loud. |
 | 🧠 | **A coach that remembers** | Your last 5 sessions and your post-workout **voice journal** go into the next plan: *"Riya, yesterday your knees hurt, so today we go easy."* |
 | 👩‍🦳 | **Ghar Ka Gym** | Set up a gentle routine for your parent. Type a message in English; they hear it in their own language, in a warm voice, before the routine. |
 | 🍛 | **Diet Dost** | Snap your thali. Each dish is identified with calories and protein, and your coach gives you a spoken tip. |
+| 📷 | **Gym Lens** | New to the gym? Photograph any machine. It's named, you get how-to steps and common mistakes, your coach explains it, and a demo shows the move. |
+| 🏠 | **Room scan** | Photograph your room, gym or park and the builder fills in the equipment it can see. |
 | 📅 | **Streaks** | Every finished workout builds your streak. |
 
 ## 🛠️ Sarvam at the heart of every step
@@ -48,21 +55,30 @@ Every step of the loop runs on Sarvam: voice in, plan, safety check, voice out.
 
 ```
  🎤 you speak ──► Saaras ──► Sarvam 105B ──► Prism 🛡️ ──► Bulbul v4 Pro ──► 🔊 coach speaks
-                  (STT)      (plan + lines)   (safe?)        (+ transliterate)
- 📷 thali ─────► gemma4 vision ──► Mayura translate ──► Bulbul v4 Pro
- 🎙️ journal ───► Dictate ──► remembered in the next plan
+                  (STT)      (plan + lines)   (safe?)     (+ transliterate, pronunciation dictionary,
+                                                              or your own cloned voice)
+ 📄 lab report ──► Document AI ──► Sarvam 105B ──► plan rules + Prism + spoken summary
+ 📷 thali / machine / room ──► gemma4 vision ──► Mayura translate ──► Bulbul v4 Pro
+ 📹 camera ──► on-device pose ──► rep count + form cues (Mayura + Bulbul, cached)
+ 🎙️ journal ──► Dictate ──► remembered in the next plan
+ 🙌 "हो गया" ──► Saaras ──► done / skip / pause / repeat
  💌 note to Mummy ──► Mayura translate ──► Bulbul v4 Pro
 ```
 
 | Sarvam product | Model | What it does in Akhada AI | Code |
 |---|---|---|---|
-| **Bulbul** | `bulbul:v4-pro` | Every coach voice, with emotion and sound tags (`<shout>`, `[SIGH]`, `[LAUGH]`), in 11 languages | [`tts.py`](backend/akhada/tts.py) |
+| **Bulbul** | `bulbul:v4-pro` | Every coach voice, with emotion and sound tags (`<shout>`, `[SIGH]`, `[LAUGH]`), in 11 languages; coach voice samples; spotter cues | [`tts.py`](backend/akhada/tts.py) |
+| **Bulbul pronunciation dictionary** | `pronunciation_dictionary` | Says gym jargon right: without it Saaras heard "HMIT round" and "AMR up", with it "hit round" and "AMRAP" | [`pronunciation.py`](backend/akhada/pronunciation.py) |
+| **Voice cloning** | `voice_cloning.convert` | "Be your own coach": every line in the user's own voice, cross-lingual. The clip stays in the browser | [`tts.py`](backend/akhada/tts.py) |
 | **Sarvam 105B** | `sarvam-105b` | Writes plans, pep talks and guided cues as strict JSON; turns spoken goals and set logs into data | [`llm.py`](backend/akhada/llm.py) |
-| **Saaras** | `saaras:v4` (codemix) | Speak-your-goal and voice set logging, Hinglish included | [`speech.py`](backend/akhada/speech.py) |
+| **Saaras** | `saaras:v4` (codemix) | Speak-your-goal, voice set logging and hands-free commands, Hinglish included | [`speech.py`](backend/akhada/speech.py) |
 | **Dictate** | `dictate` | Post-workout voice journal, cleaned up and fed back to the coach | [`speech.py`](backend/akhada/speech.py) |
 | **Mayura / Sarvam Translate** | `mayura:v1`, transliterate, language ID | Child-to-parent messages and diet tips in your language; English words rewritten into native script before Bulbul speaks; typed goals auto-detect the language | [`language.py`](backend/akhada/language.py) |
-| **Sarvam Prism** | `sarvam-prism` | Calibrated safe/unsafe probability for every plan; unsafe plans are rebuilt | [`safety.py`](backend/akhada/safety.py) |
-| **Token Factory** | `gemma4` (vision) | Reads meal photos: dishes, portions, calories, protein | [`diet.py`](backend/akhada/diet.py) |
+| **Sarvam Prism** | `sarvam-prism` | Calibrated safe/unsafe probability for every plan, using injuries and health-report rules; unsafe plans are rebuilt | [`safety.py`](backend/akhada/safety.py) |
+| **Document AI** | `doc_ai.parse` (Sarvam Vision) | Reads lab reports and doctor's notes, tables included, for the health report reader | [`report.py`](backend/akhada/report.py) |
+| **Token Factory** | `gemma4` (vision) | Reads meal photos (Diet Dost), gym machines (Gym Lens) and rooms (Room scan) | [`diet.py`](backend/akhada/diet.py), [`lens.py`](backend/akhada/lens.py) |
+
+The AI Spotter's pose detection runs on the user's device (MediaPipe Pose Landmarker in the browser), so camera video never leaves the phone; Sarvam voices the coaching.
 
 ## 🗣️ Languages
 
@@ -88,7 +104,10 @@ Open http://127.0.0.1:8000. Or skip the setup and use the live app: https://akha
 1. Pick a coach and a language at the top.
 2. Say or type your goal, or set duration, focus, place and equipment.
 3. Choose **⚡ Pep talk** or **🎧 Guided workout** and press **Generate**.
-4. Finish the workout, record how it felt, and watch your streak grow.
+4. In a guided workout, tap **📹 Spotter** to have the camera count your reps, or **🎙️ Hands-free** to control it by voice.
+5. Finish the workout, record how it felt, and watch your streak grow.
+
+Also try: **📄 Upload a health report** in your profile (a fictional [sample report](backend/examples/samples/sample_report.png) is included), **📷 Gym Lens**, and **🍛 Diet Dost**.
 
 > **Note:** Bulbul v4 Pro is limited access and needs the pinned alpha SDK `sarvamai==0.1.54a1`.
 
@@ -103,7 +122,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-30 offline tests cover text chunking for Bulbul's 500-character limit, tag handling, coach validation, prompt building, reply validation, API input limits and the rate limiter. No API key is needed.
+55 offline tests cover text chunking for Bulbul's 500-character limit, tag handling, coaches and own-voice coaches, prompt building, health-report rules, hands-free commands, API input limits, caching and the rate limiter. The AI Spotter's rep counter is tested in Node with synthetic poses (full reps, half reps, too-fast reps, out of frame). No API key is needed.
 
 ## 📁 Project structure
 
@@ -119,9 +138,13 @@ akhada-ai/
 │   │   ├── speech.py       # Saaras + Dictate
 │   │   ├── language.py     # Mayura translate, transliterate, language ID
 │   │   ├── safety.py       # Sarvam Prism safety check
-│   │   └── diet.py         # vision meal analysis
+│   │   ├── report.py       # Document AI + 105B: health report reader
+│   │   ├── pronunciation.py# Bulbul pronunciation dictionary for gym words
+│   │   ├── diet.py         # vision meal analysis
+│   │   └── lens.py         # vision: Gym Lens + Room scan
 │   └── examples/           # runnable demos, incl. all 11 languages
-├── frontend/app/           # the web app (no build step)
+├── frontend/app/           # the web app (no build step); demos.js = animated moves,
+│                           # spotter*.js = AI Spotter
 ├── tests/                  # pytest, offline
 ├── docs/                   # architecture + roadmap
 └── render.yaml             # deploy config
@@ -131,7 +154,8 @@ akhada-ai/
 
 - Not medical advice. Check with a doctor before a new routine, especially in parent mode.
 - All coach voices are AI-generated.
-- Your profile, coaches and history are stored only in your browser.
+- Your profile, coaches, history and voice recording are stored only in your browser. Health reports are read and discarded, never stored.
+- Camera video for the AI Spotter is processed on your device and never uploaded.
 
 ## 📜 License
 
