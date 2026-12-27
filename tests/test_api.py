@@ -70,3 +70,8 @@ def test_preset_coach_preview_is_cached(monkeypatch):
         assert r.status_code == 200
     assert len(calls) == 1
     assert r.json()["cached"] is True
+
+
+def test_empty_report_upload_is_rejected():
+    r = client.post("/api/report", files={"file": ("r.png", b"", "image/png")})
+    assert r.status_code == 400

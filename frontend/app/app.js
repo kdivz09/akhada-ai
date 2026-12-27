@@ -25,12 +25,12 @@ const DEFAULTS = {
   language: "hi-IN",
   coachKey: "dadi",
   customCoaches: [],
-  profile: { name: "", age: "", level: "beginner", injuries: "" },
+  profile: { name: "", age: "", level: "beginner", injuries: "", health: "" },
   workout: { duration: "20", focus: "Full body", location: "Gym", equipment: [], notes: "" },
   voice: { intensity: 3, emotion: null, pace: null, pitch: 0, loudness: 1 },
   mode: "quick",
   who: "me",
-  parent: { relation: "Mummy", name: "", age: "", language: "ta-IN", conditions: "", note: "" },
+  parent: { relation: "Mummy", name: "", age: "", language: "ta-IN", conditions: "", note: "", health: "" },
   history: [],   // {id, date, title, focus, duration_min, completed, journal, for_parent}
 };
 
@@ -295,7 +295,7 @@ function buildRequest() {
     language: state.language,
     coach: c.custom ? "dadi" : c.key,
     custom_coach: c.custom ? { name: c.name, emoji: c.emoji, personality: c.personality, speaker: c.speaker, emotion: c.emotion, pace: c.pace } : null,
-    profile: { name: p.name.trim(), age: age >= 10 && age <= 100 ? age : null, level: p.level, injuries: p.injuries.trim() },
+    profile: { name: p.name.trim(), age: age >= 10 && age <= 100 ? age : null, level: p.level, injuries: p.injuries.trim(), health: (p.health || "").slice(0, 300) },
     workout: { duration_min: parseInt(w.duration, 10), focus: w.focus, location: w.location, equipment: w.equipment, notes: w.notes.trim() },
     voice: { pace: v.pace, pitch: v.pitch, loudness: v.loudness, emotion: v.emotion },
     intensity: v.intensity,
@@ -306,7 +306,7 @@ function buildRequest() {
     parent: state.who === "parent" ? {
       relation: state.parent.relation, name: state.parent.name.trim(),
       age: (() => { const a = parseInt(state.parent.age, 10); return a >= 30 && a <= 100 ? a : null; })(),
-      language: state.parent.language, conditions: state.parent.conditions.trim(), note: state.parent.note.trim(),
+      language: state.parent.language, conditions: state.parent.conditions.trim(), health: (state.parent.health || "").slice(0, 300), note: state.parent.note.trim(),
       gender: FEMALE_RELATIONS.includes(state.parent.relation) ? "Female" : "Male",
     } : null,
   };
@@ -815,6 +815,69 @@ function bindParent() {
   };
   bindSeg("who", () => state.who, (v) => { state.who = v; sync(); });
   sync();
+}
+document.querySelectorAll(".report-box").forEach(renderReportBox);
+
+// ---------- health report (Document AI) ----------
+
+const STATUS_ICON = { high: "🔺", low: "🔻", normal: "✅", note: "📝" };
+
+function renderReportBox(box) {
+  const who = box.dataset.who;
+  const target = who === "parent" ? state.parent : state.profile;
+  box.innerHTML = `
+    <label class="report-upload">
+      <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" hidden>
+      <span>📄 Upload a health report</span>
+      <small>Lab test or doctor's note, photo or PDF. Read by Sarvam Document AI, never stored.</small>
+    </label>
+    <div class="report-rule${target.health ? "" : " hidden"}">
+      🩺 <b>Plan follows your report:</b> <span>${esc(target.health)}</span>
+      <button type="button" class="link" data-clear="1">remove</button>
+    </div>
+    <div class="report-result hidden"></div>`;
+  box.querySelector("input").addEventListener("change", (e) => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (f) readReport(box, f);
+  });
+  box.querySelector("[data-clear]").onclick = () => { target.health = ""; save(); renderReportBox(box); };
+}
+
+async function readReport(box, file) {
+  const who = box.dataset.who;
+  const target = who === "parent" ? state.parent : state.profile;
+  const language = who === "parent" ? state.parent.language : state.language;
+  hideError();
+  const label = box.querySelector(".report-upload span");
+  label.textContent = "⏳ Reading your report…";
+  const steps = ["📄 Sarvam Document AI is reading the report…", "🔬 Sarvam 105B is checking each result…",
+    "🌐 Translating for you…", "🔊 Your coach is recording a summary…"];
+  let i = 0; setStatus(steps[0]);
+  const t = setInterval(() => { i = Math.min(i + 1, steps.length - 1); setStatus(steps[i]); }, 2500);
+  try {
+    const c = currentCoach();
+    const extra = { language, coach: c.custom ? "dadi" : c.key };
+    if (c.custom) extra.custom_coach_json = JSON.stringify({ name: c.name, emoji: c.emoji, personality: c.personality, speaker: c.speaker, emotion: c.emotion, pace: c.pace });
+    const d = await upload("/api/report", "file", file, file.name || "report", extra);
+    const r = d.report;
+    if (!r.is_health_report) { showError("That doesn't look like a health report. Try a lab test or doctor's note."); return; }
+    target.health = r.plan_constraints || "";
+    save();
+    renderReportBox(box);
+    const out = box.querySelector(".report-result");
+    out.innerHTML = `
+      <ul class="findings">${r.findings.map((f) => `
+        <li class="st-${esc(f.status)}"><span>${STATUS_ICON[f.status] || "•"} <b>${esc(f.test)}</b> ${esc(f.value)}</span>
+        <small>${esc(f.meaning)}</small></li>`).join("")}</ul>
+      ${r.exercise_notes.length ? `<div class="notes"><b>🏋️ For workouts</b><ul>${r.exercise_notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
+      ${r.diet_notes.length ? `<div class="notes"><b>🍛 For food</b><ul>${r.diet_notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
+      ${d.tip ? `<div class="notes"><b>${esc(d.coach.emoji)} ${esc(d.coach.name)} says</b><p>${esc(d.tip.text)}</p>
+        <audio controls src="data:audio/wav;base64,${d.tip.audio_wav_base64}"></audio></div>` : ""}
+      <p class="note">Not medical advice. Follow your doctor.</p>`;
+    out.classList.remove("hidden");
+    out.querySelector("audio")?.play().catch(() => {});
+  } catch (err) { showError(err.message); }
+  finally { clearInterval(t); setStatus(""); label.textContent = "📄 Upload a health report"; }
 }
 
 // Repaint every segmented control after the state changes in code.

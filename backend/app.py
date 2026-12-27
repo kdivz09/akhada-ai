@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from akhada.coaches import COACHES, EMOTIONS, VOICES, Coach, custom_coach, get_coach  # noqa: E402
 from akhada.diet import analyze_meal  # noqa: E402
 from akhada.language import detect_language, translate  # noqa: E402
+from akhada.report import MAX_REPORT_BYTES, analyze_report, read_document  # noqa: E402
 from akhada.llm import (INTENSITY, LANGUAGES, Profile, WorkoutSpec, make_workout,  # noqa: E402
                         parse_goal, parse_set_log, profile_text)
 from akhada.safety import check_plan  # noqa: E402
@@ -74,6 +75,7 @@ class ProfileIn(BaseModel):
     age: int | None = Field(None, ge=10, le=100)
     level: Literal["beginner", "intermediate", "advanced"] = "beginner"
     injuries: str = Field("", max_length=200)
+    health: str = Field("", max_length=300)   # plan rules from an uploaded health report
 
 
 class WorkoutIn(BaseModel):
@@ -115,6 +117,7 @@ class ParentIn(BaseModel):
     age: int | None = Field(None, ge=30, le=100)
     language: str = "hi-IN"
     conditions: str = Field("", max_length=200)
+    health: str = Field("", max_length=300)
     note: str = Field("", max_length=300)   # child's message, any language
     gender: Literal["Male", "Female"] = "Female"
 
@@ -236,7 +239,7 @@ def coach_workout(req: CoachRequest):
             p = req.parent
             coach = _resolve_coach(req.coach, req.custom_coach)
             language = p.language
-            profile = Profile(name=p.name or p.relation, age=p.age, level="beginner", injuries=p.conditions)
+            profile = Profile(name=p.name or p.relation, age=p.age, level="beginner", injuries=p.conditions, health=p.health)
         else:
             coach = _resolve_coach(req.coach, req.custom_coach)
             language = req.language
@@ -376,6 +379,33 @@ async def diet(photo: UploadFile = File(...), language: str = Form("hi-IN"), coa
         audio = speak(tip, c, language_code=language)
         return {"meal": meal, "tip": {"text": tip, "audio_wav_base64": _b64(audio)},
                 "coach": {"name": c.name, "emoji": c.emoji}}
+    return _sarvam_call(run)
+
+
+@app.post("/api/report")
+async def health_report(file: UploadFile = File(...), language: str = Form("hi-IN"), coach: str = Form("dadi"),
+                        custom_coach_json: str = Form("")):
+    """Read a lab report or doctor's note (Document AI), pick out what matters (Sarvam 105B),
+    and have the coach explain it in the user's language (Mayura + Bulbul). Nothing is stored."""
+    data = await _read_upload(file, MAX_REPORT_BYTES, "report")
+
+    def run():
+        if language not in LANGUAGES:
+            raise ValueError(f"Unsupported language {language!r}.")
+        custom = CustomCoachIn(**json.loads(custom_coach_json)) if custom_coach_json else None
+        c = _resolve_coach(coach, custom)
+        t0 = time.time()
+        text = read_document(data, file.content_type or "", language="en-IN")
+        t1 = time.time()
+        report = analyze_report(text)
+        t2 = time.time()
+        if not report["is_health_report"]:
+            return {"report": report, "tip": None}
+        tip = translate(report["summary"], language, source_language_code="en-IN") if language != "en-IN" else report["summary"]
+        audio = speak(tip, c, language_code=language)
+        return {"report": report, "tip": {"text": tip, "audio_wav_base64": _b64(audio)},
+                "coach": {"name": c.name, "emoji": c.emoji},
+                "timings": {"doc_ai_s": round(t1 - t0, 1), "llm_s": round(t2 - t1, 1), "voice_s": round(time.time() - t2, 1)}}
     return _sarvam_call(run)
 
 

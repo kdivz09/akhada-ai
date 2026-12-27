@@ -40,6 +40,7 @@ class Profile:
     age: int | None = None
     level: str = "beginner"
     injuries: str = ""
+    health: str = ""      # rules from an uploaded health report (Document AI)
 
 
 @dataclass
@@ -140,7 +141,8 @@ def _n_exercises(duration_min: int) -> str:
 def profile_text(profile: Profile) -> str:
     """One-line description of the user, for the safety check."""
     return (f"User: age {profile.age or 'unknown'}, {profile.level}, "
-            f"injuries or limits: {profile.injuries or 'none'}.")
+            f"injuries or limits: {profile.injuries or 'none'}"
+            + (f"; from their health report: {profile.health}" if profile.health else "") + ".")
 
 
 def _history_lines(history: list[dict]) -> list[str]:
@@ -166,6 +168,8 @@ def _user_message(profile: Profile, spec: WorkoutSpec, history: list[dict] | Non
         lines.append(f"- Age: {profile.age}")
     lines.append(f"- Fitness level: {profile.level}")
     lines.append(f"- Injuries or limits: {profile.injuries or 'none'}")
+    if profile.health:
+        lines.append(f"- From my health report (must follow): {profile.health}")
     lines.append("Today's workout:")
     lines.append(f"- Duration: {spec.duration_min} minutes")
     lines.append(f"- Focus: {spec.focus}")
@@ -315,11 +319,12 @@ _SET_SCHEMA = {
 }
 
 
-def _structured(system: str, user: str, schema: dict, name: str) -> dict:
+def _structured(system: str, user: str, schema: dict, name: str, max_tokens: int = 800,
+                effort: str = "low") -> dict:
     last = ""
     for temperature in (0.2, 0.4):
         response = get_client().chat.completions(
-            model=MODEL, reasoning_effort="low", max_tokens=800, temperature=temperature,
+            model=MODEL, reasoning_effort=effort, max_tokens=max_tokens, temperature=temperature,
             response_format={"type": "json_schema", "json_schema": {"name": name, "schema": schema, "strict": True}},
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
         )

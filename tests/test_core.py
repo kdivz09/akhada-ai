@@ -129,3 +129,23 @@ def test_valid_quick_and_guided_replies():
     assert _valid(good, "guided") is None
     assert _valid({**good, "exercises": []}, "guided") is not None
     assert _valid({**good, "intro": "[LAUGH]"}, "guided") is not None
+
+
+def test_document_ai_tables_become_plain_rows():
+    from backend.akhada.report import _block_text
+    html = "<table><tr><td>Haemoglobin</td><td>10.2</td></tr><tr><td>BP</td><td>&lt;120/80</td></tr></table>"
+    assert _block_text(html).splitlines() == ["Haemoglobin | 10.2", "BP | <120/80"]
+
+
+def test_health_report_rules_reach_the_planner_and_safety_check():
+    from backend.akhada.llm import Profile, WorkoutSpec, _user_message, profile_text
+    p = Profile(name="A", age=58, injuries="", health="high BP: no heavy lifting")
+    assert "high BP: no heavy lifting" in profile_text(p)
+    assert "high BP: no heavy lifting" in _user_message(p, WorkoutSpec(), [], False)
+
+
+def test_unsupported_report_type_is_rejected():
+    from backend.akhada.report import read_document
+    import pytest
+    with pytest.raises(ValueError):
+        read_document(b"hello", "text/plain")
