@@ -33,7 +33,7 @@ from akhada.diet import analyze_meal, analyze_meal_text  # noqa: E402
 from akhada.language import detect_language, translate  # noqa: E402
 from akhada.lens import explain_machine_text, identify_machine, scan_space  # noqa: E402
 from akhada.report import MAX_REPORT_BYTES, analyze_report, read_document  # noqa: E402
-from akhada.llm import parse_command  # noqa: E402
+from akhada.llm import parse_command, week_report  # noqa: E402
 from akhada.llm import (INTENSITY, LANGUAGES, Profile, WorkoutSpec, make_workout,  # noqa: E402
                         parse_goal, parse_set_log, profile_text)
 from akhada.safety import check_plan  # noqa: E402
@@ -83,11 +83,13 @@ class ProfileIn(BaseModel):
 
 
 class WorkoutIn(BaseModel):
-    duration_min: int = Field(20, ge=5, le=90)
+    duration_min: int = Field(20, ge=3, le=90)
     focus: str = Field("Full body", max_length=40)
     location: str = Field("Gym", max_length=20)
     equipment: list[str] = Field(default_factory=list, max_length=10)
     notes: str = Field("", max_length=300)
+    outside: str = Field("", max_length=200)          # air quality + weather, read in the browser
+    comeback_days: int = Field(0, ge=0, le=365)       # days since the last finished workout
 
 
 class CustomCoachIn(BaseModel):
@@ -426,6 +428,28 @@ def _diet_reply(meal: dict, c: Coach, language: str) -> dict:
     audio = speak(tip, c, language_code=language)
     return {"meal": meal, "tip": {"text": tip, "audio_wav_base64": _b64(audio)},
             "coach": {"name": c.name, "emoji": c.emoji}}
+
+
+class WeekIn(BaseModel):
+    language: str = "hi-IN"
+    coach: str = "dadi"
+    custom_coach: CustomCoachIn | None = None
+    name: str = Field("", max_length=40)
+    today: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    history: list[HistoryIn] = Field(default_factory=list, max_length=30)
+
+
+@app.post("/api/week")
+def week(req: WeekIn):
+    """Weekly voice report: the coach sums up your week out loud and sets next week's target."""
+    def run():
+        if req.language not in LANGUAGES:
+            raise ValueError(f"Unsupported language {req.language!r}.")
+        c = _resolve_coach(req.coach, req.custom_coach)
+        r = week_report(c, req.language, [h.model_dump() for h in req.history], req.today, req.name)
+        return {**r, "audio_wav_base64": _b64(speak(r["text"], c, language_code=req.language)),
+                "coach": {"name": c.name, "emoji": c.emoji}}
+    return _sarvam_call(run)
 
 
 class DescribeIn(BaseModel):

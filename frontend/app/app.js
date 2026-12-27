@@ -34,6 +34,7 @@ const DEFAULTS = {
   history: [],   // {id, date, title, focus, duration_min, completed, journal, for_parent}
   dietMode: "photo",   // Diet Dost input: "photo" or "text"
   lensMode: "photo",   // Gym Lens input: "photo" or "text"
+  air: null,           // {at, text, bad, summary}: last air and weather check (no location is stored)
 };
 
 let opts = null;          // /api/options
@@ -335,7 +336,8 @@ function buildRequest() {
     coach: c.custom ? "dadi" : c.key,
     custom_coach: c.custom ? coachPayload(c) : null,
     profile: { name: p.name.trim(), age: age >= 10 && age <= 100 ? age : null, level: p.level, injuries: p.injuries.trim(), health: (p.health || "").slice(0, 300) },
-    workout: { duration_min: parseInt(w.duration, 10), focus: w.focus, location: w.location, equipment: w.equipment, notes: w.notes.trim() },
+    workout: { duration_min: parseInt(w.duration, 10), focus: w.focus, location: w.location, equipment: w.equipment, notes: w.notes.trim(),
+      outside: freshAir()?.text || "", comeback_days: state.who === "me" ? Math.min(daysSinceLast() ?? 0, 365) : 0 },
     voice: { pace: v.pace, pitch: v.pitch, loudness: v.loudness, emotion: v.emotion },
     intensity: v.intensity,
     history: state.history.filter((h) => !h.for_parent).slice(-5).map((h) => ({
@@ -351,7 +353,14 @@ function buildRequest() {
   };
 }
 
-async function generate() {
+// `over` runs a one-off workout (chai-break, comeback) without changing the saved builder settings.
+async function generate(over = null) {
+  const req = buildRequest();
+  if (over) {
+    Object.assign(req.workout, over.workout || {});
+    if (over.mode) req.mode = over.mode;
+    if (over.intensity) req.intensity = over.intensity;
+  }
   hideError();
   stopGuided();
   $("quick-result").classList.add("hidden");
@@ -361,15 +370,15 @@ async function generate() {
   $("journal").classList.add("hidden");
   $("go").disabled = true;
 
-  const guided = state.mode === "guided";
+  const guided = req.mode === "guided";
   const forParent = state.who === "parent";
-  setStatus(`🧠 Sarvam 105B is planning ${forParent ? `${state.parent.relation}'s` : "your"} ${state.workout.duration}-minute ${state.workout.focus.toLowerCase()} workout…`);
+  setStatus(`🧠 Sarvam 105B is planning ${forParent ? `${state.parent.relation}'s` : "your"} ${req.workout.duration_min}-minute ${req.workout.focus.toLowerCase()} workout…`);
   const t1 = setTimeout(() => setStatus("🛡️ Sarvam Prism is checking it is safe…"), 2200);
   const t2 = setTimeout(() => setStatus(guided
     ? "🔊 Bulbul v4 Pro is recording every cue in your coach's voice…"
     : "🔊 Bulbul v4 Pro is warming up your coach's voice…"), 4000);
   try {
-    const d = await api("/api/coach", buildRequest());
+    const d = await api("/api/coach", req);
     G.historyId = addHistory(d);
     showSafety(d.safety, forParent);
     guided ? showGuided(d) : showQuick(d);
@@ -833,7 +842,31 @@ function streak() {
   return n;
 }
 
+function dayKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// Days since the last finished workout (null if there is none yet).
+function daysSinceLast() {
+  const done = state.history.filter((h) => h.completed && !h.for_parent).map((h) => h.date).sort();
+  if (!done.length) return null;
+  const [y, m, d] = done[done.length - 1].split("-").map(Number);
+  return Math.round((new Date(today() + "T00:00") - new Date(y, m - 1, d)) / 86400000);
+}
+
+// Comeback coach: after 2+ days off, a guilt-free short restart instead of a streak lost.
+function renderComeback() {
+  const gap = daysSinceLast();
+  const show = gap != null && gap >= 2 && state.who === "me";
+  $("comeback").classList.toggle("hidden", !show);
+  if (show) {
+    $("cb-title").textContent = `🙏 Welcome back${state.profile.name ? `, ${state.profile.name}` : ""}!`;
+    $("cb-text").textContent = `${gap} days since your last workout. No guilt: one easy session gets you going again. Never miss twice.`;
+  }
+}
+
 function renderHistory() {
+  renderComeback();
   const s = streak();
   $("h-streak").textContent = s;
   $("tab-streak").textContent = s ? `🔥${s}` : "";
@@ -852,6 +885,186 @@ function renderHistory() {
 
 $("h-clear").onclick = () => {
   state.history = []; save(); renderHistory();
+};
+
+// ---------- chai-break and comeback ----------
+
+$("chai-btns").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  generate({ mode: "guided", workout: { duration_min: 3, location: b.dataset.loc, equipment: [], focus: "Full body", notes: "" } });
+});
+$("cb-go").onclick = () => generate({ mode: "guided", intensity: 2, workout: { duration_min: 10 } });
+
+// ---------- air and weather (Open-Meteo, called from the browser) ----------
+
+const AIR_FRESH_MS = 3 * 3600 * 1000;
+function freshAir() { return state.air && Date.now() - state.air.at < AIR_FRESH_MS ? state.air : null; }
+
+function aqiLabel(a) {
+  if (a <= 50) return "good"; if (a <= 100) return "moderate"; if (a <= 150) return "unhealthy for sensitive people";
+  if (a <= 200) return "unhealthy"; if (a <= 300) return "very unhealthy"; return "hazardous";
+}
+
+// Only the rounded location goes to Open-Meteo (free, no key). Nothing is sent to our server except the summary.
+async function checkAir() {
+  hideError();
+  $("air-check").disabled = true;
+  $("air-text").textContent = "📍 Finding your area…";
+  try {
+    const pos = await new Promise((ok, fail) => navigator.geolocation
+      ? navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: false, timeout: 15000, maximumAge: 1800000 })
+      : fail(new Error("no geolocation")));
+    const lat = pos.coords.latitude.toFixed(2), lon = pos.coords.longitude.toFixed(2);
+    $("air-text").textContent = "🌫️ Checking the air…";
+    const [aq, wx] = await Promise.all([
+      fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi,pm2_5`).then((r) => r.json()),
+      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,precipitation,weather_code`).then((r) => r.json()),
+    ]);
+    const aqi = Math.round(aq.current?.us_aqi ?? NaN), pm = Math.round(aq.current?.pm2_5 ?? NaN);
+    const t = Math.round(wx.current?.temperature_2m ?? NaN), feels = Math.round(wx.current?.apparent_temperature ?? NaN);
+    const code = wx.current?.weather_code ?? 0;
+    const rain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+    const reasons = [];
+    if (aqi > 150) reasons.push(`the air is ${aqiLabel(aqi)} (AQI ${aqi})`);
+    if (feels >= 38) reasons.push(`it feels like ${feels}°C`);
+    if (rain) reasons.push("it is raining");
+    const bad = reasons.length > 0;
+    let moved = "";
+    if (bad && state.workout.location === "Park") {
+      state.workout.location = "Home"; repaintSegs(); moved = " Moved your workout from the park to home.";
+    }
+    const text = `US AQI ${aqi} (${aqiLabel(aqi)}, PM2.5 ${pm}), ${t}°C, feels like ${feels}°C${rain ? ", raining" : ""}.` +
+      (bad ? ` Not a good time to train outdoors because ${reasons.join(" and ")}.${moved}` : " Fine to train outdoors.");
+    state.air = { at: Date.now(), text, bad, moved: !!moved || !!(freshAir()?.moved && bad) };
+    save();
+    paintAir();
+  } catch (err) {
+    $("air-text").textContent = err.code === 1 ? "Location is off, so I can't check the air. You can still train!" : "Couldn't check the air right now.";
+  } finally { $("air-check").disabled = false; }
+}
+
+function paintAir() {
+  const a = freshAir();
+  if (!a) return;
+  const m = a.text.match(/AQI (\d+) \(([^,]+),.*?(-?\d+)°C, feels like (-?\d+)°C/);
+  const short = m ? `AQI ${m[1]} · ${m[2]} · ${m[3]}°C` : "";
+  $("air").classList.toggle("bad", a.bad);
+  $("air-text").innerHTML = `${a.bad ? "⚠️" : "✅"} ${esc(short)}. ${a.bad
+    ? `Indoors today, your coach will adapt.${a.moved ? " <b>Moved to 🏠 Home.</b>" : ""}`
+    : "Good to go outside."}`;
+}
+$("air-check").onclick = checkAir;
+// Picking the park re-checks the air when location permission was already given.
+$("w-location").addEventListener("click", async (e) => {
+  if (e.target.closest("button")?.dataset.v !== "Park" || freshAir()) return;
+  try { if ((await navigator.permissions.query({ name: "geolocation" })).state === "granted") checkAir(); } catch { /* ignore */ }
+});
+
+// ---------- weekly voice report ----------
+
+$("wk-go").onclick = async () => {
+  hideError();
+  const c = currentCoach();
+  $("wk-go").disabled = true;
+  setStatus(`${c.emoji} ${c.name} is looking at your week…`);
+  try {
+    const d = await api("/api/week", {
+      language: state.language, coach: c.custom ? "dadi" : c.key, custom_coach: c.custom ? coachPayload(c) : null,
+      name: state.profile.name.trim(), today: today(),
+      history: state.history.filter((h) => !h.for_parent).slice(-30).map((h) => ({
+        date: h.date, title: h.title, focus: h.focus, duration_min: h.duration_min, completed: !!h.completed, journal: h.journal || "" })),
+    });
+    const st = d.stats;
+    $("wk-stats").innerHTML = `<span><b>${st.workouts}</b> workouts</span><span><b>${st.minutes}</b> min</span><span><b>${st.days}</b>/7 days</span>`;
+    $("wk-coach").textContent = `${d.coach.emoji} ${d.coach.name} says`;
+    $("wk-text").textContent = d.text;
+    $("wk-audio").src = `data:audio/wav;base64,${d.audio_wav_base64}`;
+    $("wk-out").classList.remove("hidden");
+    $("wk-audio").play().catch(() => {});
+  } catch (err) { showError(err.message); }
+  finally { setStatus(""); $("wk-go").disabled = false; }
+};
+
+// ---------- share card ----------
+
+const CHEERS = { "hi-IN": "शाबाश!", "bn-IN": "দারুণ!", "ta-IN": "சூப்பர்!", "te-IN": "అద్భుతం!", "mr-IN": "शाब्बास!",
+  "gu-IN": "શાબાશ!", "kn-IN": "ಭೇಷ್!", "ml-IN": "അടിപൊളി!", "pa-IN": "ਸ਼ਾਬਾਸ਼!", "od-IN": "ବାହାଦୁର!", "en-IN": "Well done!" };
+
+function weekDays() {
+  const done = new Set(state.history.filter((h) => h.completed && !h.for_parent).map((h) => h.date));
+  const out = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    out.push({ label: "SMTWTFS"[d.getDay()], done: done.has(dayKey(d)) });
+  }
+  return out;
+}
+
+function drawCard() {
+  const W = 1080, H = 1350, cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const g = cv.getContext("2d"), c = currentCoach();
+  const font = (px, w = 700) => `${w} ${px}px "Segoe UI", "Noto Sans", system-ui, sans-serif`;
+  const bg = g.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#ff8c1a"); bg.addColorStop(1, "#c2410c");
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = "rgba(255,255,255,.08)";
+  g.beginPath(); g.arc(W - 120, 160, 260, 0, 7); g.fill();
+  g.beginPath(); g.arc(80, H - 160, 200, 0, 7); g.fill();
+  g.textAlign = "center"; g.fillStyle = "#fff";
+  g.font = font(56); g.fillText(`🏋️ Akhada AI`, W / 2, 130);
+  g.font = font(64, 800); g.fillText(CHEERS[state.language] || CHEERS["en-IN"], W / 2, 250);
+  const s = streak();
+  const days = weekDays(), x0 = W / 2 - 3 * 120;
+  const week = state.history.filter((h) => h.completed && !h.for_parent && h.date >= dayKey(new Date(Date.now() - 6 * 86400000)));
+  const mins = week.reduce((a, h) => a + (h.duration_min || 0), 0);
+  // Hero number: the streak, or this week's workouts when there is no streak yet
+  const [icon, big, label] = s > 0 ? ["🔥", s, s === 1 ? "day streak" : "day streak"] : ["💪", week.length, week.length === 1 ? "workout this week" : "workouts this week"];
+  g.font = font(140); g.fillText(icon, W / 2, 440);
+  g.font = font(250, 900); g.fillText(String(big), W / 2, 680);
+  g.font = font(54, 600); g.fillText(label, W / 2, 750);
+  days.forEach((d, i) => {
+    const x = x0 + i * 120, y = 860;
+    g.beginPath(); g.arc(x, y, 44, 0, 7);
+    g.fillStyle = d.done ? "#fff" : "rgba(255,255,255,.22)"; g.fill();
+    g.fillStyle = d.done ? "#c2410c" : "#fff"; g.font = font(40, 800); g.fillText(d.done ? "✓" : d.label, x, y + 14);
+  });
+  g.fillStyle = "#fff"; g.font = font(46, 600);
+  g.fillText(`${week.length} workouts · ${mins} minutes this week`, W / 2, 990);
+  g.fillStyle = "rgba(0,0,0,.18)";
+  g.beginPath(); g.roundRect(120, 1040, W - 240, 150, 40); g.fill();
+  g.fillStyle = "#fff"; g.font = font(48, 700);
+  g.fillText(`${c.emoji} Coached by ${c.name}`.slice(0, 40), W / 2, 1105);
+  g.font = font(36, 500); g.fillText(`in ${LANGUAGE_LABELS[state.language] || state.language}`, W / 2, 1158);
+  g.font = font(34, 600); g.fillStyle = "rgba(255,255,255,.9)";
+  g.fillText("akhada-ai.onrender.com · #SarvamYearEndHackathon", W / 2, H - 70);
+  return cv;
+}
+
+let shareBlob = null;
+function showShareCard() {
+  const cv = drawCard();
+  cv.toBlob((b) => {
+    shareBlob = b;
+    const url = URL.createObjectURL(b);
+    $("share-img").src = url; $("share-dl").href = url;
+    $("share-out").classList.remove("hidden");
+    document.querySelector('#tabs button[data-tab="history"]').click();
+    $("share-out").scrollIntoView({ behavior: "smooth", block: "center" });
+  }, "image/png");
+}
+$("share-go").onclick = showShareCard;
+$("journal-share").onclick = showShareCard;
+$("share-send").onclick = async () => {
+  const file = shareBlob && new File([shareBlob], "akhada-progress.png", { type: "image/png" });
+  const text = `💪 Training with my AI coach on Akhada AI! https://akhada-ai.onrender.com #SarvamYearEndHackathon`;
+  if (file && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], text }); } catch { /* cancelled */ }
+  } else {
+    $("share-dl").click();
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setStatus("⬇ Card downloaded, caption copied. Paste it with the image!"); setTimeout(() => setStatus(""), 3500);
+  }
 };
 
 // ---------- tabs ----------
@@ -1093,6 +1306,7 @@ function bindParent() {
     const parent = state.who === "parent";
     $("parent-panel").classList.toggle("hidden", !parent);
     $("profile-panel").classList.toggle("hidden", parent);
+    renderComeback();
   };
   bindSeg("who", () => state.who, (v) => { state.who = v; sync(); });
   sync();
@@ -1194,6 +1408,8 @@ async function init() {
   $("goal-text").addEventListener("keydown", (e) => { if (e.key === "Enter") goalFromText(); });
   $("g-voicelog").onclick = voiceSetLog;
   $("journal-mic").onclick = recordJournal;
+  paintAir();
+  renderComeback();
   bindDescribe("d", "dietMode", "/api/diet/text", (d) => showDiet(d),
     ["🍛 Sarvam 105B is reading your meal…", "🔥 Counting calories and protein…", "🌐 Translating your tip…", "🔊 Your coach is recording a tip…"]);
   bindDescribe("l", "lensMode", "/api/lens/text", (d) => showLens(d),

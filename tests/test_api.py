@@ -103,3 +103,11 @@ def test_describe_endpoints_validate_input():
         assert client.post(path, json={"text": "leg press", "language": "xx-IN"}).status_code == 400, path
     r = client.post("/api/voice/text", files={"audio": ("a.webm", b"", "audio/webm")})
     assert r.status_code == 400
+
+
+def test_week_report_and_new_workout_fields_validate():
+    assert client.post("/api/week", json={"today": "28-12-2026"}).status_code == 422
+    assert client.post("/api/week", json={"today": "2026-12-28", "language": "xx-IN"}).status_code == 400
+    bad = {"workout": {"duration_min": 2}}
+    assert client.post("/api/coach", json=bad).status_code == 422          # 3 minutes is the shortest
+    assert client.post("/api/coach", json={"workout": {"outside": "x" * 201}}).status_code == 422

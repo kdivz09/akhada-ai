@@ -147,6 +147,21 @@
   </details>
 
   <!-- 3. Workout builder -->
+  <section class="quick-row" id="quick-row">
+    <div class="comeback hidden" id="comeback">
+      <div class="qr-text"><b id="cb-title">🙏 Welcome back!</b><span id="cb-text"></span></div>
+      <button type="button" class="qr-go" id="cb-go">Easy 10-min restart ▶</button>
+    </div>
+    <div class="chai">
+      <div class="qr-text"><b>☕ Chai-break workout</b><span>No time? 3 minutes, no equipment, in your daily clothes.</span></div>
+      <div class="chai-btns" id="chai-btns">
+        <button type="button" data-loc="Kitchen">🍳 Kitchen</button>
+        <button type="button" data-loc="Office">💼 Office</button>
+        <button type="button" data-loc="Home">🏠 Anywhere</button>
+      </div>
+    </div>
+  </section>
+
   <section class="panel">
     <div class="section-title">🏋️ Build today's workout</div>
     <div class="say">
@@ -183,6 +198,12 @@
       <button type="button" data-v="Gym">🏢 Gym</button>
       <button type="button" data-v="Home">🏠 Home</button>
       <button type="button" data-v="Park">🌳 Park</button>
+      <button type="button" data-v="Kitchen">🍳 Kitchen</button>
+      <button type="button" data-v="Office">💼 Office</button>
+    </div>
+    <div class="air" id="air">
+      <button type="button" class="ghost small" id="air-check">🌫️ Check air &amp; weather here</button>
+      <span class="air-text" id="air-text">Smog, heat or rain? Your coach moves the workout indoors.</span>
     </div>
     <label>Equipment <span class="hint">(none = bodyweight)</span></label>
     <div class="seg wrap" id="w-equipment">
@@ -308,6 +329,7 @@
       <p class="note">Talk for up to a minute. Sarvam Dictate writes it down, and your coach will remember it next time.</p>
       <button type="button" class="ghost" id="journal-mic">🎤 Record journal</button>
       <p class="journal-text" id="journal-text"></p>
+      <button type="button" class="ghost small" id="journal-share">📤 Share my progress</button>
     </div>
   </section>
 
@@ -460,6 +482,25 @@
       <div>
         <div class="streak-label">day streak 🔥</div>
         <div class="note" id="h-summary"></div>
+      </div>
+    </section>
+    <section class="panel week-card">
+      <div class="week-btns">
+        <button type="button" class="ghost" id="wk-go">🎙️ Hear my weekly report</button>
+        <button type="button" class="ghost" id="share-go">📤 Share my progress</button>
+      </div>
+      <div class="week-out hidden" id="wk-out">
+        <div class="wk-stats" id="wk-stats"></div>
+        <div class="coach-says" id="wk-coach"></div>
+        <p class="wk-text" id="wk-text"></p>
+        <audio id="wk-audio" controls></audio>
+      </div>
+      <div class="share-out hidden" id="share-out">
+        <img id="share-img" alt="Your progress card">
+        <div class="share-actions">
+          <button type="button" class="go" id="share-send">Share ▶</button>
+          <a class="ghost" id="share-dl" download="akhada-progress.png">⬇ Download</a>
+        </div>
       </div>
     </section>
     <section>

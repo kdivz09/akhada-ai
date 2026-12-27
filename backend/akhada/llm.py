@@ -50,11 +50,14 @@ class WorkoutSpec:
     location: str = "Gym"
     equipment: list[str] = field(default_factory=list)
     notes: str = ""
+    outside: str = ""        # air quality and weather right now, from the browser (Open-Meteo)
+    comeback_days: int = 0   # days since the last finished workout, when coming back after a break
 
 
 _RULES = """Rules:
 - Every text field must be written ONLY in {language}, whatever your
-  personality. Do not switch to another language.
+  personality. Do not switch to another language. The one exception:
+  "exercise" is always the plain English exercise name (e.g. "Wall Push-ups").
 - Stay fully in character.
 - Write Indian-language words in their native script.
 - You may use the sound tags [LAUGH] or [SIGH], at most once per text field.
@@ -129,6 +132,8 @@ while the user exercises. Reply with ONLY a JSON object:
 
 
 def _n_exercises(duration_min: int) -> str:
+    if duration_min <= 5:
+        return "3"
     if duration_min <= 10:
         return "3"
     if duration_min <= 20:
@@ -158,6 +163,31 @@ def _history_lines(history: list[dict]) -> list[str]:
     return lines
 
 
+# Places for "chai-break" workouts squeezed into the day.
+_PLACE_RULES = {
+    "Kitchen": "I am in my kitchen (maybe waiting for chai or the pressure cooker): standing moves only, "
+               "use the counter for support, no floor work, no jumping.",
+    "Office": "I am at the office in work clothes: quiet moves only, no jumping, no floor work, no sweating; "
+              "use the desk and chair. Nobody should notice.",
+}
+
+
+def _context_lines(spec: WorkoutSpec, for_parent: bool) -> list[str]:
+    lines = []
+    if spec.duration_min <= 5:
+        lines.append("- This is a CHAI-BREAK micro workout: 3 moves, 1 set each of 30 to 45 seconds, "
+                     "no equipment, no warm-up section, can be done in daily clothes. Keep every line short.")
+    if spec.location in _PLACE_RULES:
+        lines.append(f"- {_PLACE_RULES[spec.location]}")
+    if spec.outside:
+        lines.append(f"- Outside right now: {spec.outside} Mention it in one short line and adapt the plan "
+                     "(bad air or heat: indoors, no heavy-breathing cardio; cold: longer warm-up).")
+    if spec.comeback_days >= 2 and not for_parent:
+        lines.append(f"- I am coming back after {spec.comeback_days} days off. No guilt and no teasing: welcome me "
+                     "back warmly, keep it short and easy (about 70% effort), and remind me of one rule: never miss twice.")
+    return lines
+
+
 def _user_message(profile: Profile, spec: WorkoutSpec, history: list[dict] | None = None,
                   for_parent: bool = False) -> str:
     who = "my parent (I am setting this up for them; speak directly TO them, warmly and respectfully)" if for_parent else "me"
@@ -177,6 +207,7 @@ def _user_message(profile: Profile, spec: WorkoutSpec, history: list[dict] | Non
     lines.append(f"- Equipment: {', '.join(spec.equipment) if spec.equipment else 'none, bodyweight only'}")
     if spec.notes:
         lines.append(f"- Extra notes: {spec.notes}")
+    lines.extend(_context_lines(spec, for_parent))
     if not for_parent:
         lines.append("My recent workouts (mention them naturally, e.g. praise a streak or tease a skipped session):")
         lines.extend(_history_lines(history or []))
@@ -264,6 +295,9 @@ def make_workout(coach: Coach, language_code: str = "hi-IN", *,
             last_error = f"bad JSON: {e}"
             continue
         problem = _valid(data, mode)
+        n_got = len(data.get("exercises") or data.get("plan") or []) if isinstance(data, dict) else 0
+        if problem is None and n_got < int(_n_exercises(spec.duration_min)) - 1:
+            problem = f"only {n_got} exercises"
         if problem is None:
             break
         last_error = problem
@@ -286,13 +320,16 @@ def make_workout(coach: Coach, language_code: str = "hi-IN", *,
                 ex["rest_seconds"] = min(max(int(ex.get("rest_seconds", 45)), 15), 120)
             except (TypeError, ValueError):
                 ex["rest_seconds"] = 45
+    if spec.duration_min <= 5:   # chai-break: one short round, barely any rest
+        for ex in data.get("exercises") or data.get("plan") or []:
+            ex["sets"], ex["rest_seconds"] = 1, 15
     return data
 
 
 # ---------- voice commands ----------
 
 FOCUS_OPTIONS = ["Full body", "Chest", "Back", "Legs", "Arms", "Shoulders", "Core", "Cardio", "Yoga and stretching"]
-LOCATION_OPTIONS = ["Gym", "Home", "Park"]
+LOCATION_OPTIONS = ["Gym", "Home", "Park", "Kitchen", "Office"]
 EQUIPMENT_OPTIONS = ["Dumbbells", "Barbell", "Bench", "Kettlebell", "Resistance band", "Machines", "Yoga mat", "Chair"]
 
 _GOAL_SCHEMA = {
@@ -342,7 +379,7 @@ def parse_goal(text: str) -> dict:
         "Use 20 minutes, Full body, Gym and no equipment when the user does not say. "
         "Put anything else useful (goals, mood, events) in notes, in English, else an empty string.",
         text[:500], _GOAL_SCHEMA, "workout_goal")
-    data["duration_min"] = min(max(int(data.get("duration_min") or 20), 5), 90)
+    data["duration_min"] = min(max(int(data.get("duration_min") or 20), 3), 90)
     return data
 
 
@@ -392,3 +429,56 @@ def parse_command(text: str) -> str:
          "properties": {"command": {"type": "string", "enum": list(COMMANDS)}}},
         "command")
     return data["command"] if data.get("command") in COMMANDS else "none"
+
+
+# ---------- weekly voice report ----------
+
+_WEEK_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "required": ["report"],
+    "properties": {"report": {"type": "string"}},
+}
+
+
+def week_stats(history: list[dict], today: str) -> dict:
+    """Workouts, minutes and active days in the 7 days up to `today` (YYYY-MM-DD)."""
+    from datetime import date, timedelta
+    end = date.fromisoformat(today)
+    start = end - timedelta(days=6)
+    done = [h for h in history if h.get("completed") and _in_range(h.get("date", ""), start, end)]
+    return {"workouts": len(done), "minutes": sum(int(h.get("duration_min") or 0) for h in done),
+            "days": len({h["date"] for h in done}), "skipped": sum(
+                1 for h in history if not h.get("completed") and _in_range(h.get("date", ""), start, end))}
+
+
+def _in_range(d: str, start, end) -> bool:
+    from datetime import date
+    try:
+        return start <= date.fromisoformat(d) <= end
+    except ValueError:
+        return False
+
+
+def week_report(coach: Coach, language_code: str, history: list[dict], today: str, name: str = "") -> dict:
+    """The coach's spoken weekly summary: what went well, one thing to fix, next week's target."""
+    language = LANGUAGES.get(language_code)
+    if language is None:
+        raise ValueError(f"Unsupported language {language_code!r}.")
+    stats = week_stats(history, today)
+    system = (f"You are {coach.name}, a fitness coach in the Akhada AI app.\nPersonality: {coach.style}\n"
+              "Give the user their weekly report, said out loud, 250 to 400 characters: praise what went well "
+              "(use the numbers), name one thing to improve kindly, and set a small target for next week. "
+              "If they did nothing, be warm, not harsh, and give them a tiny first step. "
+              "Write the user's name fully in the script of the language, spelled correctly, or leave it out. "
+              + _RULES.format(language=language).split("- Pick exercises")[0])
+    user = (f"Name: {name or 'unknown'}. This week: {stats['workouts']} workouts finished on {stats['days']} days, "
+            f"{stats['minutes']} minutes in total, {stats['skipped']} started but not finished.\nMy workouts:\n"
+            + "\n".join(_history_lines(history[-14:])))
+    data = None
+    for _ in range(3):
+        data = _structured(system, user, _WEEK_SCHEMA, "week_report", max_tokens=1200)
+        if has_speech(data.get("report", "")):
+            break
+    else:
+        raise RuntimeError("Sarvam 105B did not return a usable report")
+    return {"text": _clean(data["report"]), "stats": stats}

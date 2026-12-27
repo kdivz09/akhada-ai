@@ -247,3 +247,25 @@ def test_typed_meal_drops_blank_dishes(monkeypatch):
     monkeypatch.setattr(llm, "_structured", lambda *a, **k: next(replies))
     m = diet.analyze_meal_text("2 roti")
     assert m["is_food"] and [d["name"] for d in m["dishes"]] == ["Roti"] and m["totals"]["calories"] == 200
+
+
+def test_chai_break_air_and_comeback_reach_the_planner():
+    from akhada.llm import Profile, WorkoutSpec, _user_message
+
+    msg = _user_message(Profile(), WorkoutSpec(duration_min=3, location="Office", outside="US AQI 212 (unhealthy).",
+                                               comeback_days=4), [])
+    assert "CHAI-BREAK" in msg and "office" in msg and "AQI 212" in msg and "4 days off" in msg
+    parent = _user_message(Profile(), WorkoutSpec(comeback_days=4), [], for_parent=True)
+    assert "days off" not in parent   # the comeback line is only for the user
+
+
+def test_week_stats_counts_only_the_last_7_days():
+    from akhada.llm import week_stats
+
+    h = [{"date": "2026-12-20", "completed": True, "duration_min": 30},   # 8 days ago: left out
+         {"date": "2026-12-22", "completed": True, "duration_min": 20},
+         {"date": "2026-12-27", "completed": True, "duration_min": 3},
+         {"date": "2026-12-27", "completed": True, "duration_min": 10},
+         {"date": "2026-12-28", "completed": False, "duration_min": 20},
+         {"date": "bad", "completed": True, "duration_min": 99}]
+    assert week_stats(h, "2026-12-28") == {"workouts": 3, "minutes": 33, "days": 2, "skipped": 1}
