@@ -5,9 +5,11 @@ Run from the repo root:
 Then open http://127.0.0.1:8000
 
 Sarvam products used here:
-  Sarvam 105B (plans, parsing), Bulbul v4 Pro (voices), Saaras (voice
-  commands), Dictate (journal), Mayura translate + transliterate + language
-  ID, Sarvam Prism (safety check), gemma4 vision on Sarvam (meal photos).
+  Sarvam 105B (plans, parsing, typed meals and machines), Bulbul v4 Pro
+  (voices, pronunciation dictionary, voice cloning), Saaras (voice goals, set
+  logs, hands-free commands), Dictate (journal), Mayura translate +
+  transliterate + language ID, Sarvam Prism (safety check), Document AI
+  (health reports), Token Factory vision models (meal, machine, room photos).
 """
 import base64
 import json

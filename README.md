@@ -39,17 +39,31 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 | 🎤 | **Speak your goal** | Say *"आज लेग डे, 15 मिनट, घर पे"*. The workout builder fills itself in. |
 | 🧑‍🏫 | **Pick or create a coach** | Army Major, Worried Dadi, Bollywood Hero, Yoga Guru, Gully Commentator: tap **▶ hear** to listen before you choose. Or describe your own ("my strict Malayali uncle who loves cricket") and pick from 19 voices. |
 | 🎙️ | **Be your own coach** | Record 15 seconds of your voice (with consent). Your coach then speaks in **your own voice**, in any language, using Sarvam voice cloning. |
-| 🎧 | **Guided workout** | The coach voices a cue for every exercise while an **animated demo** shows the move. Tap *Set done* or **log the set by voice** ("12 reps, 10 kilo, tough tha"), and a rest timer beeps you into the next set. |
+| 🎧 | **Guided workout** | The coach voices a cue for every exercise while an **animated demo** shows the move (working muscles glow orange, with a live cue like *"▼ Sit back and down"*). Tap *Set done* or **log the set by voice** ("12 reps, 10 kilo, tough tha"), and a rest timer beeps you into the next set. |
 | 📹 | **AI Spotter** | Prop up your phone: the camera **counts your reps and checks your form** on your device. Your coach calls out *"go deeper"*, *"knees out"*, *"last one!"* in your language and marks the set done. |
 | 🙌 | **Hands-free** | Mid-set, just say *"हो गया"*, *"next"*, *"ruko"* or *"phir se"* in any language. |
 | 🛡️ | **Safety check** | Every plan is checked against your age, injuries and health report. If it looks risky, it is rebuilt with gentler moves before you see it. |
 | 📄 | **Health report reader** | Upload a lab report or doctor's note (photo or PDF). Each result is flagged high/low/normal with what it means for exercise and food, the plan follows it (e.g. *"high BP: no heavy lifting"*), and your coach explains it out loud. |
 | 🧠 | **A coach that remembers** | Your last 5 sessions and your post-workout **voice journal** go into the next plan: *"Riya, yesterday your knees hurt, so today we go easy."* |
 | 👩‍🦳 | **Ghar Ka Gym** | Set up a gentle routine for your parent. Type a message in English; they hear it in their own language, in a warm voice, before the routine. |
-| 🍛 | **Diet Dost** | Snap your thali. Each dish is identified with calories and protein, and your coach gives you a spoken tip. |
-| 📷 | **Gym Lens** | New to the gym? Photograph any machine. It's named, you get how-to steps and common mistakes, your coach explains it, and a demo shows the move. |
+| 🍛 | **Diet Dost** | Snap your thali, **or type or say what you ate** (*"2 roti, ek katori dal"*). Each dish is identified with calories and protein, and your coach gives you a spoken tip. |
+| 📷 | **Gym Lens** | New to the gym? Photograph any machine, **or type or say its name**. It's named, you get how-to steps and common mistakes, and a **demo player** (▶ play, ⏸ pause, ↺ replay, slow motion) shows the move with each step as a caption while your coach explains it. |
 | 🏠 | **Room scan** | Photograph your room, gym or park and the builder fills in the equipment it can see. |
 | 📅 | **Streaks** | Every finished workout builds your streak. |
+
+## 📸 Screenshots
+
+| Pick a coach, hear them first | Be your own coach (voice cloning) |
+|---|---|
+| <img src="docs/screenshots/01-home.png" width="400" alt="Coach picker with hear buttons"> | <img src="docs/screenshots/02-own-voice-coach.png" width="400" alt="Custom coach builder with own voice"> |
+| **Guided workout with animated demo** | **Health report reader (Document AI)** |
+| <img src="docs/screenshots/03-guided-workout.png" width="400" alt="Guided workout with stick-figure demo"> | <img src="docs/screenshots/04-health-report.png" width="400" alt="Health report findings and plan rule"> |
+| **Gym Lens with demo player** | **Diet Dost** |
+| <img src="docs/screenshots/05-gym-lens.png" width="400" alt="Gym Lens explaining a lat pulldown"> | <img src="docs/screenshots/06-type-or-speak.png" width="400" alt="Type or speak your meal"><br><img src="docs/screenshots/07-diet-dost.png" width="400" alt="Diet Dost result"> |
+
+**Exercise demos:** 25 animated moves, gym machines included. Orange shows the working muscles.
+
+<img src="docs/screenshots/08-exercise-demos.png" alt="Ten of the animated exercise demos">
 
 ## 🛠️ Sarvam at the heart of every step
 
@@ -60,7 +74,8 @@ Every step of the loop runs on Sarvam: voice in, plan, safety check, voice out.
                   (STT)      (plan + lines)   (safe?)     (+ transliterate, pronunciation dictionary,
                                                               or your own cloned voice)
  📄 lab report ──► Document AI ──► Sarvam 105B ──► plan rules + Prism + spoken summary
- 📷 thali / machine / room ──► gemma4 vision ──► Mayura translate ──► Bulbul v4 Pro
+ 📷 thali / machine / room ──► Token Factory vision ──► Mayura translate ──► Bulbul v4 Pro
+ ✍️ / 🎤 "2 roti, dal" ──► (Saaras) ──► Sarvam 105B ──► Mayura translate ──► Bulbul v4 Pro
  📹 camera ──► on-device pose ──► rep count + form cues (Mayura + Bulbul, cached)
  🎙️ journal ──► Dictate ──► remembered in the next plan
  🙌 "हो गया" ──► Saaras ──► done / skip / pause / repeat
@@ -110,7 +125,7 @@ Open http://127.0.0.1:8000. Or skip the setup and use the live app: https://akha
 4. In a guided workout, tap **📹 Spotter** to have the camera count your reps, or **🎙️ Hands-free** to control it by voice.
 5. Finish the workout, record how it felt, and watch your streak grow.
 
-Also try: **📄 Upload a health report** in your profile (a fictional [sample report](backend/examples/samples/sample_report.png) is included), **📷 Gym Lens**, and **🍛 Diet Dost**.
+Also try: **📄 Upload a health report** in your profile (a fictional [sample report](backend/examples/samples/sample_report.png) is included), **📷 Gym Lens** and **🍛 Diet Dost** (photo, or switch to *Type or 🎤 speak*), and **🏠 Room scan** (the camera button next to the goal box).
 
 > **Note:** Bulbul v4 Pro is limited access and needs the pinned alpha SDK `sarvamai==0.1.54a1`.
 
@@ -125,14 +140,14 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-57 offline tests cover text chunking for Bulbul's 500-character limit, tag handling, coaches and own-voice coaches, prompt building, health-report rules, hands-free commands, API input limits, caching and the rate limiter, and the Token Factory model fallback. The AI Spotter's rep counter is tested in Node with synthetic poses (full reps, half reps, too-fast reps, out of frame). No API key is needed.
+58 offline tests cover text chunking for Bulbul's 500-character limit, tag handling, coaches and own-voice coaches, prompt building, health-report rules, hands-free commands, API input limits, caching and the rate limiter, the Token Factory model fallback, and blank model replies. The AI Spotter's rep counter is tested in Node with synthetic poses (full reps, half reps, too-fast reps, out of frame). No API key is needed.
 
 ## 📁 Project structure
 
 ```
 akhada-ai/
 ├── backend/
-│   ├── app.py              # FastAPI: /api/coach, voice, diet, preview, rate limit
+│   ├── app.py              # FastAPI: all /api routes, caching, rate limit
 │   ├── akhada/
 │   │   ├── client.py       # shared Sarvam client
 │   │   ├── coaches.py      # preset + custom coaches, 19 Bulbul voices
@@ -146,11 +161,11 @@ akhada-ai/
 │   │   ├── diet.py         # vision meal analysis
 │   │   ├── token_factory.py # Token Factory vision models with fallback
 │   │   └── lens.py         # vision: Gym Lens + Room scan
-│   └── examples/           # runnable demos, incl. all 11 languages
+│   └── examples/           # runnable demos (all 11 languages) + a fictional sample report
 ├── frontend/app/           # the web app (no build step); demos.js = animated moves,
 │                           # spotter*.js = AI Spotter
 ├── tests/                  # pytest, offline
-├── docs/                   # architecture + roadmap
+├── docs/                   # architecture, roadmap, screenshots/
 └── render.yaml             # deploy config
 ```
 

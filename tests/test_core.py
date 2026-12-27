@@ -235,3 +235,15 @@ def test_token_factory_falls_back_to_next_vision_model(monkeypatch):
     monkeypatch.setattr(token_factory, "get_client", lambda: type("Cl", (), {"chat": Completions()})())
     out = token_factory.vision_json(b"\xff\xd8x", "image/jpeg", "p", {}, "meal")
     assert tried == ["gemma4", "qwen38-27b"] and out["_model"] == "qwen38-27b" and out["is_food"]
+
+
+def test_typed_meal_drops_blank_dishes(monkeypatch):
+    from akhada import diet, llm
+
+    replies = iter([
+        {"is_food": True, "verdict": "", "dishes": [{"name": "", "portion": "", "calories": 0, "protein_g": 0, "carbs_g": 0, "fat_g": 0}] * 5},
+        {"is_food": True, "verdict": "ok", "dishes": [{"name": "Roti", "portion": "2", "calories": 200, "protein_g": 6, "carbs_g": 40, "fat_g": 2}]},
+    ])
+    monkeypatch.setattr(llm, "_structured", lambda *a, **k: next(replies))
+    m = diet.analyze_meal_text("2 roti")
+    assert m["is_food"] and [d["name"] for d in m["dishes"]] == ["Roti"] and m["totals"]["calories"] == 200

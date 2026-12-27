@@ -2,16 +2,17 @@
 
 Hackathon window: 25 to 30 December 2026.
 
-| Day | Goal | Status |
+| Day | What shipped | Status |
 |---|---|---|
 | 25 Dec | Setup, Checkpoint 1, coach voices with Bulbul v4 Pro | ✅ |
-| 26 Dec | Web demo (Sarvam 105B + Bulbul v4 Pro), Checkpoint 2, profile, custom coaches, workout builder, voice controls, guided workout | ✅ |
-| 27 Dec | Saaras voice goal + set logging, Dictate journal, Prism safety check, Diet Dost (vision), parent mode (Mayura), history and streaks, 11 languages, tests, deploy config | ✅ |
-| 28 Dec | Parent mode (translate + check-ins) + report upload (Document AI) | ⬜ |
-| 29 Dec | Commentary clips, weekly report, UI, deploy, demo video | ⬜ |
+| 26 Dec | Web app (Sarvam 105B + Bulbul), profile, custom coaches, workout builder, guided workout, Checkpoint 2 | ✅ |
+| 27 Dec | Saaras voice goals and set logs, Dictate journal, Prism safety check, Diet Dost, Ghar Ka Gym (Mayura), history and streaks, 11 languages, tests and CI, deploy, demo video, Checkpoint 3 (stranger test) | ✅ |
+| 27 Dec (night) | Coach voice samples, animated exercise demos, health report reader (Document AI), Gym Lens and Room scan, pronunciation dictionary, AI Spotter, own-voice coach (voice cloning), hands-free commands, type or speak in Diet Dost and Gym Lens, Gym Lens demo player, clearer demos, Token Factory model fallback, Hindi and Tamil demo videos (Content Studio), screenshots | ✅ |
+| 28–29 Dec | Real-world testing on phones, polish | ⬜ |
 | 30 Dec | Final submission | ⬜ |
 
-## Stretch goals
+## Ideas after the hackathon
 
-- A live voice coach call with Samvaad
-- Family motivation voice with voice cloning, only with the speaker's explicit consent
+- A phone-call coach with Sarvam Voice Agents ("Dadi calls if you skip the gym")
+- Weekly progress report spoken by your coach
+- More machine demos and spotter exercises

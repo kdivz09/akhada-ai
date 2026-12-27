@@ -42,7 +42,8 @@ If the photo is not food, set is_food to false and return no dishes."""
 def analyze_meal(image: bytes, mime: str = "image/jpeg", goal: str = "stay fit") -> dict:
     """Return {"is_food", "dishes": [...], "verdict", "totals": {...}}."""
     data = vision_json(image, mime, _PROMPT.format(goal=goal[:100]), _SCHEMA, "meal", max_tokens=1200)
-    dishes = data.get("dishes") or []
+    data["dishes"] = dishes = [d for d in data.get("dishes") or [] if str(d.get("name", "")).strip()]
+    data["is_food"] = bool(data.get("is_food") and dishes)
     data["totals"] = {k: sum(int(d.get(k) or 0) for d in dishes) for k in ("calories", "protein_g", "carbs_g", "fat_g")}
     return data
 
@@ -81,6 +82,8 @@ def analyze_meal_text(text: str, goal: str = "stay fit") -> dict:
             data = _structured(system, text[:500], _TEXT_SCHEMA, "meal_text", max_tokens=2000, effort=effort)
         except RuntimeError:
             continue
+        # 105B sometimes returns blank dish objects: keep only named dishes with calories
+        data["dishes"] = [d for d in data.get("dishes") or [] if str(d.get("name", "")).strip() and int(d.get("calories") or 0) > 0]
         if data["dishes"] or not data["is_food"]:
             break
     dishes = data.get("dishes") or []

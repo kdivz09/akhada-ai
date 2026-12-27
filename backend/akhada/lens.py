@@ -89,9 +89,10 @@ def explain_machine_text(text: str) -> dict:
             data = _structured(prompt, text[:300], _MACHINE_SCHEMA, "gym_machine_text", max_tokens=1500, effort=effort)
         except RuntimeError:
             continue
-        if data["how_to"] or not data["is_equipment"]:
+        data["how_to"] = [x for x in data["how_to"] if x.strip()]
+        if (data["how_to"] and data["name"].strip()) or not data["is_equipment"]:
             break
-    data["is_equipment"] = bool(data["is_equipment"] and data["how_to"])
+    data["is_equipment"] = bool(data["is_equipment"] and data["how_to"] and data["name"].strip())
     data["muscles"] = data["muscles"][:4]
     data["how_to"] = data["how_to"][:4]
     data["mistakes"] = data["mistakes"][:2]
