@@ -53,6 +53,17 @@
         <select id="cc-emotion"></select>
       </label>
     </div>
+    <div class="myvoice hidden" id="cc-myvoice">
+      <b>🎙️ Be your own coach</b>
+      <p class="note">Record yourself for about 15 seconds. Sarvam voice cloning then speaks your coach's lines in your voice, in any of 11 languages.</p>
+      <label class="check"><input type="checkbox" id="cc-consent">
+        <span>This is <b>my own voice</b>. I agree to Sarvam processing it to speak my coach's lines. It's kept only in this browser.</span></label>
+      <p class="readme">Read aloud: “Hi, I'm my own coach! Every single day I show up, I move my body and I get a little stronger. No excuses. Let's go!”</p>
+      <div class="row-btns">
+        <button type="button" class="ghost" id="cc-record" disabled>🎙️ Record (15 s)</button>
+        <audio id="cc-clip" controls class="hidden"></audio>
+      </div>
+    </div>
     <label>Speed <span class="val" id="cc-pace-val">1.0×</span>
       <input type="range" id="cc-pace" min="0.5" max="2" step="0.05" value="1">
     </label>

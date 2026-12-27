@@ -37,6 +37,7 @@ const DEFAULTS = {
 let opts = null;          // /api/options
 let state = load();
 let editingId = null;     // custom coach being edited, or null for new
+let pendingClip = null;   // {b64, mime} recorded in the builder for "my own voice"
 
 function load() {
   try {
@@ -61,6 +62,13 @@ function withTags(s) {
 }
 
 // ---------- coaches ----------
+
+// What the server needs to rebuild a custom coach (with the voice clip for "my own voice").
+function coachPayload(c) {
+  const p = { name: c.name, emoji: c.emoji, personality: c.personality, speaker: c.speaker, emotion: c.emotion, pace: c.pace };
+  if (c.speaker === "my_voice" && c.voiceClip) { p.voice_clip_b64 = c.voiceClip; p.voice_clip_mime = c.voiceClipMime || "audio/webm"; }
+  return p;
+}
 
 function currentCoach() {
   if (state.coachKey.startsWith("custom:")) {
@@ -130,6 +138,9 @@ function openBuilder(id) {
   $("cc-pace").value = c?.pace ?? 1;
   $("cc-pace-val").textContent = `${Number($("cc-pace").value).toFixed(2)}×`;
   $("cc-delete").classList.toggle("hidden", !c);
+  pendingClip = c?.voiceClip ? { b64: c.voiceClip, mime: c.voiceClipMime } : null;
+  $("cc-consent").checked = !!pendingClip;
+  syncMyVoice();
   $("builder").classList.remove("hidden");
   $("builder").scrollIntoView({ behavior: "smooth", block: "nearest" });
   $("cc-name").focus();
@@ -144,8 +155,31 @@ function builderValues() {
     speaker: $("cc-voice").value,
     emotion: $("cc-emotion").value,
     pace: Number($("cc-pace").value),
+    voiceClip: $("cc-voice").value === "my_voice" ? pendingClip?.b64 || null : null,
+    voiceClipMime: pendingClip?.mime || "audio/webm",
   };
 }
+
+function syncMyVoice() {
+  const mine = $("cc-voice").value === "my_voice";
+  $("cc-myvoice").classList.toggle("hidden", !mine);
+  $("cc-emotion").disabled = mine;   // cloned voices keep your own tone
+  $("cc-record").disabled = !$("cc-consent").checked;
+  $("cc-clip").classList.toggle("hidden", !pendingClip);
+  if (pendingClip) $("cc-clip").src = `data:${pendingClip.mime};base64,${pendingClip.b64}`;
+}
+$("cc-voice").addEventListener("change", syncMyVoice);
+$("cc-consent").addEventListener("change", syncMyVoice);
+$("cc-record").onclick = async () => {
+  try {
+    const blob = await record($("cc-record"), 20);
+    if (!blob) return;
+    if (blob.size < 4000) return showError("That recording was too short. Record about 15 seconds.");
+    const b64 = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.readAsDataURL(blob); });
+    pendingClip = { b64, mime: (blob.type || "audio/webm").split(";")[0] };
+    syncMyVoice();
+  } catch (err) { showError(err.message); }
+};
 
 $("builder-close").onclick = closeBuilder;
 $("cc-pace").oninput = () => { $("cc-pace-val").textContent = `${Number($("cc-pace").value).toFixed(2)}×`; };
@@ -159,6 +193,7 @@ $("cc-save").onclick = () => {
   const v = builderValues();
   if (!v.name) { $("cc-name").focus(); return showError("Give your coach a name."); }
   if (v.personality.length < 5) { $("cc-personality").focus(); return showError("Describe your coach's personality (at least a few words)."); }
+  if (v.speaker === "my_voice" && !v.voiceClip) return showError("Tick the consent box and record your voice first.");
   hideError();
   if (editingId) {
     Object.assign(state.customCoaches.find((x) => x.id === editingId), v);
@@ -180,8 +215,10 @@ $("cc-preview").onclick = async () => {
   const btn = $("cc-preview");
   btn.disabled = true; btn.textContent = "🔊 Loading…";
   try {
+    if (v.speaker === "my_voice" && !v.voiceClip) throw new Error("Tick the consent box and record your voice first.");
     const d = await api("/api/preview", {
       speaker: v.speaker, emotion: v.emotion, pace: v.pace, language: state.language,
+      ...(v.voiceClip ? { voice_clip_b64: v.voiceClip, voice_clip_mime: v.voiceClipMime } : {}),
     });
     playOnce(d.audio_wav_base64);
   } catch (err) { showError(err.message); }
@@ -294,7 +331,7 @@ function buildRequest() {
     mode: state.mode,
     language: state.language,
     coach: c.custom ? "dadi" : c.key,
-    custom_coach: c.custom ? { name: c.name, emoji: c.emoji, personality: c.personality, speaker: c.speaker, emotion: c.emotion, pace: c.pace } : null,
+    custom_coach: c.custom ? coachPayload(c) : null,
     profile: { name: p.name.trim(), age: age >= 10 && age <= 100 ? age : null, level: p.level, injuries: p.injuries.trim(), health: (p.health || "").slice(0, 300) },
     workout: { duration_min: parseInt(w.duration, 10), focus: w.focus, location: w.location, equipment: w.equipment, notes: w.notes.trim() },
     voice: { pace: v.pace, pitch: v.pitch, loudness: v.loudness, emotion: v.emotion },
@@ -801,7 +838,7 @@ $("l-go").onclick = async () => {
   try {
     const c = currentCoach();
     const extra = { language: state.language, coach: c.custom ? "dadi" : c.key };
-    if (c.custom) extra.custom_coach_json = JSON.stringify({ name: c.name, emoji: c.emoji, personality: c.personality, speaker: c.speaker, emotion: c.emotion, pace: c.pace });
+    if (c.custom) extra.custom_coach_json = JSON.stringify(coachPayload(c));
     const d = await upload("/api/lens", "photo", lensFile, lensFile.name || "machine.jpg", extra);
     const m = d.machine;
     if (!m.is_equipment) { showError("I can't see any gym equipment there. Try a closer photo of the machine."); return; }
@@ -859,7 +896,7 @@ $("d-go").onclick = async () => {
   try {
     const c = currentCoach();
     const extra = { language: state.language, coach: c.custom ? "dadi" : c.key, goal: $("d-goal").value };
-    if (c.custom) extra.custom_coach_json = JSON.stringify({ name: c.name, emoji: c.emoji, personality: c.personality, speaker: c.speaker, emotion: c.emotion, pace: c.pace });
+    if (c.custom) extra.custom_coach_json = JSON.stringify(coachPayload(c));
     const d = await upload("/api/diet", "photo", dietFile, dietFile.name || "meal.jpg", extra);
     showDiet(d);
   } catch (err) { showError(err.message); }
@@ -950,7 +987,7 @@ async function readReport(box, file) {
   try {
     const c = currentCoach();
     const extra = { language, coach: c.custom ? "dadi" : c.key };
-    if (c.custom) extra.custom_coach_json = JSON.stringify({ name: c.name, emoji: c.emoji, personality: c.personality, speaker: c.speaker, emotion: c.emotion, pace: c.pace });
+    if (c.custom) extra.custom_coach_json = JSON.stringify(coachPayload(c));
     const d = await upload("/api/report", "file", file, file.name || "report", extra);
     const r = d.report;
     if (!r.is_health_report) { showError("That doesn't look like a health report. Try a lab test or doctor's note."); return; }
@@ -988,7 +1025,8 @@ async function init() {
   $("language").onchange = () => { state.language = $("language").value; save(); };
 
   $("cc-emoji").innerHTML = EMOJIS.map((e) => `<option>${e}</option>`).join("");
-  $("cc-voice").innerHTML = Object.entries(opts.voices).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  $("cc-voice").innerHTML = `<option value="my_voice">🎙️ My own voice (record it)</option>` +
+    Object.entries(opts.voices).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
   $("cc-emotion").innerHTML = opts.emotions.map((e) => `<option value="${e}">${e}</option>`).join("");
   $("cc-examples").innerHTML = "Try: " + COACH_EXAMPLES.map((x, i) => `<button type="button" data-i="${i}">${x.label}</button>`).join("");
 

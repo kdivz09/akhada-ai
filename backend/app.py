@@ -94,6 +94,9 @@ class CustomCoachIn(BaseModel):
     speaker: str
     emotion: str = "happy"
     pace: float = Field(1.0, ge=0.5, le=2.0)
+    # "My own voice": base64 recording from the browser, used only for this request
+    voice_clip_b64: str = Field("", max_length=1_400_000)
+    voice_clip_mime: str = Field("audio/webm", max_length=40)
 
 
 class VoiceIn(BaseModel):
@@ -148,6 +151,8 @@ class PreviewRequest(BaseModel):
     pace: float = Field(1.0, ge=0.5, le=2.0)
     pitch: float = Field(0.0, ge=-0.5, le=0.5)
     loudness: float = Field(1.0, ge=0.5, le=2.0)
+    voice_clip_b64: str = Field("", max_length=1_400_000)
+    voice_clip_mime: str = Field("audio/webm", max_length=40)
 
 
 # ---------- helpers ----------
@@ -179,9 +184,19 @@ def _sarvam_call(fn):
         raise HTTPException(status_code=502, detail=f"Sarvam API error: {_short_error(e)}")
 
 
+def _clip(b64: str) -> bytes | None:
+    if not b64:
+        return None
+    try:
+        return base64.b64decode(b64, validate=True)
+    except ValueError:
+        raise ValueError("The voice recording could not be read.")
+
+
 def _resolve_coach(key: str, custom: CustomCoachIn | None) -> Coach:
     if custom:
-        return custom_coach(custom.name, custom.personality, custom.speaker, custom.emotion, custom.pace, custom.emoji)
+        return custom_coach(custom.name, custom.personality, custom.speaker, custom.emotion, custom.pace, custom.emoji,
+                            voice_clip=_clip(custom.voice_clip_b64), voice_clip_mime=custom.voice_clip_mime)
     return get_coach(key)
 
 
@@ -471,7 +486,7 @@ def spotter_cues(req: CuesRequest):
 
     def run():
         c = _resolve_coach(req.coach, req.custom_coach)
-        key = (c.speaker, c.default_emotion, c.pace, req.language)
+        key = (c.speaker, c.default_emotion, c.pace, req.language, hash(c.voice_clip))
         if key in _cue_cache:
             return {"cues": _cue_cache[key], "cached": True}
 
@@ -524,7 +539,8 @@ def preview_voice(req: PreviewRequest):
             coach = COACHES[req.coach]
             audio = speak(line, coach, language_code=req.language)
         else:
-            coach = custom_coach("Preview", "preview", req.speaker, req.emotion, req.pace)
+            coach = custom_coach("Preview", "preview", req.speaker, req.emotion, req.pace,
+                                 voice_clip=_clip(req.voice_clip_b64), voice_clip_mime=req.voice_clip_mime)
             audio = speak(line, coach, language_code=req.language, pitch=req.pitch, loudness=req.loudness)
         b64 = _b64(audio)
         if req.coach:

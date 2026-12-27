@@ -4,7 +4,7 @@ Each coach pairs a Bulbul v4 Pro voice with a speaking style. The `style` text
 is meant for the LLM system prompt that writes the coach's lines; the
 `default_emotion` is the Bulbul emotion tag the coach falls back to.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -17,6 +17,10 @@ class Coach:
     pace: float           # 0.5 to 2.0
     style: str            # personality brief for the LLM
     tagline: str = ""     # one line shown on the coach card
+    # "My own voice": the user's recorded clip, sent to Sarvam voice cloning with
+    # every line. Kept only in the user's browser, never saved on the server.
+    voice_clip: bytes | None = field(default=None, repr=False, compare=False)
+    voice_clip_mime: str = "audio/webm"
 
 
 COACHES: dict[str, Coach] = {
@@ -105,10 +109,20 @@ VOICES: dict[str, str] = {
 EMOTIONS = ("happy", "sad", "angry", "fear", "confused", "whisper", "shout")
 
 
+MY_VOICE = "my_voice"   # speaker id for a coach that talks in the user's own cloned voice
+CLIP_TYPES = ("audio/webm", "audio/ogg", "audio/mp4", "audio/wav", "audio/mpeg")
+
+
 def custom_coach(name: str, personality: str, speaker: str, emotion: str,
-                 pace: float = 1.0, emoji: str = "⭐") -> Coach:
+                 pace: float = 1.0, emoji: str = "⭐",
+                 voice_clip: bytes | None = None, voice_clip_mime: str = "audio/webm") -> Coach:
     """Build a coach from the user's own description."""
-    if speaker not in VOICES:
+    if speaker == MY_VOICE:
+        if not voice_clip or len(voice_clip) < 4000:
+            raise ValueError("Record at least 10 seconds of your voice first.")
+        if voice_clip_mime not in CLIP_TYPES:
+            raise ValueError("Unsupported voice recording format.")
+    elif speaker not in VOICES:
         raise ValueError(f"Unknown voice {speaker!r}.")
     if emotion not in EMOTIONS:
         raise ValueError(f"Unknown emotion {emotion!r}. Choose from: {', '.join(EMOTIONS)}")
@@ -120,6 +134,8 @@ def custom_coach(name: str, personality: str, speaker: str, emotion: str,
         default_emotion=emotion,
         pace=min(max(pace, 0.5), 2.0),
         style=personality.strip()[:400],
+        voice_clip=voice_clip if speaker == MY_VOICE else None,
+        voice_clip_mime=voice_clip_mime,
     )
 
 

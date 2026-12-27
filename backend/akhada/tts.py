@@ -90,6 +90,8 @@ def speak(text: str, coach: Coach, language_code: str = "hi-IN",
     from .language import to_native_script  # local import keeps module loading simple
 
     client = get_client()
+    if coach.voice_clip:
+        return _speak_cloned(text, coach, language_code, pace)
     text = to_native_script(text, language_code)
     emotion = emotion or coach.default_emotion
     pace = min(max(pace if pace is not None else coach.pace, 0.5), 2.0)
@@ -116,3 +118,29 @@ def speak(text: str, coach: Coach, language_code: str = "hi-IN",
         )
         parts.append(base64.b64decode("".join(response.audios)))
     return parts[0] if len(parts) == 1 else _join_wavs(parts)
+
+
+# Languages Sarvam voice cloning can speak.
+CLONE_LANGS = {"as-IN", "bn-IN", "en-IN", "gu-IN", "hi-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"}
+
+
+def _speak_cloned(text: str, coach: Coach, language_code: str, pace: float | None) -> bytes:
+    """Speak in the user's own voice with Sarvam voice cloning (cross-lingual)."""
+    from .language import to_native_script
+
+    text = to_native_script(text, language_code)
+    # cloning has no emotion or sound tags: drop them, keep the words
+    chunks = [re.sub(r"\s+", " ", _TAGS.sub(" ", c)).strip() for c in chunk_text(text, None)]
+    chunks = [c for c in chunks if has_speech(c)]
+    if not chunks:
+        raise ValueError("The coach script had no words to speak.")
+    pace = min(max(pace if pace is not None else coach.pace, 0.5), 2.0)
+    extra = {"language_code": language_code} if language_code in CLONE_LANGS else {}
+    parts = []
+    for chunk in chunks:
+        r = get_client().voice_cloning.convert(
+            text=chunk, ref_audio=("my_voice", coach.voice_clip, coach.voice_clip_mime),
+            pace=pace, output_audio_codec="wav", **extra)
+        audio = r.audio_b64 or r.audio
+        parts.append(base64.b64decode(audio) if isinstance(audio, str) else audio)
+    return _join_wavs(parts)

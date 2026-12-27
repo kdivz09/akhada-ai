@@ -390,3 +390,10 @@ footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 8
 .spot-row { display: flex; gap: 8px; align-items: center; }
 .spot-row select { flex: 1; }
 .spot-row .go { flex: 0 0 auto; width: auto; padding: 12px 18px; margin: 0; }
+
+/* my own voice */
+.myvoice { margin: 10px 0; padding: 12px; border-radius: 14px; border: 1px solid rgba(255,140,26,.45); background: rgba(255,140,26,.07); }
+.myvoice .check { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; margin-top: 8px; color: var(--cream); }
+.myvoice .check input { width: auto; margin-top: 2px; }
+.myvoice .readme { font-size: 13px; font-style: italic; margin: 8px 0; color: var(--saffron-soft); }
+.myvoice audio { height: 36px; flex: 1; }

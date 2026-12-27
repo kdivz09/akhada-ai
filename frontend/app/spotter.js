@@ -37,11 +37,11 @@
 
   async function loadCues() {
     const c = currentCoach();
-    const key = `${c.custom ? c.speaker + c.emotion + c.pace : c.key}|${state.language}`;
+    const key = `${c.custom ? c.id + c.speaker + c.pace : c.key}|${state.language}`;
     if (!cueCache.has(key)) {
       const d = await api("/api/cues", {
         language: state.language, coach: c.custom ? "dadi" : c.key,
-        custom_coach: c.custom ? { name: c.name, emoji: c.emoji, personality: c.personality, speaker: c.speaker, emotion: c.emotion, pace: c.pace } : null,
+        custom_coach: c.custom ? coachPayload(c) : null,
       });
       cueCache.set(key, d.cues);
     }

@@ -174,3 +174,30 @@ def test_pronunciation_dictionary_covers_tricky_gym_words():
     from akhada.pronunciation import GYM_WORDS, KEEP_LATIN
     assert {"HIIT", "AMRAP", "RDL"} <= set(GYM_WORDS["en-IN"]) and "HIIT" in KEEP_LATIN["hi-IN"]
     assert all(len(words) <= 100 for words in GYM_WORDS.values())   # API limit per dictionary
+
+
+def test_own_voice_coach_needs_a_recording():
+    with pytest.raises(ValueError):
+        custom_coach("Me", "myself, cheering me on", "my_voice", "happy")
+    c = custom_coach("Me", "myself, cheering me on", "my_voice", "happy", voice_clip=b"x" * 5000)
+    assert c.voice_clip and c.speaker == "my_voice"
+    assert custom_coach("A", "a calm coach", "simran_hi_news", "happy", voice_clip=b"x" * 5000).voice_clip is None
+
+
+def test_own_voice_lines_drop_bulbul_tags(monkeypatch):
+    import io, wave
+    import akhada.tts as tts
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes(b"\0\0" * 100)
+    sent = []
+
+    class Clone:
+        def convert(self, **kw):
+            sent.append(kw["text"])
+            return type("R", (), {"audio_b64": None, "audio": buf.getvalue()})()
+
+    monkeypatch.setattr(tts, "get_client", lambda: type("C", (), {"voice_cloning": Clone()})())
+    c = custom_coach("Me", "myself", "my_voice", "happy", voice_clip=b"x" * 5000)
+    assert tts.speak("<happy> Let's go! [LAUGH] Ten squats.", c, "en-IN").startswith(b"RIFF")
+    assert sent and all("[" not in t and "<" not in t for t in sent)
