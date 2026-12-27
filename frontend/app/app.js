@@ -419,6 +419,7 @@ function showGuided(d) {
   $("g-meta").textContent = `${d.coach.emoji} ${d.coach.name} · ${n} exercises · Bulbul v4 Pro`;
   renderGuided();
   $("guided-result").classList.remove("hidden");
+  if (d.segments.some((x) => x.type === "exercise" && window.AkhadaSpotter?.supports(x.exercise))) AkhadaSpotter.preload();
 }
 
 function segLabel(s) {
@@ -462,6 +463,7 @@ function renderGuided() {
   $("g-start").textContent = G.phase === "finished" ? "↺ Do it again" : "▶ Start workout";
   $("g-done").classList.toggle("hidden", G.phase !== "set");
   $("g-voicelog").classList.toggle("hidden", G.phase !== "set");
+  $("g-spot").classList.toggle("hidden", !(G.phase === "set" && s?.type === "exercise" && window.AkhadaSpotter?.supports(s.exercise)));
   $("g-done").textContent = s && G.set >= sets ? "✓ Last set done" : "✓ Set done";
   $("g-pause").classList.toggle("hidden", !(G.phase === "speaking" || G.phase === "rest"));
   $("g-pause").textContent = G.paused ? "▶ Resume" : "⏸ Pause";
@@ -738,7 +740,24 @@ $("tabs").addEventListener("click", (e) => {
   document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
   for (const t of ["workout", "diet", "lens", "history"]) $(`tab-${t}`).classList.toggle("hidden", t !== b.dataset.tab);
   if (b.dataset.tab === "history") renderHistory();
+  if (b.dataset.tab === "lens") window.AkhadaSpotter?.preload();
 });
+
+// ---------- AI Spotter ----------
+
+$("g-spot").onclick = () => {
+  const s = G.segs[G.i];
+  if (!s) return;
+  hideError();
+  AkhadaSpotter.open({ exercise: s.exercise, reps: s.reps, done: () => { if (G.phase === "set") $("g-done").click(); } })
+    .catch((err) => showError(err.message));
+};
+$("sp-start").onclick = () => {
+  hideError();
+  AkhadaSpotter.open({ exercise: $("sp-move").value, reps: $("sp-reps").value }).catch((err) => showError(err.message));
+};
+$("sp-close").onclick = () => AkhadaSpotter.close();
+$("sp-done").onclick = () => AkhadaSpotter.finish(true);
 
 // ---------- Room scan (vision) ----------
 

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Akhada AI · Your coach, your language</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏋️</text></svg>">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -281,6 +282,7 @@
         <button type="button" class="ctl" id="g-start">▶ Start workout</button>
         <button type="button" class="ctl hidden" id="g-done">✓ Set done</button>
         <button type="button" class="ctl ghosty hidden" id="g-voicelog" title="Say your reps and weight">🎤 Log by voice</button>
+        <button type="button" class="ctl ghosty hidden" id="g-spot" title="Camera counts your reps and checks your form">📹 Spotter</button>
         <button type="button" class="ctl ghosty hidden" id="g-pause">⏸ Pause</button>
         <button type="button" class="ctl ghosty hidden" id="g-skip">⏭ Skip</button>
       </div>
@@ -368,6 +370,38 @@
         <button type="button" class="go" id="l-use">Train this today ▶</button>
       </div>
     </section>
+    <section class="panel">
+      <div class="section-title">📹 AI Spotter: practice with your camera</div>
+      <p class="note">Your camera counts reps and checks your form; your coach calls out fixes in your language. Stand side-on with your whole body in view.</p>
+      <div class="spot-row">
+        <select id="sp-move">
+          <option value="Squat">🏋️ Squats</option>
+          <option value="Push-up">💪 Push-ups</option>
+          <option value="Lunge">🦵 Lunges</option>
+          <option value="Dumbbell Bicep Curl">💪 Bicep curls</option>
+          <option value="Shoulder Press">🙌 Shoulder press</option>
+          <option value="Jumping Jack">⭐ Jumping jacks</option>
+          <option value="Chair Sit-to-Stand">🪑 Sit to stand</option>
+        </select>
+        <select id="sp-reps"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
+        <button type="button" class="go" id="sp-start">📹 Start</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- AI Spotter overlay -->
+  <div id="spotter" class="spotter hidden" role="dialog" aria-label="AI Spotter">
+    <div class="sp-stage">
+      <video id="sp-video" playsinline muted></video>
+      <canvas id="sp-canvas"></canvas>
+      <div class="sp-top"><span id="sp-name"></span><button type="button" id="sp-close" aria-label="Close">✕</button></div>
+      <div class="sp-count"><b id="sp-count">0</b><span id="sp-target">/ 10</span></div>
+    </div>
+    <div class="sp-msg" id="sp-msg"></div>
+    <div class="sp-actions">
+      <button type="button" class="go" id="sp-done">✓ Set done</button>
+    </div>
+    <p class="sp-note">Pose detection runs on your device. Your video is never uploaded.</p>
   </div>
 
   <!-- History -->
@@ -390,6 +424,8 @@
 </main>
 <audio id="player"></audio>
 <script src="/static/demos.js"></script>
+<script src="/static/spotter-core.js"></script>
+<script src="/static/spotter.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

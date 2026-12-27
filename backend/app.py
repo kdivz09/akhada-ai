@@ -441,6 +441,52 @@ async def room_scan(photo: UploadFile = File(...)):
     return _sarvam_call(lambda: scan_space(image, photo.content_type or "image/jpeg"))
 
 
+# AI Spotter: short spoken cues, made once per voice and language, then cached.
+SPOTTER_CUES = {
+    "step_back": "Step back a little so I can see your whole body.",
+    "deeper": "Go a little deeper.",
+    "knees_out": "Push your knees out.",
+    "back_straight": "Keep your back straight, don't let your hips drop.",
+    "full_range": "Use the full range, all the way.",
+    "slow_down": "Slow down, control every rep.",
+    "good": "Good rep, keep going!",
+    "halfway": "Halfway there!",
+    "last_one": "Last one, give it everything!",
+    "done": "Set complete. Great work!",
+}
+_cue_cache: dict[tuple, dict] = {}
+
+
+class CuesRequest(BaseModel):
+    language: str = "hi-IN"
+    coach: str = "dadi"
+    custom_coach: CustomCoachIn | None = None
+
+
+@app.post("/api/cues")
+def spotter_cues(req: CuesRequest):
+    """Voice the AI Spotter's form cues in the coach's voice and the user's language."""
+    if req.language not in LANGUAGES:
+        raise HTTPException(400, f"Unsupported language {req.language!r}.")
+
+    def run():
+        c = _resolve_coach(req.coach, req.custom_coach)
+        key = (c.speaker, c.default_emotion, c.pace, req.language)
+        if key in _cue_cache:
+            return {"cues": _cue_cache[key], "cached": True}
+
+        def one(item):
+            k, en = item
+            text = translate(en, req.language, source_language_code="en-IN") if req.language != "en-IN" else en
+            return k, {"text": text, "audio_wav_base64": _b64(speak(text, c, language_code=req.language))}
+
+        with ThreadPoolExecutor(4) as pool:
+            cues = dict(pool.map(one, SPOTTER_CUES.items()))
+        _cue_cache[key] = cues
+        return {"cues": cues, "cached": False}
+    return _sarvam_call(run)
+
+
 _preview_cache: dict[tuple[str, str], str] = {}
 
 PREVIEW_LINES = {

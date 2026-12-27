@@ -81,3 +81,17 @@ def test_empty_photo_is_rejected_by_lens_and_scan():
     for path in ("/api/lens", "/api/scan"):
         r = client.post(path, files={"photo": ("p.png", b"", "image/png")})
         assert r.status_code == 400, path
+
+
+def test_spotter_cues_are_made_once_per_voice_and_language(monkeypatch):
+    import backend.app as appmod
+    calls = []
+    monkeypatch.setattr(appmod, "speak", lambda *a, **k: calls.append(1) or b"RIFF")
+    monkeypatch.setattr(appmod, "translate", lambda text, *a, **k: text)
+    appmod._cue_cache.clear()
+    for _ in range(2):
+        r = client.post("/api/cues", json={"language": "hi-IN", "coach": "major"})
+        assert r.status_code == 200
+    assert set(r.json()["cues"]) == set(appmod.SPOTTER_CUES)
+    assert len(calls) == len(appmod.SPOTTER_CUES)   # second call came from the cache
+    assert client.post("/api/cues", json={"language": "xx-IN"}).status_code == 400
