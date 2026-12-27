@@ -200,28 +200,75 @@
     bike: '<path d="M80 116 h22 M92 116 L110 165 L136 100 h12 M110 165 h-36" class="prop"/><circle cx="110" cy="165" r="20" class="prop"/>',
   };
 
+  // What each move works (glows orange) and what each half of the motion is called.
+  // Bone groups: upper arm, forearm, thigh, shin, torso.
+  const INFO = {
+    squat: ["thigh", ["▼ Sit back and down", "▲ Drive up through your heels"]],
+    sitstand: ["thigh", ["▲ Stand up tall", "▼ Sit back slowly"]],
+    lunge: ["thigh", ["▼ Step and lower", "▲ Push back up"]],
+    pushup: ["upper", ["▼ Lower your chest", "▲ Push up"]],
+    wallpush: ["upper", ["▼ Lean in", "▲ Push away"]],
+    plank: ["torso", ["● Hold strong", "● Keep breathing"]],
+    climber: ["thigh", ["▶ Knee in", "◀ Switch legs"]],
+    jack: ["upper thigh", ["▲ Jump out", "▼ Jump in"]],
+    press: ["upper fore", ["▲ Press up", "▼ Lower slowly"]],
+    curl: ["fore", ["▲ Curl up", "▼ Lower slowly"]],
+    row: ["upper", ["▲ Pull to your waist", "▼ Lower slowly"]],
+    deadlift: ["torso thigh", ["▲ Stand up, hips forward", "▼ Hinge back down"]],
+    bench: ["upper fore", ["▲ Press up", "▼ Lower to your chest"]],
+    bridge: ["thigh torso", ["▲ Lift your hips", "▼ Lower slowly"]],
+    crunch: ["torso", ["▲ Curl up", "▼ Lower back down"]],
+    march: ["thigh", ["▲ Lift the knee", "▲ Switch legs"]],
+    stretch: ["torso", ["▲ Reach up", "◀ Lean to the side"]],
+    legpress: ["thigh shin", ["▶ Push the platform", "◀ Bend your knees slowly"]],
+    pulldown: ["upper", ["▼ Pull to your chest", "▲ Let it rise slowly"]],
+    legext: ["shin", ["▲ Kick out straight", "▼ Lower slowly"]],
+    legcurl: ["shin", ["▼ Curl your heels back", "▲ Extend slowly"]],
+    seatedpress: ["upper fore", ["▶ Push forward", "◀ Bring back slowly"]],
+    cablerow: ["upper", ["◀ Pull to your belly", "▶ Reach forward"]],
+    treadmill: ["thigh shin", ["▶ Run tall", "▶ Run tall"]],
+    bike: ["thigh", ["▼ Push down", "◀ Pull back", "▲ Lift", "▶ Push over the top"]],
+  };
+  const FRONT = new Set(["jack", "press", "stretch"]);   // seen from the front: no single facing direction
+  const GROUP = { upper: [0, 6], fore: [1, 7], thigh: [2, 8], shin: [3, 9], torso: [5] };
+
   // Build the figure in `el`; returns draw(t) for time t in ms.
   function makeFigure(el, key, extraHtml = "") {
     const move = MOVES[key];
+    const [work, phases] = INFO[key] || ["", []];
+    const working = new Set(work.split(" ").filter(Boolean).flatMap((g) => GROUP[g] || []));
     const props = (move.props || []).filter((p) => PROPS[p]).map((p) => PROPS[p]).join("");
-    // right-side limbs are drawn dimmer, as the far side of the body
-    const lines = BONES.map((b, i) => `<line data-b="${i}"${b[1].startsWith("r") ? ' class="far"' : ""}/>`).join("");
+    const cls = (i, b) => [b[1].startsWith("r") ? "far" : "", i === 5 ? "torso" : "", working.has(i) ? "work" : ""].filter(Boolean).join(" ");
+    const lines = BONES.map((b, i) => `<line data-b="${i}" class="${cls(i, b)}"/>`).join("");
+    // faint "ghost" of where the move ends, so the range of motion is visible
+    const end = move.poses[1] || move.poses[0];
+    const ghost = BONES.map(([j1, j2]) => `<line x1="${end[j1][0]}" y1="${end[j1][1]}" x2="${end[j2][0]}" y2="${end[j2][1]}"/>`).join("")
+      + `<circle cx="${end.head[0]}" cy="${end.head[1]}" r="12"/>`;
     const held = (move.props || []).some((p) => p === "dumbbells" || p === "bar");
-    const bells = held ? '<rect data-d="l" class="bell" width="16" height="7" rx="2"/><rect data-d="r" class="bell" width="16" height="7" rx="2"/>' : "";
+    const bells = held ? '<rect data-d="l" class="bell" width="18" height="8" rx="2"/><rect data-d="r" class="bell far" width="18" height="8" rx="2"/>' : "";
+    const dots = ["lElbow", "lHand", "lKnee", "lFoot"].map((j) => `<circle class="joint" r="3.5" data-j="${j}"/>`).join("");
     el.innerHTML = `
       <svg viewBox="0 0 200 200" class="demo-svg" role="img" aria-label="${move.label} demo">
+        <defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+        <ellipse class="shadow" cx="100" cy="191" rx="34" ry="4"/>
         <line x1="10" y1="190" x2="190" y2="190" class="ground"/>
         ${props}
-        <g class="fig">${lines}<circle r="11" data-head="1"/></g>
+        <g class="ghost">${ghost}</g>
+        <g class="fig">${lines}${dots}<circle r="12" class="head" data-head="1"/><circle r="2.2" class="eye" data-eye="1"/>${FRONT.has(key) ? '<circle r="2.2" class="eye" data-eye2="1"/>' : ""}</g>
         ${bells}
       </svg>
-      <div class="demo-label">${move.label}</div>${extraHtml}`;
+      ${phases.length ? '<div class="demo-phase" data-phase="1"></div>' : ""}
+      <div class="demo-label">${move.label}${work ? ` · <span class="work-key">orange = working</span>` : ""}</div>${extraHtml}`;
     const svg = el.querySelector("svg");
     const lineEls = [...svg.querySelectorAll("[data-b]")];
-    const head = svg.querySelector("[data-head]");
+    const head = svg.querySelector("[data-head]"), eye = svg.querySelector("[data-eye]"), eye2 = svg.querySelector("[data-eye2]");
+    const phaseEl = el.querySelector("[data-phase]"), shadow = svg.querySelector(".shadow");
+    const jointEls = [...svg.querySelectorAll("[data-j]")];
     const bl = svg.querySelector('[data-d="l"]'), br = svg.querySelector('[data-d="r"]');
     const period = move.period || 2200;
     const poses = move.poses;
+    let lastPhase = -1;
 
     function draw(t) {
       const n = poses.length;
@@ -236,12 +283,25 @@
         ln.setAttribute("x1", p1[0]); ln.setAttribute("y1", p1[1]);
         ln.setAttribute("x2", p2[0]); ln.setAttribute("y2", p2[1]);
       });
-      const h = at("head"); head.setAttribute("cx", h[0]); head.setAttribute("cy", h[1]);
+      const h = at("head"), hip = at("hip");
+      head.setAttribute("cx", h[0]); head.setAttribute("cy", h[1]);
+      // eye: towards the facing side (right), square to the spine
+      const ux = h[0] - hip[0], uy = h[1] - hip[1], len = Math.hypot(ux, uy) || 1;
+      const up = [ux / len, uy / len], face = [-up[1], up[0]];
+      if (eye2) {
+        eye.setAttribute("cx", h[0] - 4); eye.setAttribute("cy", h[1] - 1);
+        eye2.setAttribute("cx", h[0] + 4); eye2.setAttribute("cy", h[1] - 1);
+      } else {
+        eye.setAttribute("cx", h[0] + face[0] * 6 + up[0] * 2); eye.setAttribute("cy", h[1] + face[1] * 6 + up[1] * 2);
+      }
+      jointEls.forEach((c) => { const q = at(c.dataset.j); c.setAttribute("cx", q[0]); c.setAttribute("cy", q[1]); });
+      shadow.setAttribute("cx", (at("lFoot")[0] + at("rFoot")[0] + hip[0]) / 3);
       if (bl) {
         const l = at("lHand"), r = at("rHand");
-        bl.setAttribute("x", l[0] - 8); bl.setAttribute("y", l[1] - 3.5);
-        br.setAttribute("x", r[0] - 8); br.setAttribute("y", r[1] - 3.5);
+        bl.setAttribute("x", l[0] - 9); bl.setAttribute("y", l[1] - 4);
+        br.setAttribute("x", r[0] - 9); br.setAttribute("y", r[1] - 4);
       }
+      if (phaseEl && i !== lastPhase) { lastPhase = i; phaseEl.textContent = phases[i % phases.length] || ""; }
     }
     return { draw, period, move };
   }

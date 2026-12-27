@@ -224,12 +224,23 @@ audio { width: 100%; margin: 12px 0 8px; height: 36px; }
 .now-sets { font-size: 14px; opacity: .9; margin-top: 2px; }
 .demo { margin: 10px auto 0; width: 170px; }
 .demo-svg { width: 170px; height: 170px; background: rgba(0,0,0,.22); border-radius: 50%; }
-.demo-svg .fig line, .demo-svg .fig circle { stroke: #fff; stroke-width: 7; stroke-linecap: round; fill: none; }
-.demo-svg .fig circle { fill: #fff; stroke-width: 3; }
-.demo-svg .fig line.far { stroke: rgba(255,255,255,.5); }
+.demo-svg .fig line { stroke: #fff; stroke-width: 8; stroke-linecap: round; fill: none; }
+.demo-svg .fig line.torso { stroke-width: 12; }
+.demo-svg .fig line.far { stroke: #b9a08a; }
+.demo-svg .fig line.work { stroke: #ff8c1a; filter: url(#glow); }
+.demo-svg .fig line.far.work { stroke: #c46a14; }
+.demo-svg .fig .head { fill: #fff; stroke: none; }
+.demo-svg .fig .eye { fill: #2b1608; stroke: none; }
+.demo-svg .fig .joint { fill: #2b1608; stroke: #fff; stroke-width: 2; }
+.demo-svg .ghost line { stroke: rgba(255,255,255,.14); stroke-width: 7; stroke-linecap: round; fill: none; stroke-dasharray: 2 6; }
+.demo-svg .ghost circle { fill: rgba(255,255,255,.1); stroke: none; }
+.demo-svg .shadow { fill: rgba(0,0,0,.35); }
+.demo-phase { margin-top: 6px; font-size: 15px; font-weight: 700; color: #ffd2a1; min-height: 20px; text-align: center; }
 .demo-svg .ground { stroke: rgba(255,255,255,.35); stroke-width: 3; stroke-linecap: round; }
-.demo-svg .prop { stroke: rgba(255,230,200,.7); stroke-width: 5; stroke-linecap: round; fill: none; }
-.demo-svg .bell { fill: #2b1608; stroke: #fff; stroke-width: 2; }
+.demo-svg .prop { stroke: #e0b98f; stroke-width: 6; stroke-linecap: round; fill: none; }
+.demo-svg .bell { fill: #3a3a3a; stroke: #fff; stroke-width: 2; }
+.demo-svg .bell.far { opacity: .6; }
+.work-key { color: var(--saffron); text-transform: none; letter-spacing: 0; }
 .demo-label { font-size: 11px; opacity: .8; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
 .timer { font-size: 54px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 8px 0; }
 .now-text { font-size: 14px; line-height: 1.55; margin-top: 10px; opacity: .95; }
