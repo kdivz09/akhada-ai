@@ -85,6 +85,8 @@ _login_throttle = Throttle()
 def store() -> Store:
     global _store
     if _store is None:
+        from dotenv import load_dotenv
+        load_dotenv()   # DATABASE_URL may come from .env when running locally
         _store = Store(os.environ.get("DATABASE_URL") or None)
     return _store
 
