@@ -15,7 +15,8 @@ client = TestClient(app)
 
 
 def test_pages_and_static_files():
-    for path in ("/", "/static/app.js", "/static/style.css", "/api/health"):
+    for path in ("/", "/static/app.js", "/static/style.css", "/static/stage.js", "/static/vendor/three.min.js",
+                 "/static/fonts/anek-latin.woff2", "/api/health"):
         assert client.get(path).status_code == 200, path
 
 

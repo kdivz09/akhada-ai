@@ -2,35 +2,111 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Akhada AI · Your coach, your language</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏋️</text></svg>">
+<meta name="description" content="A fitness coach that speaks your language: 11 Indian languages, camera rep counting, health reports and Indian food.">
+<meta name="theme-color" content="#0c0d0f">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-12 -12 124 124%22><path fill=%22%230c0d0f%22 d=%22M-12-12h124v124H-12z%22/><path fill=%22%23ff9a4a%22 d=%22M4 34h12v32H4zM22 18h14v64H22zM36 45h28v10H36zM64 18h14v64H64zM84 34h12v32H84z%22/></svg>">
+<link rel="preload" href="/static/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<main class="app">
-  <header>
-    <div class="logo">
-      <div class="logo-mark">🏋️</div>
-      <div>
-        <h1>Akhada <span>AI</span></h1>
-        <p class="tagline" id="greeting">Your coach. Your language.</p>
-      </div>
-    </div>
-    <select id="language" class="lang" aria-label="Language"></select>
+<svg class="sprite" aria-hidden="true">
+<symbol id="i-arrow-counter-clockwise" viewBox="0 0 256 256"><path d="M228,128a100,100,0,0,1-98.66,100H128a99.39,99.39,0,0,1-68.62-27.29,12,12,0,0,1,16.48-17.45,76,76,0,1,0-1.57-109c-.13.13-.25.25-.39.37L54.89,92H72a12,12,0,0,1,0,24H24a12,12,0,0,1-12-12V56a12,12,0,0,1,24,0V76.72L57.48,57.06A100,100,0,0,1,228,128Z"/></symbol>
+<symbol id="i-barbell" viewBox="0 0 256 256"><path d="M244,116V88a20,20,0,0,0-20-20H208V64a20,20,0,0,0-20-20H164a20,20,0,0,0-20,20v52H112V64A20,20,0,0,0,92,44H68A20,20,0,0,0,48,64v4H32A20,20,0,0,0,12,88v28a12,12,0,0,0,0,24v28a20,20,0,0,0,20,20H48v4a20,20,0,0,0,20,20H92a20,20,0,0,0,20-20V140h32v52a20,20,0,0,0,20,20h24a20,20,0,0,0,20-20v-4h16a20,20,0,0,0,20-20V140a12,12,0,0,0,0-24ZM36,164V92H48v72Zm52,24H72V68H88Zm96,0H168V68h16Zm36-24H208V92h12Z"/></symbol>
+<symbol id="i-bowl-food" viewBox="0 0 256 256"><path d="M224,100h-4.78a92,92,0,0,0-182.44,0H32a12,12,0,0,0-12,12,108.38,108.38,0,0,0,56,94.68V208a20,20,0,0,0,20,20h64a20,20,0,0,0,20-20v-1.32A108.38,108.38,0,0,0,236,112,12,12,0,0,0,224,100ZM170.29,60.06A92,92,0,0,0,127.19,100H106a68.27,68.27,0,0,1,62-40C168.76,60,169.52,60,170.29,60.06Zm17.22,19.08A67.66,67.66,0,0,1,194.92,100H156.13A67.91,67.91,0,0,1,187.51,79.14ZM128,44c.83,0,1.65,0,2.48.06A92.3,92.3,0,0,0,80.37,100H61.08A68.1,68.1,0,0,1,128,44Zm35,144.39a12,12,0,0,0-7,10.91V204H100v-4.7a12,12,0,0,0-7-10.91A84.32,84.32,0,0,1,44.87,124H211.13A84.32,84.32,0,0,1,163,188.39Z"/></symbol>
+<symbol id="i-briefcase" viewBox="0 0 256 256"><path d="M100,100a12,12,0,0,1,12-12h32a12,12,0,0,1,0,24H112A12,12,0,0,1,100,100ZM236,68V196a20,20,0,0,1-20,20H40a20,20,0,0,1-20-20V68A20,20,0,0,1,40,48H76V40a28,28,0,0,1,28-28h48a28,28,0,0,1,28,28v8h36A20,20,0,0,1,236,68ZM100,48h56V40a4,4,0,0,0-4-4H104a4,4,0,0,0-4,4ZM44,72v35.23A180.06,180.06,0,0,0,128,128a180,180,0,0,0,84-20.78V72ZM212,192V133.94A204.27,204.27,0,0,1,128,152a204.21,204.21,0,0,1-84-18.06V192Z"/></symbol>
+<symbol id="i-buildings" viewBox="0 0 256 256"><path d="M240,204H228V96a20,20,0,0,0-20-20H172V32a20,20,0,0,0-28.45-18.12l-104,48.54A20.06,20.06,0,0,0,28,80.55V204H16a12,12,0,0,0,0,24H240a12,12,0,0,0,0-24ZM204,100V204H172V100ZM52,83.09,148,38.3V204H52ZM132,112v12a12,12,0,0,1-24,0V112a12,12,0,0,1,24,0Zm-40,0v12a12,12,0,0,1-24,0V112a12,12,0,0,1,24,0Zm0,52v12a12,12,0,0,1-24,0V164a12,12,0,0,1,24,0Zm40,0v12a12,12,0,0,1-24,0V164a12,12,0,0,1,24,0Z"/></symbol>
+<symbol id="i-calendar-dots" viewBox="0 0 256 256"><path d="M208,28H188V24a12,12,0,0,0-24,0v4H92V24a12,12,0,0,0-24,0v4H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28ZM68,52a12,12,0,0,0,24,0h72a12,12,0,0,0,24,0h16V76H52V52ZM52,204V100H204V204Zm92-76a16,16,0,1,1-16-16A16,16,0,0,1,144,128Zm48,0a16,16,0,1,1-16-16A16,16,0,0,1,192,128ZM96,176a16,16,0,1,1-16-16A16,16,0,0,1,96,176Zm48,0a16,16,0,1,1-16-16A16,16,0,0,1,144,176Zm48,0a16,16,0,1,1-16-16A16,16,0,0,1,192,176Z"/></symbol>
+<symbol id="i-camera" viewBox="0 0 256 256"><path d="M208,52H182.42L170,33.34A12,12,0,0,0,160,28H96a12,12,0,0,0-10,5.34L73.57,52H48A28,28,0,0,0,20,80V192a28,28,0,0,0,28,28H208a28,28,0,0,0,28-28V80A28,28,0,0,0,208,52Zm4,140a4,4,0,0,1-4,4H48a4,4,0,0,1-4-4V80a4,4,0,0,1,4-4H80a12,12,0,0,0,10-5.34L102.42,52h51.15L166,70.66A12,12,0,0,0,176,76h32a4,4,0,0,1,4,4ZM128,84a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,84Zm0,72a24,24,0,1,1,24-24A24,24,0,0,1,128,156Z"/></symbol>
+<symbol id="i-caret-down" viewBox="0 0 256 256"><path d="M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 256 256"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></symbol>
+<symbol id="i-check-circle" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 256 256"><path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm68-84a12,12,0,0,1-12,12H128a12,12,0,0,1-12-12V72a12,12,0,0,1,24,0v44h44A12,12,0,0,1,196,128Z"/></symbol>
+<symbol id="i-cloud-fog" viewBox="0 0 256 256"><path d="M120,208H72a12,12,0,0,1,0-24h48a12,12,0,0,1,0,24Zm64-24H160a12,12,0,0,0,0,24h24a12,12,0,0,0,0-24Zm-24,36H104a12,12,0,0,0,0,24h56a12,12,0,0,0,0-24ZM232,96a76.08,76.08,0,0,1-76,76H76A52,52,0,1,1,85,68.78,76,76,0,0,1,232,96Zm-24,0a52,52,0,0,0-104,0,12,12,0,0,1-24,0c0-1.24,0-2.48.09-3.71A29.28,29.28,0,0,0,76,92a28,28,0,0,0,0,56h80A52.06,52.06,0,0,0,208,96Z"/></symbol>
+<symbol id="i-coffee" viewBox="0 0 256 256"><path d="M212,76H32A12,12,0,0,0,20,88v48a100.24,100.24,0,0,0,26.73,68H32a12,12,0,0,0,0,24H208a12,12,0,0,0,0-24H193.27a100.75,100.75,0,0,0,20-32A44,44,0,0,0,256,128v-8A44.05,44.05,0,0,0,212,76Zm-16,60a76.27,76.27,0,0,1-42,68H86a76.27,76.27,0,0,1-42-68V100H196Zm36-8a20,20,0,0,1-12.57,18.55A97.17,97.17,0,0,0,220,136V101.68A20,20,0,0,1,232,120ZM68,48V24a12,12,0,0,1,24,0V48a12,12,0,0,1-24,0Zm40,0V24a12,12,0,0,1,24,0V48a12,12,0,0,1-24,0Zm40,0V24a12,12,0,0,1,24,0V48a12,12,0,0,1-24,0Z"/></symbol>
+<symbol id="i-cooking-pot" viewBox="0 0 256 256"><path d="M253.76,93A12,12,0,0,0,237,90.24l-9,6.44V80a12,12,0,0,0-12-12H40A12,12,0,0,0,28,80V96.68l-9-6.44A12,12,0,1,0,5,109.76l23,16.42V184a36,36,0,0,0,36,36H192a36,36,0,0,0,36-36V126.18l23-16.42A12,12,0,0,0,253.76,93ZM204,184a12,12,0,0,1-12,12H64a12,12,0,0,1-12-12V92H204ZM76,40V16a12,12,0,0,1,24,0V40a12,12,0,0,1-24,0Zm40,0V16a12,12,0,0,1,24,0V40a12,12,0,0,1-24,0Zm40,0V16a12,12,0,0,1,24,0V40a12,12,0,0,1-24,0Z"/></symbol>
+<symbol id="i-cricket" viewBox="0 0 256 256"><path d="M243.31,81.37,190.63,28.69a16,16,0,0,0-22.63,0L60.69,136a16,16,0,0,0,0,22.63l20.68,20.68-47,47a8,8,0,0,0,11.32,11.32l47-47,20.68,20.68a16,16,0,0,0,22.63,0L243.31,104a16,16,0,0,0,0-22.63ZM124.69,200,104,179.31l29.66-29.65a8,8,0,0,0-11.32-11.32L92.69,168,72,147.31,107.31,112H160v52.69ZM32,60A28,28,0,1,1,60,88,28,28,0,0,1,32,60Z"/></symbol>
+<symbol id="i-download-simple" viewBox="0 0 256 256"><path d="M228,144v64a12,12,0,0,1-12,12H40a12,12,0,0,1-12-12V144a12,12,0,0,1,24,0v52H204V144a12,12,0,0,1,24,0Zm-108.49,8.49a12,12,0,0,0,17,0l40-40a12,12,0,0,0-17-17L140,115V32a12,12,0,0,0-24,0v83L96.49,95.51a12,12,0,0,0-17,17Z"/></symbol>
+<symbol id="i-file-text" viewBox="0 0 256 256"><path d="M216.49,79.52l-56-56A12,12,0,0,0,152,20H56A20,20,0,0,0,36,40V216a20,20,0,0,0,20,20H200a20,20,0,0,0,20-20V88A12,12,0,0,0,216.49,79.52ZM160,57l23,23H160ZM60,212V44h76V92a12,12,0,0,0,12,12h48V212Zm112-80a12,12,0,0,1-12,12H96a12,12,0,0,1,0-24h64A12,12,0,0,1,172,132Zm0,40a12,12,0,0,1-12,12H96a12,12,0,0,1,0-24h64A12,12,0,0,1,172,172Z"/></symbol>
+<symbol id="i-film-slate" viewBox="0 0 256 256"><path d="M216,104H102.09L210,75.51a8,8,0,0,0,5.68-9.84l-8.16-30a15.93,15.93,0,0,0-19.42-11.13L35.81,64.74a15.75,15.75,0,0,0-9.7,7.4,15.51,15.51,0,0,0-1.55,12L32,111.56c0,.14,0,.29,0,.44v88a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V112A8,8,0,0,0,216,104ZM192.16,40l6,22.07L164.57,71,136.44,54.72ZM77.55,70.27l28.12,16.24-59.6,15.73-6-22.08Z"/></symbol>
+<symbol id="i-fire" viewBox="0 0 256 256"><path d="M143.38,17.85a8,8,0,0,0-12.63,3.41l-22,60.41L84.59,58.26a8,8,0,0,0-11.93.89C51,87.53,40,116.08,40,144a88,88,0,0,0,176,0C216,84.55,165.21,36,143.38,17.85Zm40.51,135.49a57.6,57.6,0,0,1-46.56,46.55A7.65,7.65,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z"/></symbol>
+<symbol id="i-flower-lotus" viewBox="0 0 256 256"><path d="M245.83,121.63a15.53,15.53,0,0,0-9.52-7.33,73.55,73.55,0,0,0-22.17-2.22c4-19.85,1-35.55-2-44.86a16.17,16.17,0,0,0-18.8-10.88,85.53,85.53,0,0,0-28.55,12.12,94.58,94.58,0,0,0-27.11-33.25,16.05,16.05,0,0,0-19.26,0A94.58,94.58,0,0,0,91.26,68.46,85.53,85.53,0,0,0,62.71,56.34,16.14,16.14,0,0,0,43.92,67.22c-3,9.31-6,25-2.06,44.86a73.55,73.55,0,0,0-22.17,2.22,15.53,15.53,0,0,0-9.52,7.33,16,16,0,0,0-1.6,12.26c3.39,12.58,13.8,36.49,45.33,55.33S113.13,208,128.05,208s42.67,0,74-18.78c31.53-18.84,41.94-42.75,45.33-55.33A16,16,0,0,0,245.83,121.63ZM62.1,175.49C35.47,159.57,26.82,140.05,24,129.7a59.61,59.61,0,0,1,22.5-1.17,129.08,129.08,0,0,0,9.15,19.41,142.28,142.28,0,0,0,34,39.56A114.92,114.92,0,0,1,62.1,175.49ZM128,190.4c-9.33-6.94-32-28.23-32-71.23C96,76.7,118.38,55.24,128,48c9.62,7.26,32,28.72,32,71.19C160,162.17,137.33,183.46,128,190.4Zm104-60.68c-2.77,10.24-11.4,29.81-38.09,45.77a114.92,114.92,0,0,1-27.55,12,142.28,142.28,0,0,0,34-39.56,129.08,129.08,0,0,0,9.15-19.41A59.69,59.69,0,0,1,232,129.71Z"/></symbol>
+<symbol id="i-hand-heart" viewBox="0 0 256 256"><path d="M230.33,141.06a24.34,24.34,0,0,0-18.61-4.77C230.5,117.33,240,98.48,240,80c0-26.47-21.29-48-47.46-48A47.58,47.58,0,0,0,156,48.75,47.58,47.58,0,0,0,119.46,32C93.29,32,72,53.53,72,80c0,11,3.24,21.69,10.06,33a31.87,31.87,0,0,0-14.75,8.4L44.69,144H16A16,16,0,0,0,0,160v40a16,16,0,0,0,16,16H120a7.93,7.93,0,0,0,1.94-.24l64-16a6.94,6.94,0,0,0,1.19-.4L226,182.82l.44-.2a24.6,24.6,0,0,0,3.93-41.56Zm-10.9,27.15-38,16.18L119,200H56V155.31l22.63-22.62A15.86,15.86,0,0,1,89.94,128H140a12,12,0,0,1,0,24H112a8,8,0,0,0,0,16h32a8.32,8.32,0,0,0,1.79-.2l67-15.41.31-.08a8.6,8.6,0,0,1,6.3,15.9Z"/></symbol>
+<symbol id="i-headphones" viewBox="0 0 256 256"><path d="M204.73,51.85A108.07,108.07,0,0,0,20,128v56a28,28,0,0,0,28,28H64a28,28,0,0,0,28-28V144a28,28,0,0,0-28-28H44.84A84.05,84.05,0,0,1,128,44h.64a83.7,83.7,0,0,1,82.52,72H192a28,28,0,0,0-28,28v40a28,28,0,0,0,28,28h16a28,28,0,0,0,28-28V128A107.34,107.34,0,0,0,204.73,51.85ZM64,140a4,4,0,0,1,4,4v40a4,4,0,0,1-4,4H48a4,4,0,0,1-4-4V140Zm148,44a4,4,0,0,1-4,4H192a4,4,0,0,1-4-4V144a4,4,0,0,1,4-4h20Z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 256 256"><path d="M178,36c-20.09,0-37.92,7.93-50,21.56C115.92,43.93,98.09,36,78,36a66.08,66.08,0,0,0-66,66c0,72.34,105.81,130.14,110.31,132.57a12,12,0,0,0,11.38,0C138.19,232.14,244,174.34,244,102A66.08,66.08,0,0,0,178,36Zm-5.49,142.36A328.69,328.69,0,0,1,128,210.16a328.69,328.69,0,0,1-44.51-31.8C61.82,159.77,36,131.42,36,102A42,42,0,0,1,78,60c17.8,0,32.7,9.4,38.89,24.54a12,12,0,0,0,22.22,0C145.3,69.4,160.2,60,178,60a42,42,0,0,1,42,42C220,131.42,194.18,159.77,172.51,178.36Z"/></symbol>
+<symbol id="i-house-line" viewBox="0 0 256 256"><path d="M240,204H228V144a12,12,0,0,0,12.49-19.78L142.14,25.85a20,20,0,0,0-28.28,0L15.51,124.2A12,12,0,0,0,28,144v60H16a12,12,0,0,0,0,24H240a12,12,0,0,0,0-24ZM52,121.65l76-76,76,76V204H164V152a12,12,0,0,0-12-12H104a12,12,0,0,0-12,12v52H52ZM140,204H116V164h24Z"/></symbol>
+<symbol id="i-lightning" viewBox="0 0 256 256"><path d="M219.71,117.38a12,12,0,0,0-7.25-8.52L161.28,88.39l10.59-70.61a12,12,0,0,0-20.64-10l-112,120a12,12,0,0,0,4.31,19.33l51.18,20.47L84.13,238.22a12,12,0,0,0,20.64,10l112-120A12,12,0,0,0,219.71,117.38ZM113.6,203.55l6.27-41.77a12,12,0,0,0-7.41-12.92L68.74,131.37,142.4,52.45l-6.27,41.77a12,12,0,0,0,7.41,12.92l43.72,17.49Z"/></symbol>
+<symbol id="i-medal-military" viewBox="0 0 256 256"><path d="M207,40H49A17,17,0,0,0,32,57v49.21a17,17,0,0,0,10,15.47l62.6,28.45a48,48,0,1,0,46.88,0L214,121.68a17,17,0,0,0,10-15.47V57A17,17,0,0,0,207,40ZM96,56h64v72.67l-32,14.54L96,128.67Zm32,168a32,32,0,1,1,32-32A32,32,0,0,1,128,224Z"/></symbol>
+<symbol id="i-microphone" viewBox="0 0 256 256"><path d="M128,180a52.06,52.06,0,0,0,52-52V64A52,52,0,0,0,76,64v64A52.06,52.06,0,0,0,128,180ZM100,64a28,28,0,0,1,56,0v64a28,28,0,0,1-56,0Zm40,155.22V240a12,12,0,0,1-24,0V219.22A92.14,92.14,0,0,1,36,128a12,12,0,0,1,24,0,68,68,0,0,0,136,0,12,12,0,0,1,24,0A92.14,92.14,0,0,1,140,219.22Z"/></symbol>
+<symbol id="i-moon-stars" viewBox="0 0 256 256"><path d="M244,96a12,12,0,0,1-12,12H220v12a12,12,0,0,1-24,0V108H184a12,12,0,0,1,0-24h12V72a12,12,0,0,1,24,0V84h12A12,12,0,0,1,244,96ZM144,60h4v4a12,12,0,0,0,24,0V60h4a12,12,0,0,0,0-24h-4V32a12,12,0,0,0-24,0v4h-4a12,12,0,0,0,0,24Zm75.81,90.38A12,12,0,0,1,222,162.3,100,100,0,1,1,93.7,34a12,12,0,0,1,15.89,13.6A85.12,85.12,0,0,0,108,64a84.09,84.09,0,0,0,84,84,85.22,85.22,0,0,0,16.37-1.59A12,12,0,0,1,219.81,150.38ZM190,172A108.13,108.13,0,0,1,84,66,76,76,0,1,0,190,172Z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 256 256"><path d="M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z"/></symbol>
+<symbol id="i-pencil-simple" viewBox="0 0 256 256"><path d="M230.14,70.54,185.46,25.85a20,20,0,0,0-28.29,0L33.86,149.17A19.85,19.85,0,0,0,28,163.31V208a20,20,0,0,0,20,20H92.69a19.86,19.86,0,0,0,14.14-5.86L230.14,98.82a20,20,0,0,0,0-28.28ZM91,204H52V165l84-84,39,39ZM192,103,153,64l18.34-18.34,39,39Z"/></symbol>
+<symbol id="i-person" viewBox="0 0 256 256"><path d="M221.29,131.34,176.17,80.19A36,36,0,0,0,150.55,68a36,36,0,1,0-45.1,0A36,36,0,0,0,79.83,80.19L34.71,131.34a24,24,0,0,0,33.7,34.16l6.73-5.39L61.74,211a24,24,0,0,0,43.74,19.69L128,191.9l22.52,38.79a23.82,23.82,0,0,0,13.27,11.85A24,24,0,0,0,194.26,211l-13.4-50.89,6.73,5.39a24,24,0,0,0,33.7-34.16ZM128,28a12,12,0,1,1-12,12A12,12,0,0,1,128,28Zm75,119.12-35.52-28.49a12,12,0,0,0-19.11,12.42L171.27,218a12.18,12.18,0,0,0,.73,2,10.72,10.72,0,0,0-.5-1L138.38,162a12,12,0,0,0-20.76,0L84.5,219a10.72,10.72,0,0,0-.5,1,13.16,13.16,0,0,0,.73-2l22.87-86.92a12,12,0,0,0-19.11-12.42L53,147.12a11.5,11.5,0,0,0-1,.87c.18-.17.35-.36.52-.54L97.83,96.06a12,12,0,0,1,9-4.06h42.34a12,12,0,0,1,9,4.06l45.32,51.39c.17.18.34.37.52.54A11.5,11.5,0,0,0,203,147.12Z"/></symbol>
+<symbol id="i-play" viewBox="0 0 256 256"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/></symbol>
+<symbol id="i-scan" viewBox="0 0 256 256"><path d="M228,40V80a12,12,0,0,1-24,0V52H176a12,12,0,0,1,0-24h40A12,12,0,0,1,228,40ZM80,204H52V176a12,12,0,0,0-24,0v40a12,12,0,0,0,12,12H80a12,12,0,0,0,0-24Zm136-40a12,12,0,0,0-12,12v28H176a12,12,0,0,0,0,24h40a12,12,0,0,0,12-12V176A12,12,0,0,0,216,164ZM40,92A12,12,0,0,0,52,80V52H80a12,12,0,0,0,0-24H40A12,12,0,0,0,28,40V80A12,12,0,0,0,40,92ZM84,72h88a12,12,0,0,1,12,12v88a12,12,0,0,1-12,12H84a12,12,0,0,1-12-12V84A12,12,0,0,1,84,72Zm12,88h64V96H96Z"/></symbol>
+<symbol id="i-share-network" viewBox="0 0 256 256"><path d="M176,156a43.78,43.78,0,0,0-29.09,11L106.1,140.8a44.07,44.07,0,0,0,0-25.6L146.91,89a43.83,43.83,0,1,0-13-20.17L93.09,95a44,44,0,1,0,0,65.94L133.9,187.2A44,44,0,1,0,176,156Zm0-120a20,20,0,1,1-20,20A20,20,0,0,1,176,36ZM64,148a20,20,0,1,1,20-20A20,20,0,0,1,64,148Zm112,72a20,20,0,1,1,20-20A20,20,0,0,1,176,220Z"/></symbol>
+<symbol id="i-shield-check" viewBox="0 0 256 256"><path d="M208,36H48A20,20,0,0,0,28,56v56c0,54.29,26.32,87.22,48.4,105.29,23.71,19.39,47.44,26,48.44,26.29a12.1,12.1,0,0,0,6.32,0c1-.28,24.73-6.9,48.44-26.29,22.08-18.07,48.4-51,48.4-105.29V56A20,20,0,0,0,208,36Zm-4,76c0,35.71-13.09,64.69-38.91,86.15A126.28,126.28,0,0,1,128,219.38a126.14,126.14,0,0,1-37.09-21.23C65.09,176.69,52,147.71,52,112V60H204ZM79.51,144.49a12,12,0,1,1,17-17L112,143l47.51-47.52a12,12,0,0,1,17,17l-56,56a12,12,0,0,1-17,0Z"/></symbol>
+<symbol id="i-skip" viewBox="0 0 256 256"><path d="M208,40V216a8,8,0,0,1-16,0V146.77L72.43,221.55A15.95,15.95,0,0,1,48,208.12V47.88A15.95,15.95,0,0,1,72.43,34.45L192,109.23V40a8,8,0,0,1,16,0Z"/></symbol>
+<symbol id="i-sliders-horizontal" viewBox="0 0 256 256"><path d="M40,92H70.06a36,36,0,0,0,67.88,0H216a12,12,0,0,0,0-24H137.94a36,36,0,0,0-67.88,0H40a12,12,0,0,0,0,24Zm64-24A12,12,0,1,1,92,80,12,12,0,0,1,104,68Zm112,96H201.94a36,36,0,0,0-67.88,0H40a12,12,0,0,0,0,24h94.06a36,36,0,0,0,67.88,0H216a12,12,0,0,0,0-24Zm-48,24a12,12,0,1,1,12-12A12,12,0,0,1,168,188Z"/></symbol>
+<symbol id="i-speaker" viewBox="0 0 256 256"><path d="M157.27,21.22a12,12,0,0,0-12.64,1.31L75.88,76H32A20,20,0,0,0,12,96v64a20,20,0,0,0,20,20H75.88l68.75,53.47A12,12,0,0,0,164,224V32A12,12,0,0,0,157.27,21.22ZM36,100H68v56H36Zm104,99.46L92,162.13V93.87l48-37.33ZM212,128a44,44,0,0,1-11,29.11,12,12,0,1,1-18-15.88,20,20,0,0,0,0-26.43,12,12,0,0,1,18-15.86A43.94,43.94,0,0,1,212,128Zm40,0a83.87,83.87,0,0,1-21.39,56,12,12,0,0,1-17.89-16,60,60,0,0,0,0-80,12,12,0,1,1,17.88-16A83.87,83.87,0,0,1,252,128Z"/></symbol>
+<symbol id="i-star" viewBox="0 0 256 256"><path d="M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z"/></symbol>
+<symbol id="i-stop" viewBox="0 0 256 256"><path d="M216,56V200a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40H200A16,16,0,0,1,216,56Z"/></symbol>
+<symbol id="i-trash" viewBox="0 0 256 256"><path d="M216,48H180V36A28,28,0,0,0,152,8H104A28,28,0,0,0,76,36V48H40a12,12,0,0,0,0,24h4V208a20,20,0,0,0,20,20H192a20,20,0,0,0,20-20V72h4a12,12,0,0,0,0-24ZM100,36a4,4,0,0,1,4-4h48a4,4,0,0,1,4,4V48H100Zm88,168H68V72H188ZM116,104v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Zm48,0v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Z"/></symbol>
+<symbol id="i-tree" viewBox="0 0 256 256"><path d="M201.17,59.62a80,80,0,0,0-146.34,0,76,76,0,0,0,61.17,139V232a12,12,0,0,0,24,0V198.64A76.26,76.26,0,0,0,168,204l1.92,0A76,76,0,0,0,201.17,59.62ZM169.35,180A52,52,0,0,1,140,171.79V135.42l41.37-20.69a12,12,0,1,0-10.74-21.46L140,108.58V88a12,12,0,0,0-24,0v44.58L85.37,117.27a12,12,0,0,0-10.74,21.46L116,159.42v12.37A52.24,52.24,0,0,1,86.65,180c-27.53-.69-50.72-24.56-50.65-52.13a51.81,51.81,0,0,1,32.61-48.1,12,12,0,0,0,6.78-7,56,56,0,0,1,105.22,0,12,12,0,0,0,6.78,7A51.81,51.81,0,0,1,220,127.85C220.08,155.41,196.88,179.29,169.35,180Z"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 256 256"><path d="M232,60H212V48a12,12,0,0,0-12-12H56A12,12,0,0,0,44,48V60H24A20,20,0,0,0,4,80V96a44.05,44.05,0,0,0,44,44h.77A84.18,84.18,0,0,0,116,195.15V212H96a12,12,0,0,0,0,24h64a12,12,0,0,0,0-24H140V195.11c30.94-4.51,56.53-26.2,67-55.11h1a44.05,44.05,0,0,0,44-44V80A20,20,0,0,0,232,60ZM28,96V84H44v28c0,1.21,0,2.41.09,3.61A20,20,0,0,1,28,96Zm160,15.1c0,33.33-26.71,60.65-59.54,60.9A60,60,0,0,1,68,112V60H188ZM228,96a20,20,0,0,1-16.12,19.62c.08-1.5.12-3,.12-4.52V84h16Z"/></symbol>
+<symbol id="i-user" viewBox="0 0 256 256"><path d="M234.38,210a123.36,123.36,0,0,0-60.78-53.23,76,76,0,1,0-91.2,0A123.36,123.36,0,0,0,21.62,210a12,12,0,1,0,20.77,12c18.12-31.32,50.12-50,85.61-50s67.49,18.69,85.61,50a12,12,0,0,0,20.77-12ZM76,96a52,52,0,1,1,52,52A52.06,52.06,0,0,1,76,96Z"/></symbol>
+<symbol id="i-video-camera" viewBox="0 0 256 256"><path d="M249.45,69.31a12,12,0,0,0-12.51,1L212,88.43V72a20,20,0,0,0-20-20H32A20,20,0,0,0,12,72V184a20,20,0,0,0,20,20H192a20,20,0,0,0,20-20V167.57l24.94,18.14A12,12,0,0,0,256,176V80A12,12,0,0,0,249.45,69.31ZM188,180H36V76H188Zm44-27.57-20-14.54V118.11l20-14.54Z"/></symbol>
+<symbol id="i-warning" viewBox="0 0 256 256"><path d="M240.26,186.1,152.81,34.23h0a28.74,28.74,0,0,0-49.62,0L15.74,186.1a27.45,27.45,0,0,0,0,27.71A28.31,28.31,0,0,0,40.55,228h174.9a28.31,28.31,0,0,0,24.79-14.19A27.45,27.45,0,0,0,240.26,186.1Zm-20.8,15.7a4.46,4.46,0,0,1-4,2.2H40.55a4.46,4.46,0,0,1-4-2.2,3.56,3.56,0,0,1,0-3.73L124,46.2a4.77,4.77,0,0,1,8,0l87.44,151.87A3.56,3.56,0,0,1,219.46,201.8ZM116,136V104a12,12,0,0,1,24,0v32a12,12,0,0,1-24,0Zm28,40a16,16,0,1,1-16-16A16,16,0,0,1,144,176Z"/></symbol>
+<symbol id="i-waveform" viewBox="0 0 256 256"><path d="M60,96v64a12,12,0,0,1-24,0V96a12,12,0,0,1,24,0ZM88,20A12,12,0,0,0,76,32V224a12,12,0,0,0,24,0V32A12,12,0,0,0,88,20Zm40,32a12,12,0,0,0-12,12V192a12,12,0,0,0,24,0V64A12,12,0,0,0,128,52Zm40,32a12,12,0,0,0-12,12v64a12,12,0,0,0,24,0V96A12,12,0,0,0,168,84Zm40-16a12,12,0,0,0-12,12v96a12,12,0,0,0,24,0V80A12,12,0,0,0,208,68Z"/></symbol>
+<symbol id="i-x" viewBox="0 0 256 256"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></symbol>
+</svg>
+
+<canvas id="stage" class="stage" aria-hidden="true"></canvas>
+
+<!-- The stage: brand, headline and, during a workout, the big read-out -->
+<div class="hero" id="hero">
+  <header class="brand">
+    <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M4 34h12v32H4zM22 18h14v64H22zM36 45h28v10H36zM64 18h14v64H64zM84 34h12v32H84z"/></svg>
+    <h1>Akhada <span>AI</span></h1>
+    <button type="button" class="stage-toggle" id="stage-toggle" aria-pressed="false" title="Pause the background motion"><span class="when-on"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg></span><span class="when-off"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></span><span class="sr">Pause the background motion</span></button>
   </header>
 
+  <div class="hero-copy">
+    <p class="hero-hello" id="greeting">Your coach. Your language.</p>
+    <p class="headline" id="headline"></p>
+    <div class="scripts" id="scripts" role="group" aria-label="Coach language"></div>
+    <label class="hidden">Language <select id="language" class="lang"></select></label>
+    <p class="hero-note" id="week-note"></p>
+  </div>
+
+  <div class="hud" id="hud" aria-hidden="true">
+    <p class="hud-phase" id="hud-phase"></p>
+    <p class="hud-name" id="hud-name"></p>
+    <p class="hud-sets" id="hud-sets"></p>
+  </div>
+</div>
+
+<main class="app sheet">
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <button type="button" data-tab="workout" class="on" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-barbell"/></svg><span>Workout</span></button>
+    <button type="button" data-tab="diet"><svg class="i" aria-hidden="true"><use href="#i-bowl-food"/></svg><span>Diet Dost</span></button>
+    <button type="button" data-tab="lens"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg><span>Gym Lens</span></button>
+    <button type="button" data-tab="history"><svg class="i" aria-hidden="true"><use href="#i-calendar-dots"/></svg><span>History</span><span id="tab-streak" class="streak-chip"></span></button>
+  </nav>
+
   <!-- 1. Coach -->
-  <section>
-    <div class="section-title">Choose your coach</div>
+  <section class="coach-section">
+    <h2 class="section-title">Choose your coach</h2>
     <div id="coaches" class="coaches"></div>
   </section>
 
   <!-- Custom coach builder -->
   <section id="builder" class="panel hidden">
     <div class="panel-head">
-      <h3 id="builder-title">✨ Create your coach</h3>
-      <button type="button" class="icon-btn" id="builder-close" aria-label="Close">✕</button>
+      <h3 id="builder-title">Create your coach</h3>
+      <button type="button" class="icon-btn" id="builder-close" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
     <div class="grid-2">
       <label>Name
@@ -54,13 +130,13 @@
       </label>
     </div>
     <div class="myvoice hidden" id="cc-myvoice">
-      <b>🎙️ Be your own coach</b>
+      <b>Be your own coach</b>
       <p class="note">Record yourself for about 15 seconds. Sarvam voice cloning then speaks your coach's lines in your voice, in any of 11 languages.</p>
       <label class="check"><input type="checkbox" id="cc-consent">
         <span>This is <b>my own voice</b>. I agree to Sarvam processing it to speak my coach's lines. It's kept only in this browser.</span></label>
       <p class="readme">Read aloud: “Hi, I'm my own coach! Every single day I show up, I move my body and I get a little stronger. No excuses. Let's go!”</p>
       <div class="row-btns">
-        <button type="button" class="ghost" id="cc-record" disabled>🎙️ Record (15 s)</button>
+        <button type="button" class="ghost" id="cc-record" disabled><svg class="i" aria-hidden="true"><use href="#i-microphone"/></svg> Record (15 s)</button>
         <audio id="cc-clip" controls class="hidden"></audio>
       </div>
     </div>
@@ -68,31 +144,55 @@
       <input type="range" id="cc-pace" min="0.5" max="2" step="0.05" value="1">
     </label>
     <div class="row-btns">
-      <button type="button" class="ghost" id="cc-preview">🔊 Preview voice</button>
-      <button type="button" class="ghost danger hidden" id="cc-delete">🗑 Delete</button>
+      <button type="button" class="ghost" id="cc-preview"><svg class="i" aria-hidden="true"><use href="#i-speaker"/></svg> Preview voice</button>
+      <button type="button" class="ghost danger hidden" id="cc-delete"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg> Delete</button>
       <button type="button" class="primary" id="cc-save">Save coach</button>
     </div>
   </section>
 
-  <nav class="tabs" id="tabs">
-    <button type="button" data-tab="workout" class="on">🏋️ Workout</button>
-    <button type="button" data-tab="diet">🍛 Diet Dost</button>
-    <button type="button" data-tab="lens">📷 Gym Lens</button>
-    <button type="button" data-tab="history">📅 History <span id="tab-streak" class="streak-chip"></span></button>
-  </nav>
-
   <div id="tab-workout">
+
+  <!-- Say it: the fastest way in -->
+  <section class="speak">
+    <button type="button" class="mic mic-xl" id="goal-mic" title="Speak your goal" aria-label="Speak your goal"><svg class="i" aria-hidden="true"><use href="#i-microphone"/></svg></button>
+    <div class="speak-body">
+      <h2>Tell your coach what you want</h2>
+      <div class="say">
+        <input id="goal-text" maxlength="500" aria-label="Your goal" placeholder="“आज लेग डे, 15 मिनट, घर पे”">
+        <button type="button" class="ghost" id="goal-fill">Fill in</button>
+        <label class="mic scan" title="Photo of your room or gym: we find your equipment"><svg class="i" aria-hidden="true"><use href="#i-scan"/></svg><span class="sr">Photograph your room or gym</span>
+          <input type="file" id="scan-photo" accept="image/jpeg,image/png,image/webp" capture="environment" class="sr">
+        </label>
+      </div>
+      <p class="note" id="goal-heard" aria-live="polite">Speak any Indian language, or photograph your room and we'll spot your equipment. The plan below fills itself in.</p>
+    </div>
+  </section>
+
+  <section class="quick-row" id="quick-row">
+    <div class="comeback hidden" id="comeback">
+      <div class="qr-text"><b id="cb-title">Welcome back!</b><span id="cb-text"></span></div>
+      <button type="button" class="qr-go" id="cb-go">Easy 10-min restart</button>
+    </div>
+    <div class="chai">
+      <div class="qr-text"><b><svg class="i" aria-hidden="true"><use href="#i-coffee"/></svg> Chai-break workout</b><span>3 minutes, no equipment, in your daily clothes.</span></div>
+      <div class="chai-btns" id="chai-btns">
+        <button type="button" data-loc="Kitchen"><svg class="i" aria-hidden="true"><use href="#i-cooking-pot"/></svg> Kitchen</button>
+        <button type="button" data-loc="Office"><svg class="i" aria-hidden="true"><use href="#i-briefcase"/></svg> Office</button>
+        <button type="button" data-loc="Home"><svg class="i" aria-hidden="true"><use href="#i-house-line"/></svg> Anywhere</button>
+      </div>
+    </div>
+  </section>
 
   <!-- Who is it for -->
   <section>
     <div class="mode who" id="who" data-single>
-      <button type="button" data-v="me">🙋 For me<small>your profile and history</small></button>
-      <button type="button" data-v="parent">👩‍🦳 Ghar Ka Gym<small>a gentle routine for your parent</small></button>
+      <button type="button" data-v="me"><svg class="i" aria-hidden="true"><use href="#i-person"/></svg><span>For me<small>your profile and history</small></span></button>
+      <button type="button" data-v="parent"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg><span>Ghar Ka Gym<small>a gentle routine for your parent</small></span></button>
     </div>
   </section>
 
   <section id="parent-panel" class="panel hidden">
-    <div class="section-title">👩‍🦳 Set it up for your parent</div>
+    <h2 class="section-title">Set it up for your parent</h2>
     <div class="grid-2">
       <label>Who
         <select id="pa-relation">
@@ -120,26 +220,26 @@
       <textarea id="pa-note" maxlength="300" rows="2" placeholder="Mummy, I made this for you. Please do it every morning. I love you!"></textarea>
     </label>
     <p class="note">Translated by Sarvam Mayura and spoken before the routine. Not medical advice.</p>
-    <button type="button" class="go vo-open" id="vo-open">🗣️ Voice-only mode: hand the phone over</button>
+    <button type="button" class="go vo-open" id="vo-open"><svg class="i" aria-hidden="true"><use href="#i-waveform"/></svg> Voice-only mode: hand the phone over</button>
     <p class="note">No reading needed: the coach speaks every step in their language, they answer by voice and say “हो गया” when done. Bookmark <code>?voice=1</code> on their phone to open it straight away.</p>
   </section>
 
   <!-- 2. Profile -->
   <details class="panel" id="profile-panel">
-    <summary>👤 Your profile <span class="hint" id="profile-summary"></span></summary>
+    <summary><svg class="i" aria-hidden="true"><use href="#i-user"/></svg> Your profile <span class="hint" id="profile-summary"></span><svg class="i" aria-hidden="true"><use href="#i-caret-down"/></svg></summary>
     <div class="grid-2">
       <label>Name
-        <input id="p-name" maxlength="40" placeholder="Riya">
+        <input id="p-name" maxlength="40" placeholder="Riya" autocomplete="given-name">
       </label>
       <label>Age
         <input id="p-age" type="number" min="10" max="100" placeholder="21">
       </label>
     </div>
-    <label>Fitness level</label>
-    <div class="seg" id="p-level" data-single>
-      <button type="button" data-v="beginner">🌱 Beginner</button>
-      <button type="button" data-v="intermediate">💪 Intermediate</button>
-      <button type="button" data-v="advanced">🔥 Advanced</button>
+    <div class="field" id="lb-level">Fitness level</div>
+    <div class="seg" id="p-level" data-single role="group" aria-labelledby="lb-level">
+      <button type="button" data-v="beginner">Beginner</button>
+      <button type="button" data-v="intermediate">Intermediate</button>
+      <button type="button" data-v="advanced">Advanced</button>
     </div>
     <label>Injuries or limits
       <input id="p-injuries" maxlength="200" placeholder="e.g. weak left knee, lower back pain">
@@ -149,72 +249,42 @@
   </details>
 
   <!-- 3. Workout builder -->
-  <section class="quick-row" id="quick-row">
-    <div class="comeback hidden" id="comeback">
-      <div class="qr-text"><b id="cb-title">🙏 Welcome back!</b><span id="cb-text"></span></div>
-      <button type="button" class="qr-go" id="cb-go">Easy 10-min restart ▶</button>
+  <section class="panel build">
+    <h2 class="section-title">Build today's workout</h2>
+    <div class="field" id="lb-focus">Focus</div>
+    <div class="seg wrap" id="w-focus" data-single role="group" aria-labelledby="lb-focus">
+      <button type="button" data-v="Full body">Full body</button>
+      <button type="button" data-v="Chest">Chest</button>
+      <button type="button" data-v="Back">Back</button>
+      <button type="button" data-v="Legs">Legs</button>
+      <button type="button" data-v="Arms">Arms</button>
+      <button type="button" data-v="Shoulders">Shoulders</button>
+      <button type="button" data-v="Core">Core</button>
+      <button type="button" data-v="Cardio">Cardio</button>
+      <button type="button" data-v="Yoga and stretching">Yoga</button>
     </div>
-    <div class="chai">
-      <div class="qr-text"><b>☕ Chai-break workout</b><span>No time? 3 minutes, no equipment, in your daily clothes.</span></div>
-      <div class="chai-btns" id="chai-btns">
-        <button type="button" data-loc="Kitchen">🍳 Kitchen</button>
-        <button type="button" data-loc="Office">💼 Office</button>
-        <button type="button" data-loc="Home">🏠 Anywhere</button>
-      </div>
+    <div class="field" id="lb-duration">Minutes</div>
+    <div class="seg minutes" id="w-duration" data-single role="group" aria-labelledby="lb-duration">
+      <button type="button" data-v="10">10</button>
+      <button type="button" data-v="15">15</button>
+      <button type="button" data-v="20">20</button>
+      <button type="button" data-v="30">30</button>
+      <button type="button" data-v="45">45</button>
     </div>
-  </section>
-
-  <section class="panel">
-    <div class="section-title">🏋️ Build today's workout</div>
-    <div class="say">
-      <button type="button" class="mic" id="goal-mic" title="Speak your goal">🎤</button>
-      <input id="goal-text" maxlength="500" placeholder="Say or type it: “आज लेग डे, 15 मिनट, घर पे”">
-      <button type="button" class="ghost" id="goal-fill">Fill ↓</button>
-      <label class="mic scan" title="Photo of your room or gym: we find your equipment">📷
-        <input type="file" id="scan-photo" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
-      </label>
-    </div>
-    <p class="note" id="goal-heard">Speak in any Indian language: Saaras listens, Sarvam 105B fills in the form. Or tap 📷 to photograph your room or gym and we'll spot your equipment.</p>
-    <label>Duration</label>
-    <div class="seg" id="w-duration" data-single>
-      <button type="button" data-v="10">10 min</button>
-      <button type="button" data-v="15">15 min</button>
-      <button type="button" data-v="20">20 min</button>
-      <button type="button" data-v="30">30 min</button>
-      <button type="button" data-v="45">45 min</button>
-    </div>
-    <label>Focus</label>
-    <div class="seg wrap" id="w-focus" data-single>
-      <button type="button" data-v="Full body">🧍 Full body</button>
-      <button type="button" data-v="Chest">💪 Chest</button>
-      <button type="button" data-v="Back">🔙 Back</button>
-      <button type="button" data-v="Legs">🦵 Legs</button>
-      <button type="button" data-v="Arms">💪 Arms</button>
-      <button type="button" data-v="Shoulders">🏋️ Shoulders</button>
-      <button type="button" data-v="Core">🎯 Core</button>
-      <button type="button" data-v="Cardio">🏃 Cardio</button>
-      <button type="button" data-v="Yoga and stretching">🧘 Yoga</button>
-    </div>
-    <label>Where</label>
-    <div class="seg" id="w-location" data-single>
-      <button type="button" data-v="Gym">🏢 Gym</button>
-      <button type="button" data-v="Home">🏠 Home</button>
-      <button type="button" data-v="Park">🌳 Park</button>
-      <button type="button" data-v="Kitchen">🍳 Kitchen</button>
-      <button type="button" data-v="Office">💼 Office</button>
-    </div>
-    <label>Fasting today? <span class="hint">(the plan goes gentle)</span></label>
-    <div class="seg" id="w-fast" data-single>
-      <button type="button" data-v="">No</button>
-      <button type="button" data-v="vrat">🪔 Vrat</button>
-      <button type="button" data-v="roza">🌙 Roza</button>
+    <div class="field" id="lb-where">Where</div>
+    <div class="seg" id="w-location" data-single role="group" aria-labelledby="lb-where">
+      <button type="button" data-v="Gym"><svg class="i" aria-hidden="true"><use href="#i-buildings"/></svg><span>Gym</span></button>
+      <button type="button" data-v="Home"><svg class="i" aria-hidden="true"><use href="#i-house-line"/></svg><span>Home</span></button>
+      <button type="button" data-v="Park"><svg class="i" aria-hidden="true"><use href="#i-tree"/></svg><span>Park</span></button>
+      <button type="button" data-v="Kitchen"><svg class="i" aria-hidden="true"><use href="#i-cooking-pot"/></svg><span>Kitchen</span></button>
+      <button type="button" data-v="Office"><svg class="i" aria-hidden="true"><use href="#i-briefcase"/></svg><span>Office</span></button>
     </div>
     <div class="air" id="air">
-      <button type="button" class="ghost small" id="air-check">🌫️ Check air &amp; weather here</button>
+      <button type="button" class="ghost small" id="air-check"><svg class="i" aria-hidden="true"><use href="#i-cloud-fog"/></svg> Check air &amp; weather here</button>
       <span class="air-text" id="air-text">Smog, heat or rain? Your coach moves the workout indoors.</span>
     </div>
-    <label>Equipment <span class="hint">(none = bodyweight)</span></label>
-    <div class="seg wrap" id="w-equipment">
+    <div class="field" id="lb-equipment">Equipment <span class="hint">(none = bodyweight)</span></div>
+    <div class="seg wrap" id="w-equipment" role="group" aria-labelledby="lb-equipment">
       <button type="button" data-v="Dumbbells">Dumbbells</button>
       <button type="button" data-v="Barbell">Barbell</button>
       <button type="button" data-v="Bench">Bench</button>
@@ -224,6 +294,12 @@
       <button type="button" data-v="Yoga mat">Mat</button>
       <button type="button" data-v="Chair">Chair</button>
     </div>
+    <div class="field" id="lb-fast">Fasting today? <span class="hint">(the plan goes gentle)</span></div>
+    <div class="seg" id="w-fast" data-single role="group" aria-labelledby="lb-fast">
+      <button type="button" data-v="">No</button>
+      <button type="button" data-v="vrat">Vrat</button>
+      <button type="button" data-v="roza">Roza</button>
+    </div>
     <label>Anything else?
       <input id="w-notes" maxlength="300" placeholder="e.g. I have a wedding in 2 weeks, want to feel energetic">
     </label>
@@ -231,7 +307,7 @@
 
   <!-- 4. Voice & vibe -->
   <details class="panel" id="voice-panel">
-    <summary>🎚️ Voice &amp; vibe <span class="hint" id="voice-summary"></span></summary>
+    <summary><svg class="i" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg> Voice &amp; vibe <span class="hint" id="voice-summary"></span><svg class="i" aria-hidden="true"><use href="#i-caret-down"/></svg></summary>
     <label>Intensity <span class="val" id="v-intensity-val"></span>
       <input type="range" id="v-intensity" min="1" max="5" step="1" value="3">
     </label>
@@ -251,31 +327,24 @@
         <input type="range" id="v-loud" min="0.5" max="2" step="0.05" value="1">
       </label>
     </div>
-    <button type="button" class="ghost small" id="v-reset">↺ Reset to coach defaults</button>
+    <button type="button" class="ghost small" id="v-reset"><svg class="i" aria-hidden="true"><use href="#i-arrow-counter-clockwise"/></svg> Reset to coach defaults</button>
   </details>
 
   <!-- 5. Mode + go -->
   <section>
     <div class="mode" id="mode" data-single>
-      <button type="button" data-v="quick">⚡ Pep talk<small>plan + one voice clip</small></button>
-      <button type="button" data-v="guided">🎧 Guided workout<small>coach talks you through every set</small></button>
+      <button type="button" data-v="quick"><svg class="i" aria-hidden="true"><use href="#i-lightning"/></svg><span>Pep talk<small>plan + one voice clip</small></span></button>
+      <button type="button" data-v="guided"><svg class="i" aria-hidden="true"><use href="#i-headphones"/></svg><span>Guided workout<small>coach talks you through every set</small></span></button>
     </div>
-    <button id="go" class="go" type="button">Generate ▶</button>
   </section>
-
-  <section id="status" class="status hidden">
-    <div class="spinner"></div>
-    <span id="status-text"></span>
-  </section>
-
-  <section id="error" class="error hidden"></section>
+  <div class="go-bar"><button id="go" class="go" type="button"><span id="go-label">Generate</span><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button></div>
 
   <div id="safety" class="safety hidden"></div>
 
   <!-- Quick result -->
   <section id="quick-result" class="hidden">
     <div class="bubble message hidden" id="q-message">
-      <div class="who">💌 Your message, in their language</div>
+      <div class="who">Your message, in their language</div>
       <p id="q-message-text"></p>
       <p class="orig" id="q-message-orig"></p>
     </div>
@@ -289,11 +358,11 @@
           <h2 id="q-title"></h2>
           <div class="meta">Voiced by Bulbul v4 Pro</div>
         </div>
-        <button id="q-replay" class="play" type="button" aria-label="Play">▶</button>
+        <button id="q-replay" class="play" type="button" aria-label="Play"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
       </div>
       <audio id="q-audio" controls></audio>
       <ol id="q-plan" class="plan"></ol>
-      <button type="button" class="ctl full" id="q-done">✓ I did this workout</button>
+      <button type="button" class="ctl full" id="q-done">I did this workout</button>
     </div>
   </section>
 
@@ -319,32 +388,32 @@
       </div>
 
       <div class="controls">
-        <button type="button" class="ctl" id="g-start">▶ Start workout</button>
-        <button type="button" class="ctl hidden" id="g-done">✓ Set done</button>
-        <button type="button" class="ctl ghosty hidden" id="g-voicelog" title="Say your reps and weight">🎤 Log by voice</button>
-        <button type="button" class="ctl ghosty hidden" id="g-spot" title="Camera counts your reps and checks your form">📹 Spotter</button>
-        <button type="button" class="ctl ghosty hidden" id="g-hands" title="Say done, skip, pause or repeat in any language">🎙️ Hands-free</button>
-        <button type="button" class="ctl ghosty hidden" id="g-pause">⏸ Pause</button>
-        <button type="button" class="ctl ghosty hidden" id="g-skip">⏭ Skip</button>
+        <button type="button" class="ctl" id="g-start">Start workout</button>
+        <button type="button" class="ctl hidden" id="g-done">Set done</button>
+        <button type="button" class="ctl ghosty hidden" id="g-voicelog" title="Say your reps and weight"><svg class="i" aria-hidden="true"><use href="#i-microphone"/></svg> Log by voice</button>
+        <button type="button" class="ctl ghosty hidden" id="g-spot" title="Camera counts your reps and checks your form"><svg class="i" aria-hidden="true"><use href="#i-video-camera"/></svg> Spotter</button>
+        <button type="button" class="ctl ghosty hidden" id="g-hands" title="Say done, skip, pause or repeat in any language"><svg class="i" aria-hidden="true"><use href="#i-waveform"/></svg> Hands-free</button>
+        <button type="button" class="ctl ghosty hidden" id="g-pause">Pause</button>
+        <button type="button" class="ctl ghosty hidden" id="g-skip"><svg class="i" aria-hidden="true"><use href="#i-skip"/></svg> Skip</button>
       </div>
-      <div class="handsfree hidden" id="g-heard"></div>
-      <div class="setlog hidden" id="g-setlog"></div>
+      <div class="handsfree hidden" id="g-heard" aria-live="polite"></div>
+      <div class="setlog hidden" id="g-setlog" aria-live="polite"></div>
     </div>
     <ol id="g-steps" class="steps"></ol>
 
     <div class="panel journal hidden" id="journal">
-      <div class="section-title">🎙️ How did it feel?</div>
+      <h2 class="section-title">How did it feel?</h2>
       <p class="note">Talk for up to a minute. Sarvam Dictate writes it down, and your coach will remember it next time.</p>
-      <button type="button" class="ghost" id="journal-mic">🎤 Record journal</button>
+      <button type="button" class="ghost" id="journal-mic"><svg class="i" aria-hidden="true"><use href="#i-microphone"/></svg> Record journal</button>
       <p class="journal-text" id="journal-text"></p>
-      <button type="button" class="ghost small" id="journal-share">📤 Share my progress</button>
+      <button type="button" class="ghost small" id="journal-share"><svg class="i" aria-hidden="true"><use href="#i-share-network"/></svg> Share my progress</button>
     </div>
   </section>
 
   <section id="powered" class="powered hidden">
-    <span class="pill">🧠 sarvam-105b <b id="t-llm"></b></span>
-    <span class="pill">🔊 bulbul:v4-pro <b id="t-tts"></b></span>
-    <span class="pill">🛡️ sarvam-prism</span>
+    <span class="pill">sarvam-105b <b id="t-llm"></b></span>
+    <span class="pill">bulbul:v4-pro <b id="t-tts"></b></span>
+    <span class="pill">sarvam-prism</span>
   </section>
 
   </div><!-- /tab-workout -->
@@ -352,36 +421,36 @@
   <!-- Diet Dost -->
   <div id="tab-diet" class="hidden">
     <section class="panel">
-      <div class="section-title">🍛 Diet Dost: snap your thali</div>
-      <p class="note">Take a photo of your meal. A vision model on Sarvam spots each dish and estimates calories and protein, then your coach gives you a tip in your language.</p>
+      <h2 class="panel-title">Snap your thali</h2>
+      <p class="lead">A vision model on Sarvam spots each dish and estimates calories and protein. Then your coach gives you a tip in your language.</p>
       <label>Your goal
         <select id="d-goal">
-          <option value="build muscle">💪 Build muscle</option>
-          <option value="lose fat">🔥 Lose fat</option>
-          <option value="stay fit">🙂 Stay fit</option>
-          <option value="eat healthy as a diabetic">🩺 Diabetes-friendly</option>
-          <option value="eat well on a fasting day (vrat or roza): enough protein, fluids and energy">🪔 Vrat / Roza</option>
+          <option value="build muscle">Build muscle</option>
+          <option value="lose fat">Lose fat</option>
+          <option value="stay fit">Stay fit</option>
+          <option value="eat healthy as a diabetic">Diabetes-friendly</option>
+          <option value="eat well on a fasting day (vrat or roza): enough protein, fluids and energy">Vrat / Roza</option>
         </select>
       </label>
       <div class="seg inmode" id="d-mode" data-single>
-        <button type="button" data-v="photo">📷 Photo</button>
-        <button type="button" data-v="text">✍️ Type or 🎤 speak</button>
+        <button type="button" data-v="photo"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg><span>Photo</span></button>
+        <button type="button" data-v="text"><svg class="i" aria-hidden="true"><use href="#i-microphone"/></svg><span>Type or speak</span></button>
       </div>
       <div class="describe hidden" id="d-describe">
         <div class="say">
-          <button type="button" class="mic" id="d-mic" title="Speak">🎤</button>
-          <textarea id="d-text" maxlength="500" rows="2" placeholder="e.g. 2 roti, ek katori dal, thoda chawal aur paneer sabzi"></textarea>
+          <button type="button" class="mic" id="d-mic" title="Speak" aria-label="Speak your meal"><svg class="i" aria-hidden="true"><use href="#i-microphone"/></svg></button>
+          <textarea id="d-text" maxlength="500" rows="2" aria-label="What you ate" placeholder="e.g. 2 roti, ek katori dal, thoda chawal aur paneer sabzi"></textarea>
         </div>
         <p class="note">Type or speak in any language. Saaras listens, you can edit the text, then Sarvam 105B works out the nutrition.</p>
-        <button type="button" class="go" id="d-go-text">Analyse my meal ▶</button>
+        <button type="button" class="go" id="d-go-text">Analyse my meal</button>
       </div>
       <div id="d-photo-box">
       <label class="upload" for="d-photo">
         <input type="file" id="d-photo" accept="image/jpeg,image/png,image/webp" capture="environment">
         <img id="d-preview" class="hidden" alt="Your meal">
-        <span id="d-upload-text">📷 Tap to take or choose a photo</span>
+        <span id="d-upload-text"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg>Take or choose a photo</span>
       </label>
-      <button type="button" class="go" id="d-go" disabled>Analyse my meal ▶</button>
+      <button type="button" class="go" id="d-go" disabled>Analyse my meal</button>
       </div>
     </section>
     <section id="d-result" class="hidden">
@@ -399,27 +468,27 @@
   <!-- Gym Lens -->
   <div id="tab-lens" class="hidden">
     <section class="panel">
-      <div class="section-title">📷 Gym Lens: what is this machine?</div>
-      <p class="note">New to the gym? Photograph any machine or piece of equipment. A vision model on Sarvam names it, and your coach explains how to use it in your language.</p>
+      <h2 class="panel-title">What is this machine?</h2>
+      <p class="lead">Photograph any gym equipment. A vision model on Sarvam names it, and your coach explains how to use it in your language.</p>
       <div class="seg inmode" id="l-mode" data-single>
-        <button type="button" data-v="photo">📷 Photo</button>
-        <button type="button" data-v="text">✍️ Type or 🎤 speak</button>
+        <button type="button" data-v="photo"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg><span>Photo</span></button>
+        <button type="button" data-v="text"><svg class="i" aria-hidden="true"><use href="#i-microphone"/></svg><span>Type or speak</span></button>
       </div>
       <div class="describe hidden" id="l-describe">
         <div class="say">
-          <button type="button" class="mic" id="l-mic" title="Speak">🎤</button>
-          <textarea id="l-text" maxlength="500" rows="2" placeholder="e.g. lat pulldown, or “वो मशीन जिसमें बैठकर पैरों से वजन धकेलते हैं”"></textarea>
+          <button type="button" class="mic" id="l-mic" title="Speak" aria-label="Describe the machine by voice"><svg class="i" aria-hidden="true"><use href="#i-microphone"/></svg></button>
+          <textarea id="l-text" maxlength="500" rows="2" aria-label="Machine name or description" placeholder="e.g. lat pulldown, or “वो मशीन जिसमें बैठकर पैरों से वजन धकेलते हैं”"></textarea>
         </div>
         <p class="note">Name the machine or describe it in any language. Saaras listens, you can edit the text, then Sarvam 105B explains it.</p>
-        <button type="button" class="go" id="l-go-text">Explain it ▶</button>
+        <button type="button" class="go" id="l-go-text">Explain it</button>
       </div>
       <div id="l-photo-box">
       <label class="upload" for="l-photo">
         <input type="file" id="l-photo" accept="image/jpeg,image/png,image/webp" capture="environment">
         <img id="l-preview" class="hidden" alt="Your photo">
-        <span id="l-upload-text">📷 Tap to take or choose a photo</span>
+        <span id="l-upload-text"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg>Take or choose a photo</span>
       </label>
-      <button type="button" class="go" id="l-go" disabled>What is this? ▶</button>
+      <button type="button" class="go" id="l-go" disabled>What is this?</button>
       </div>
     </section>
     <section id="l-result" class="hidden">
@@ -433,10 +502,10 @@
           <div class="dp-caption" id="l-caption"></div>
           <div class="dp-bar"><b id="l-dp-bar"></b></div>
           <div class="dp-ctl">
-            <button type="button" class="dp-btn main" id="l-dp-play">▶ Play demo</button>
-            <button type="button" class="dp-btn" id="l-dp-replay">↺ Replay</button>
+            <button type="button" class="dp-btn main" id="l-dp-play">Play demo</button>
+            <button type="button" class="dp-btn" id="l-dp-replay"><svg class="i" aria-hidden="true"><use href="#i-arrow-counter-clockwise"/></svg> Replay</button>
             <button type="button" class="dp-btn" id="l-dp-speed" title="Playback speed">1×</button>
-            <label class="dp-voice"><input type="checkbox" id="l-dp-voice" checked> 🔊 Coach voice</label>
+            <label class="dp-voice"><input type="checkbox" id="l-dp-voice" checked> Coach voice</label>
           </div>
         </div>
         <div class="bubble" id="l-tip-box">
@@ -444,27 +513,27 @@
           <p id="l-tip"></p>
           <audio id="l-audio" controls></audio>
         </div>
-        <div class="notes"><b>✅ How to use it</b><ol id="l-howto"></ol></div>
-        <div class="notes"><b>⚠️ Common mistakes</b><ul id="l-mistakes"></ul></div>
+        <div class="notes"><b>How to use it</b><ol id="l-howto"></ol></div>
+        <div class="notes"><b>Common mistakes</b><ul id="l-mistakes"></ul></div>
         <p class="note" id="l-beginner"></p>
-        <button type="button" class="go" id="l-use">Train this today ▶</button>
+        <button type="button" class="go" id="l-use">Train this today</button>
       </div>
     </section>
     <section class="panel">
-      <div class="section-title">📹 AI Spotter: practice with your camera</div>
-      <p class="note">Your camera counts reps and checks your form; your coach calls out fixes in your language. Stand side-on with your whole body in view.</p>
+      <h2 class="panel-title">AI Spotter</h2>
+      <p class="lead">Your camera counts reps and checks your form; your coach calls out fixes in your language. Stand side-on with your whole body in view.</p>
       <div class="spot-row">
-        <select id="sp-move">
-          <option value="Squat">🏋️ Squats</option>
-          <option value="Push-up">💪 Push-ups</option>
-          <option value="Lunge">🦵 Lunges</option>
-          <option value="Dumbbell Bicep Curl">💪 Bicep curls</option>
-          <option value="Shoulder Press">🙌 Shoulder press</option>
-          <option value="Jumping Jack">⭐ Jumping jacks</option>
-          <option value="Chair Sit-to-Stand">🪑 Sit to stand</option>
+        <select id="sp-move" aria-label="Exercise">
+          <option value="Squat">Squats</option>
+          <option value="Push-up">Push-ups</option>
+          <option value="Lunge">Lunges</option>
+          <option value="Dumbbell Bicep Curl">Bicep curls</option>
+          <option value="Shoulder Press">Shoulder press</option>
+          <option value="Jumping Jack">Jumping jacks</option>
+          <option value="Chair Sit-to-Stand">Sit to stand</option>
         </select>
-        <select id="sp-reps"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
-        <button type="button" class="go" id="sp-start">📹 Start</button>
+        <select id="sp-reps" aria-label="Reps"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
+        <button type="button" class="go" id="sp-start"><svg class="i" aria-hidden="true"><use href="#i-video-camera"/></svg> Start</button>
       </div>
     </section>
   </div>
@@ -474,29 +543,30 @@
     <div class="sp-stage">
       <video id="sp-video" playsinline muted></video>
       <canvas id="sp-canvas"></canvas>
-      <div class="sp-top"><span id="sp-name"></span><button type="button" id="sp-close" aria-label="Close">✕</button></div>
+      <div class="sp-top"><span id="sp-name"></span><button type="button" id="sp-close" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
       <div class="sp-count"><b id="sp-count">0</b><span id="sp-target">/ 10</span></div>
     </div>
-    <div class="sp-msg" id="sp-msg"></div>
+    <div class="sp-msg" id="sp-msg" aria-live="polite"></div>
     <div class="sp-actions">
-      <button type="button" class="go" id="sp-done">✓ Set done</button>
+      <button type="button" class="go" id="sp-done">Set done</button>
     </div>
     <p class="sp-note">Pose detection runs on your device. Your video is never uploaded.</p>
   </div>
 
   <!-- History -->
   <div id="tab-history" class="hidden">
-    <section class="panel streak-card">
+    <section class="streak-card">
       <div class="streak-big" id="h-streak">0</div>
       <div>
-        <div class="streak-label">day streak 🔥</div>
+        <div class="streak-label">day streak</div>
         <div class="note" id="h-summary"></div>
       </div>
+      <ol class="week" id="h-week" aria-label="Last 7 days"></ol>
     </section>
     <section class="panel week-card">
       <div class="week-btns">
-        <button type="button" class="ghost" id="wk-go">🎙️ Hear my weekly report</button>
-        <button type="button" class="ghost" id="share-go">📤 Share my progress</button>
+        <button type="button" class="ghost" id="wk-go"><svg class="i" aria-hidden="true"><use href="#i-waveform"/></svg> Hear my weekly report</button>
+        <button type="button" class="ghost" id="share-go"><svg class="i" aria-hidden="true"><use href="#i-share-network"/></svg> Share my progress</button>
       </div>
       <div class="week-out hidden" id="wk-out">
         <div class="wk-stats" id="wk-stats"></div>
@@ -507,23 +577,31 @@
       <div class="share-out hidden" id="share-out">
         <img id="share-img" alt="Your progress card">
         <div class="share-actions">
-          <button type="button" class="go" id="share-send">Share ▶</button>
-          <a class="ghost" id="share-dl" download="akhada-progress.png">⬇ Download</a>
+          <button type="button" class="go" id="share-send">Share</button>
+          <a class="ghost" id="share-dl" download="akhada-progress.png"><svg class="i" aria-hidden="true"><use href="#i-download-simple"/></svg> Download</a>
         </div>
       </div>
     </section>
     <section>
-      <div class="section-title">Recent workouts <span class="hint">(your coach sees the last 5)</span></div>
+      <h2 class="section-title">Recent workouts <span class="hint">(your coach sees the last 5)</span></h2>
       <ol class="steps" id="h-list"></ol>
       <button type="button" class="ghost small danger" id="h-clear">Clear history</button>
     </section>
   </div>
 
+  <!-- Shown over every tab -->
+  <section id="status" class="status hidden" role="status">
+    <div class="spinner"></div>
+    <span id="status-text"></span>
+  </section>
+
+  <section id="error" class="error hidden" role="alert"></section>
+
   <footer>Built with Sarvam AI · #SarvamYearEndHackathon · AI-generated voices · Not medical advice</footer>
 </main>
 <audio id="player"></audio>
 <div id="vo" class="vo hidden" role="dialog" aria-label="Voice-only mode">
-  <button type="button" class="vo-x" id="vo-close" aria-label="Close">✕</button>
+  <button type="button" class="vo-x" id="vo-close" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   <div class="vo-who" id="vo-who">👵</div>
   <div class="vo-demo" id="vo-demo"></div>
   <div class="vo-say" id="vo-say"></div>
@@ -535,6 +613,7 @@
 <script src="/static/demos.js"></script>
 <script src="/static/spotter-core.js"></script>
 <script src="/static/spotter.js"></script>
+<script src="/static/stage.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
 ```
 Browser (frontend/app, no build step)
   coach picker · workout builder · guided player · AI Spotter (on-device pose)
-  Diet Dost · Gym Lens · History · stick-figure demos
+  Diet Dost · Gym Lens · History · stick-figure demos · 3D training hall (stage.js)
         │ HTTP (JSON + multipart)
         ▼
 FastAPI (backend/app.py)  ── rate limit per visitor, caches for coach samples and spotter cues
@@ -42,6 +42,20 @@ backend/akhada/
 1. Photo: a Token Factory vision model (gemma4, then qwen38-27b, then glm5.3-flash) returns strict JSON.
 2. Text or voice: Saaras fills the text box, the user can edit it, then Sarvam 105B returns the same JSON.
 3. The tip is translated by Mayura and spoken by Bulbul in the coach's voice. Gym Lens adds a demo player with step captions.
+
+## The 3D training hall (`frontend/app/stage.js`)
+
+It is decoration that carries information, and the app works without it. `app.js` only calls `AkhadaStage.set({coach, move, week, haze, busy, paused})`, `celebrate()` and `snapshot()`.
+
+- **Scene:** a concrete hall with a hexagonal jaali screen, and a barbell, dumbbells and a kettlebell modelled in code. About 1,000 instances (wall panels, floor slabs, screen cells, rack dumbbells, dust).
+- **Textures:** albedo, normal and roughness / metalness / occlusion maps for concrete, coated iron, brushed steel and knurling are generated on the GPU at start-up from one height map each, so there are no image downloads.
+- **Meaning:** the camera moves to the equipment for the chosen focus or exercise. Each plate on the bar carries a light line, lit for the days trained this week.
+- **Frame:** HDR scene → light shafts marched through the sun's shadow map at half resolution → bloom → AgX tone mapping and one neutral colour grade, slightly warmer or cooler per coach.
+- **Staying out of the way:** loads after the page, compiles shaders in parallel, lowers its resolution on slow GPUs, pauses when covered, and draws one still frame for `prefers-reduced-motion`. Without WebGL 2, with data saver on, or in `?voice=1`, a CSS backdrop shows instead.
+
+`vendor/three.min.js` is a tree-shaken three.js r188 build exposed as `window.THREE`. To rebuild it, install `three@0.188` and `esbuild`, then run
+`esbuild tools/three-entry.js --bundle --minify --format=iife --global-name=THREE --target=es2020 --legal-comments=eof --outfile=frontend/app/vendor/three.min.js`.
+Add `?debug=1` to the page URL to get shader errors in the console.
 
 ## Reliability
 

@@ -200,7 +200,7 @@
     bike: '<path d="M80 116 h22 M92 116 L110 165 L136 100 h12 M110 165 h-36" class="prop"/><circle cx="110" cy="165" r="20" class="prop"/>',
   };
 
-  // What each move works (glows orange) and what each half of the motion is called.
+  // What each move works (glows) and what each half of the motion is called.
   // Bone groups: upper arm, forearm, thigh, shin, torso.
   const INFO = {
     squat: ["thigh", ["▼ Sit back and down", "▲ Drive up through your heels"]],
@@ -259,7 +259,7 @@
         ${bells}
       </svg>
       ${phases.length ? '<div class="demo-phase" data-phase="1"></div>' : ""}
-      <div class="demo-label">${move.label}${work ? ` · <span class="work-key">orange = working</span>` : ""}</div>${extraHtml}`;
+      <div class="demo-label">${move.label}${work ? ` · <span class="work-key">highlighted = working</span>` : ""}</div>${extraHtml}`;
     const svg = el.querySelector("svg");
     const lineEls = [...svg.querySelectorAll("[data-b]")];
     const head = svg.querySelector("[data-head]"), eye = svg.querySelector("[data-eye]"), eye2 = svg.querySelector("[data-eye2]");
