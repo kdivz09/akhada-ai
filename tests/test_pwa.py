@@ -31,3 +31,8 @@ def test_service_worker_is_served_from_root_and_skips_api():
     assert '"/api/"' in r.text   # API calls are never cached
     for path in json.loads(r.text.split("const SHELL = ", 1)[1].split(";", 1)[0]):
         assert client.get(path).status_code == 200, path
+
+
+def test_app_files_are_revalidated_each_load():
+    for path in ("/", "/static/app.js", "/static/demos.js"):
+        assert client.get(path).headers.get("cache-control") == "no-cache", path

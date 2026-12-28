@@ -58,6 +58,15 @@ _hits: dict[str, deque] = defaultdict(deque)
 
 
 @app.middleware("http")
+async def revalidate_static(request: Request, call_next):
+    """Browsers must re-check the app's files each load (a cheap 304 when unchanged), so a deploy shows up at once."""
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers.setdefault("Cache-Control", "no-cache")
+    return response
+
+
+@app.middleware("http")
 async def rate_limit(request: Request, call_next):
     if request.method == "POST" and request.url.path.startswith("/api/"):
         ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip()
