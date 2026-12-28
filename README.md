@@ -9,9 +9,11 @@
 Sarvam Year-End Hackathon 2026 · Track: **Resolution 02 · Hit the Gym**
 
 ### [▶ Try it live: akhada-ai.onrender.com](https://akhada-ai.onrender.com)
-### [🎬 Watch the 80-second demo](https://drive.google.com/file/d/1alYcybWP8JOBu_rUYuJKIRHx28bZkW5m/view?usp=sharing)
+### [🎬 Watch the 2-minute demo](https://drive.google.com/file/d/1UL3oYBMWgxlgfQahu-vvKPc9LpRMoYK7/view?usp=sharing)
 
-Also dubbed with **Sarvam Content Studio**: [▶ हिंदी में देखें](https://drive.google.com/file/d/12t_vQ660wNcBJ07ZcFD5e73I2NWbW7ZZ/view?usp=sharing) · [▶ தமிழில் பாருங்கள்](https://drive.google.com/file/d/1YeZ-P8W-21CBuY2s8Nm45uyF6dVSP4Iz/view?usp=sharing)
+Sign up, the coach's tour, your dashboard, a Hindi voice goal, a guided workout, 360° demos, gym tools, personal records, the weekly voice report and Diet Dost.
+
+The [first 80-second demo](https://drive.google.com/file/d/1alYcybWP8JOBu_rUYuJKIRHx28bZkW5m/view?usp=sharing) is also dubbed with **Sarvam Content Studio**: [▶ हिंदी में देखें](https://drive.google.com/file/d/12t_vQ660wNcBJ07ZcFD5e73I2NWbW7ZZ/view?usp=sharing) · [▶ தமிழில் பாருங்கள்](https://drive.google.com/file/d/1YeZ-P8W-21CBuY2s8Nm45uyF6dVSP4Iz/view?usp=sharing)
 
 <sub>Free hosting sleeps when idle, so the first load can take about 30 seconds.</sub>
 
