@@ -63,7 +63,10 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 | 🌫️ | **Air- and heat-aware** | One tap checks the air quality and weather where you are. Smog, heat or rain? The park workout moves indoors and your coach says why: *"AQI 199 hai, aaj ghar pe."* |
 | 🎙️ | **Weekly voice report** | Your coach sums up your week out loud: what went well, one thing to fix, and next week's target. |
 | 📤 | **Share card** | A progress card (streak, this week, your coach and language) to share on WhatsApp or Instagram. |
-| 📅 | **Streaks** | Every finished workout builds your streak. |
+| 🏠 | **Your home dashboard** | Open the app to your streak 🔥, a weekly-goal ring, total minutes, a 7-day strip, **one workout picked for you today** (comeback, fasting-friendly, or the muscles you skipped), a **muscle map** of what you trained this week, and **12 badges** to collect. Cards tilt in 3D and a CSS 3D dumbbell spins in the hero. |
+| 🔐 | **Accounts** | Sign up with a unique username and a strong password (live checklist: 8+ characters, upper and lower case, a number, a symbol, not your username, not a common password). Your progress follows you to any device. Or just look around without an account. |
+| 🧭 | **Welcome tour** | After you sign up, your coach walks you through the app in chat bubbles that point at each part. Replay it from the account menu. |
+| 📅 | **Streaks** | Every finished workout builds your streak. Your best streak is kept too. |
 
 ## 📸 Screenshots
 
@@ -74,8 +77,10 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 | <img src="docs/screenshots/03-guided-workout.png" width="400" alt="Guided workout with stick-figure demo"> | <img src="docs/screenshots/04-health-report.png" width="400" alt="Health report findings and plan rule"> |
 | **Comeback coach and chai-break** | **Share card** |
 | <img src="docs/screenshots/10-comeback-chai.png" width="400" alt="Comeback banner and chai-break buttons"> | <img src="docs/screenshots/09-share-card.png" width="300" alt="Shareable progress card"> |
-| **Voice-only mode for parents** | |
-| <img src="docs/screenshots/11-voice-only-parent.png" width="300" alt="Voice-only parent mode in Tamil"> | |
+| **Voice-only mode for parents** | **Home dashboard: streak, goal, muscle map, badges** |
+| <img src="docs/screenshots/11-voice-only-parent.png" width="300" alt="Voice-only parent mode in Tamil"> | <img src="docs/screenshots/14-home-dashboard.png" width="300" alt="Home dashboard"> |
+| **Sign up with a live password checklist** | **The coach's welcome tour** |
+| <img src="docs/screenshots/12-sign-up.png" width="300" alt="Sign-up screen"> | <img src="docs/screenshots/13-welcome-tour.png" width="300" alt="Welcome tour chat bubble"> |
 | **Gym Lens with demo player** | **Diet Dost** |
 | <img src="docs/screenshots/05-gym-lens.png" width="400" alt="Gym Lens explaining a lat pulldown"> | <img src="docs/screenshots/06-type-or-speak.png" width="400" alt="Type or speak your meal"><br><img src="docs/screenshots/07-diet-dost.png" width="400" alt="Diet Dost result"> |
 
@@ -140,11 +145,12 @@ uvicorn backend.app:app --port 8000
 Open http://127.0.0.1:8000. Or skip the setup and use the live app: https://akhada-ai.onrender.com
 
 **How to use it**
-1. Pick a coach and a language at the top.
-2. Say or type your goal, or set duration, focus, place and equipment.
-3. Choose **⚡ Pep talk** or **🎧 Guided workout** and press **Generate**.
-4. In a guided workout, tap **📹 Spotter** to have the camera count your reps, or **🎙️ Hands-free** to control it by voice.
-5. Finish the workout, record how it felt, and watch your streak grow.
+1. Sign up (or tap *Just look around*). Your coach gives you a 30-second tour.
+2. On **Workout**, pick a coach; choose a language at the top.
+3. Say or type your goal, or set duration, focus, place and equipment.
+4. Choose **⚡ Pep talk** or **🎧 Guided workout** and press **Generate**.
+5. In a guided workout, tap **📹 Spotter** to have the camera count your reps, or **🎙️ Hands-free** to control it by voice.
+6. Finish the workout, record how it felt, and watch your streak, ring and badges grow on **Home**.
 
 Also try: **📄 Upload a health report** in your profile (a fictional [sample report](backend/examples/samples/sample_report.png) is included), **📷 Gym Lens** and **🍛 Diet Dost** (photo, or switch to *Type or 🎤 speak*), and **🏠 Room scan** (the camera button next to the goal box).
 
@@ -154,6 +160,8 @@ Also try: **📄 Upload a health report** in your profile (a fictional [sample r
 
 [`render.yaml`](render.yaml) deploys the app on Render. Add `SARVAM_API_KEY` as a secret in the dashboard. Requests are rate-limited per visitor (`AKHADA_RATE_LIMIT`, default 40 per 10 minutes) so a public link can't drain your credits.
 
+**Accounts need a database.** Locally they go in SQLite (`data/akhada.db`, or set `AKHADA_DB`). Render's free disk is wiped on every restart, so on Render create a free Postgres and set its Internal Database URL as `DATABASE_URL` on the web service.
+
 ## 🧪 Tests
 
 ```bash
@@ -161,7 +169,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-63 offline tests cover text chunking for Bulbul's 500-character limit, tag handling, coaches and own-voice coaches, prompt building, health-report rules, hands-free commands, API input limits, caching and the rate limiter, the Token Factory model fallback, and blank model replies, chai-break / air / comeback / fasting prompts, weekly stats and the voice-only line list. The AI Spotter's rep counter is tested in Node with synthetic poses (full reps, half reps, too-fast reps, out of frame). No API key is needed.
+71 offline tests cover text chunking for Bulbul's 500-character limit, tag handling, coaches and own-voice coaches, prompt building, health-report rules, hands-free commands, API input limits, caching and the rate limiter, the Token Factory model fallback, and blank model replies, chai-break / air / comeback / fasting prompts, weekly stats, the voice-only line list, and accounts (password and username rules, hashing, unique usernames in any case, the login lockout, and that one user can't see another's data). The AI Spotter's rep counter is tested in Node with synthetic poses (full reps, half reps, too-fast reps, out of frame). No API key is needed.
 
 ## 📁 Project structure
 
@@ -179,12 +187,14 @@ akhada-ai/
 │   │   ├── safety.py       # Sarvam Prism safety check
 │   │   ├── report.py       # Document AI + 105B: health report reader
 │   │   ├── pronunciation.py# Bulbul pronunciation dictionary for gym words
+│   │   ├── accounts.py     # sign up / log in: scrypt hashes, sessions, synced data
 │   │   ├── diet.py         # vision meal analysis
 │   │   ├── token_factory.py # Token Factory vision models with fallback
 │   │   └── lens.py         # vision: Gym Lens + Room scan
 │   └── examples/           # runnable demos (all 11 languages) + a fictional sample report
 ├── frontend/app/           # the web app (no build step); demos.js = animated moves,
-│                           # spotter*.js = AI Spotter
+│                           # spotter*.js = AI Spotter, home.js = dashboard,
+│                           # auth.js = sign-in + sync, tour.js = welcome tour
 ├── tests/                  # pytest, offline
 ├── docs/                   # architecture, roadmap, screenshots/
 └── render.yaml             # deploy config
@@ -194,7 +204,8 @@ akhada-ai/
 
 - Not medical advice. Check with a doctor before a new routine, especially in parent mode.
 - All coach voices are AI-generated.
-- Your profile, coaches, history and voice recording are stored only in your browser. Health reports are read and discarded, never stored.
+- Without an account, everything stays in your browser. With an account, your profile (including the plan rules from a health report), coaches, history and badges are saved to your account so they follow you. Your **own-voice recording and your location never leave your browser**, and the health report file itself is read and discarded, never stored.
+- Passwords are stored only as a salted scrypt hash. Sessions use an HttpOnly cookie, and 5 wrong passwords lock that username for 10 minutes.
 - Camera video for the AI Spotter is processed on your device and never uploaded.
 - The air check asks for your location only when you tap it. Your rounded location goes straight from your browser to [Open-Meteo](https://open-meteo.com) (free, no key); only the air and weather summary is sent with your plan.
 

@@ -28,6 +28,7 @@ from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from akhada.accounts import AuthError, Store, Throttle, password_problems, username_problems  # noqa: E402
 from akhada.coaches import COACHES, EMOTIONS, VOICES, Coach, custom_coach, get_coach  # noqa: E402
 from akhada.diet import analyze_meal, analyze_meal_text  # noqa: E402
 from akhada.language import detect_language, translate  # noqa: E402
@@ -70,6 +71,121 @@ async def rate_limit(request: Request, call_next):
                 "detail": "Too many requests from you. Please wait a few minutes and try again."})
         q.append(now)
     return await call_next(request)
+
+
+# ---------- accounts ----------
+# Optional: the app works without an account (data stays in the browser).
+# With one, your profile, history and coaches follow you to any device.
+
+SESSION_COOKIE = "akhada_session"
+_store: Store | None = None
+_login_throttle = Throttle()
+
+
+def store() -> Store:
+    global _store
+    if _store is None:
+        _store = Store(os.environ.get("DATABASE_URL") or None)
+    return _store
+
+
+def _ip(request: Request) -> str:
+    return (request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+            or (request.client.host if request.client else "unknown"))
+
+
+class AuthIn(BaseModel):
+    username: str = Field(..., max_length=40)
+    password: str = Field(..., max_length=128)
+
+
+def _set_session(request: Request, response: JSONResponse, uid: int) -> JSONResponse:
+    https = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+    response.set_cookie(SESSION_COOKIE, store().new_session(uid), max_age=30 * 86400,
+                        httponly=True, samesite="lax", secure=https, path="/")
+    return response
+
+
+def _current_user(request: Request) -> int:
+    uid = store().session_user(request.cookies.get(SESSION_COOKIE))
+    if uid is None:
+        raise HTTPException(401, "Please log in.")
+    return uid
+
+
+@app.get("/api/auth/check")
+def auth_check(username: str = ""):
+    """Live check while typing: is this username valid and free?"""
+    problems = username_problems(username)
+    if problems:
+        return {"ok": False, "reason": problems[0]}
+    if store().username_taken(username):
+        return {"ok": False, "reason": "Taken. Try another one."}
+    return {"ok": True, "reason": "Available ✓"}
+
+
+@app.get("/api/auth/rules")
+def auth_rules(password: str = "", username: str = ""):
+    return {"missing": password_problems(password, username)}
+
+
+@app.post("/api/auth/register")
+def auth_register(req: AuthIn, request: Request):
+    try:
+        uid = store().register(req.username, req.password)
+    except AuthError as e:
+        raise HTTPException(400, str(e))
+    return _set_session(request, JSONResponse({"username": req.username.strip(), "new": True}), uid)
+
+
+@app.post("/api/auth/login")
+def auth_login(req: AuthIn, request: Request):
+    key = f"{req.username.strip().lower()}|{_ip(request)}"
+    if _login_throttle.blocked(key):
+        raise HTTPException(429, "Too many wrong tries. Wait 10 minutes and try again.")
+    try:
+        uid = store().login(req.username, req.password)
+    except AuthError as e:
+        _login_throttle.fail(key)
+        raise HTTPException(400, str(e))
+    _login_throttle.clear(key)
+    return _set_session(request, JSONResponse({"username": store().user(uid)["username"], "new": False}), uid)
+
+
+@app.post("/api/auth/logout")
+def auth_logout(request: Request):
+    store().end_session(request.cookies.get(SESSION_COOKIE))
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return response
+
+
+@app.get("/api/auth/me")
+def auth_me(request: Request):
+    return store().user(_current_user(request))
+
+
+@app.get("/api/me/state")
+def get_my_state(request: Request):
+    return {"state": store().get_state(_current_user(request))}
+
+
+@app.put("/api/me/state")
+async def put_my_state(request: Request):
+    uid = _current_user(request)
+    body = await request.body()
+    if len(body) > 300 * 1024:
+        raise HTTPException(413, "Your saved data is too large.")
+    try:
+        state = json.loads(body)["state"]
+        if not isinstance(state, dict):
+            raise ValueError
+        store().put_state(uid, state)
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(400, "Bad data.")
+    except AuthError as e:
+        raise HTTPException(413, str(e))
+    return {"ok": True}
 
 
 # ---------- request models ----------

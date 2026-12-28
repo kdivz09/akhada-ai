@@ -35,6 +35,10 @@ const DEFAULTS = {
   dietMode: "photo",   // Diet Dost input: "photo" or "text"
   lensMode: "photo",   // Gym Lens input: "photo" or "text"
   air: null,           // {at, text, bad, summary}: last air and weather check (no location is stored)
+  weekGoal: 4,         // workouts per week (Home ring)
+  bestStreak: 0,
+  stats: { lens: 0, diet: 0, chai: 0, week: 0, report: 0, comeback: 0, share: 0 },   // for badges
+  tourDone: false,
 };
 
 let opts = null;          // /api/options
@@ -52,10 +56,15 @@ function load() {
       voice: { ...DEFAULTS.voice, ...(saved.voice || {}) },
       parent: { ...DEFAULTS.parent, ...(saved.parent || {}) },
       history: Array.isArray(saved.history) ? saved.history : [],
+      stats: { ...DEFAULTS.stats, ...(saved.stats || {}) },
     };
   } catch { return structuredClone(DEFAULTS); }
 }
-function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
+  window.onSaved?.();   // signed in: sync to the account (auth.js)
+}
+function bump(key) { state.stats[key] = (state.stats[key] || 0) + 1; save(); }
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -873,6 +882,8 @@ function renderComeback() {
 function renderHistory() {
   renderComeback();
   const s = streak();
+  if (s > (state.bestStreak || 0)) { state.bestStreak = s; save(); }
+  window.renderHome?.();
   $("h-streak").textContent = s;
   $("tab-streak").textContent = s ? `🔥${s}` : "";
   const done = state.history.filter((h) => h.completed).length;
@@ -1024,9 +1035,10 @@ $("vo-close").onclick = closeVoiceOnly;
 
 $("chai-btns").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
+  bump("chai");
   generate({ mode: "guided", workout: { duration_min: 3, location: b.dataset.loc, equipment: [], focus: "Full body", notes: "" } });
 });
-$("cb-go").onclick = () => generate({ mode: "guided", intensity: 2, workout: { duration_min: 10 } });
+$("cb-go").onclick = () => bump("comeback") || generate({ mode: "guided", intensity: 2, workout: { duration_min: 10 } });
 
 // ---------- air and weather (Open-Meteo, called from the browser) ----------
 
@@ -1113,6 +1125,7 @@ $("wk-go").onclick = async () => {
     $("wk-text").textContent = d.text;
     $("wk-audio").src = `data:audio/wav;base64,${d.audio_wav_base64}`;
     $("wk-out").classList.remove("hidden");
+    bump("week");
     $("wk-audio").play().catch(() => {});
   } catch (err) { showError(err.message); }
   finally { setStatus(""); $("wk-go").disabled = false; }
@@ -1186,7 +1199,7 @@ function showShareCard() {
     $("share-out").scrollIntoView({ behavior: "smooth", block: "center" });
   }, "image/png");
 }
-$("share-go").onclick = showShareCard;
+$("share-go").onclick = () => { bump("share"); showShareCard(); };
 $("journal-share").onclick = showShareCard;
 $("share-send").onclick = async () => {
   const file = shareBlob && new File([shareBlob], "akhada-progress.png", { type: "image/png" });
@@ -1202,13 +1215,25 @@ $("share-send").onclick = async () => {
 
 // ---------- tabs ----------
 
+const TABS = ["home", "workout", "diet", "lens", "history"];
+function showTab(name, { scroll = true } = {}) {
+  if (!TABS.includes(name)) name = "home";
+  document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x.dataset.tab === name));
+  for (const t of TABS) {
+    const el = $(`tab-${t}`);
+    el.classList.toggle("hidden", t !== name);
+    if (t === name) { el.classList.remove("tab-enter"); void el.offsetWidth; el.classList.add("tab-enter"); }
+  }
+  if (location.hash.slice(1) !== name) history.replaceState(null, "", `#${name}`);
+  if (name === "history") renderHistory();
+  if (name === "home") window.renderHome?.();
+  if (name === "lens") window.AkhadaSpotter?.preload();
+  if (scroll) window.scrollTo({ top: 0, behavior: "smooth" });
+}
 $("tabs").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
-  for (const t of ["workout", "diet", "lens", "history"]) $(`tab-${t}`).classList.toggle("hidden", t !== b.dataset.tab);
-  if (b.dataset.tab === "history") renderHistory();
-  if (b.dataset.tab === "lens") window.AkhadaSpotter?.preload();
+  const b = e.target.closest("button"); if (b) showTab(b.dataset.tab);
 });
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1), { scroll: false }));
 
 // ---------- AI Spotter ----------
 
@@ -1276,6 +1301,7 @@ $("l-go").onclick = async () => {
 
 function showLens(d) {
     const m = d.machine;
+    if (m.is_equipment) bump("lens");
     if (!m.is_equipment) { showError("I couldn't find gym equipment in that. Try a closer photo, or name the machine."); return; }
     lensFocus = m.focus;
     $("l-name").textContent = m.name;
@@ -1406,6 +1432,7 @@ function showDiet(d) {
     showError("That doesn't look like food. Try a photo of your plate, or list what you ate.");
     return;
   }
+  bump("diet");
   const t = m.totals;
   $("d-totals").innerHTML = [["🔥", t.calories, "kcal"], ["💪", `${t.protein_g}g`, "protein"], ["🍚", `${t.carbs_g}g`, "carbs"], ["🧈", `${t.fat_g}g`, "fat"]]
     .map(([i, v, l]) => `<div class="macro-tile">${i}<b>${esc(v)}</b><span>${l}</span></div>`).join("");
@@ -1490,6 +1517,7 @@ async function readReport(box, file) {
     const r = d.report;
     if (!r.is_health_report) { showError("That doesn't look like a health report. Try a lab test or doctor's note."); return; }
     target.health = r.plan_constraints || "";
+    bump("report");
     save();
     renderReportBox(box);
     const out = box.querySelector(".report-result");
@@ -1550,4 +1578,6 @@ async function init() {
     ["🏋️ Sarvam 105B is looking it up…", "📋 Writing how to use it…", "🌐 Translating…", "🔊 Your coach is explaining…"]);
 }
 
-init().catch((e) => showError(`Could not load the app: ${e.message}`));
+// auth.js starts the app once it knows who is signed in.
+window.startApp = () => init().then(() => showTab(location.hash.slice(1) || "home", { scroll: false }))
+  .catch((e) => showError(`Could not load the app: ${e.message}`));

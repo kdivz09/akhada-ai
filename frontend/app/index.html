@@ -17,9 +17,89 @@
         <p class="tagline" id="greeting">Your coach. Your language.</p>
       </div>
     </div>
-    <select id="language" class="lang" aria-label="Language"></select>
+    <div class="head-right">
+      <select id="language" class="lang" aria-label="Language"></select>
+      <button type="button" class="acct" id="acct" aria-haspopup="menu" aria-label="Account">👤</button>
+      <div class="acct-menu hidden" id="acct-menu" role="menu">
+        <div class="acct-name" id="acct-name"></div>
+        <button type="button" role="menuitem" id="acct-tour">🧭 Replay the tour</button>
+        <button type="button" role="menuitem" id="acct-login" class="hidden">🔑 Log in or sign up</button>
+        <button type="button" role="menuitem" id="acct-logout">↪ Log out</button>
+      </div>
+    </div>
   </header>
 
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="home" class="on"><i>🏠</i><span>Home</span></button>
+    <button type="button" data-tab="workout"><i>🏋️</i><span>Workout</span></button>
+    <button type="button" data-tab="diet"><i>🍛</i><span>Diet</span></button>
+    <button type="button" data-tab="lens"><i>📷</i><span>Gym Lens</span></button>
+    <button type="button" data-tab="history"><i>📈</i><span>Progress</span> <b id="tab-streak" class="streak-chip"></b></button>
+  </nav>
+
+  <!-- Home: your dashboard -->
+  <div id="tab-home">
+    <section class="hero card3d" id="hm-hero">
+      <div class="hero-text">
+        <p class="hello" id="hm-hello">Namaste</p>
+        <h2 id="hm-name">Welcome to your akhada 👋</h2>
+        <div class="coach-bubble"><span id="hm-coach-emoji">👵</span><p id="hm-tip"></p></div>
+      </div>
+      <div class="db3d" id="hm-db" aria-hidden="true"></div>
+    </section>
+
+    <section class="stats3" id="hm-stats">
+      <div class="stat card3d" id="hm-streak-card">
+        <div class="stat-ic flame">🔥</div>
+        <b id="hm-streak">0</b><span>day streak</span><small id="hm-best"></small>
+      </div>
+      <button type="button" class="stat card3d" id="hm-ring-card" title="Tap to change your weekly goal">
+        <svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="18" class="ring-bg"/><circle cx="22" cy="22" r="18" class="ring-fg" id="hm-ring"/></svg>
+        <b id="hm-week">0/4</b><span>this week</span><small>goal: tap to change</small>
+      </button>
+      <div class="stat card3d">
+        <div class="stat-ic">⏱️</div>
+        <b id="hm-mins">0</b><span>minutes total</span><small id="hm-count"></small>
+      </div>
+    </section>
+
+    <section class="weekstrip" id="hm-days"></section>
+
+    <section class="today card3d" id="hm-today">
+      <div class="today-text">
+        <small>TODAY FOR YOU</small>
+        <h3 id="hm-today-title"></h3>
+        <p id="hm-today-why"></p>
+      </div>
+      <button type="button" class="qr-go" id="hm-today-go">Start ▶</button>
+    </section>
+
+    <section class="home-grid">
+      <div class="card3d panel bodymap" id="hm-body-card">
+        <div class="section-title">Muscles this week</div>
+        <div class="bodies" id="hm-body"></div>
+        <p class="note" id="hm-body-note"></p>
+      </div>
+      <div class="card3d panel" id="hm-badges-card">
+        <div class="section-title">Badges <span class="hint" id="hm-badge-count"></span></div>
+        <div class="badges" id="hm-badges"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">Jump in</div>
+      <div class="quick-grid" id="hm-quick">
+        <button type="button" data-go="chai">☕<span>Chai-break<small>3 min, anywhere</small></span></button>
+        <button type="button" data-go="workout">🎧<span>Guided workout<small>coach talks you through</small></span></button>
+        <button type="button" data-go="lens">📷<span>Gym Lens<small>any machine explained</small></span></button>
+        <button type="button" data-go="diet">🍛<span>Diet Dost<small>snap or say your meal</small></span></button>
+        <button type="button" data-go="parent">👩‍🦳<span>Ghar Ka Gym<small>for your parent</small></span></button>
+        <button type="button" data-go="spotter">📹<span>AI Spotter<small>camera counts reps</small></span></button>
+      </div>
+    </section>
+  </div><!-- /tab-home -->
+
+  <div id="tab-workout" class="hidden">
   <!-- 1. Coach -->
   <section>
     <div class="section-title">Choose your coach</div>
@@ -74,14 +154,6 @@
     </div>
   </section>
 
-  <nav class="tabs" id="tabs">
-    <button type="button" data-tab="workout" class="on">🏋️ Workout</button>
-    <button type="button" data-tab="diet">🍛 Diet Dost</button>
-    <button type="button" data-tab="lens">📷 Gym Lens</button>
-    <button type="button" data-tab="history">📅 History <span id="tab-streak" class="streak-chip"></span></button>
-  </nav>
-
-  <div id="tab-workout">
 
   <!-- Who is it for -->
   <section>
@@ -535,6 +607,55 @@
 <script src="/static/demos.js"></script>
 <script src="/static/spotter-core.js"></script>
 <script src="/static/spotter.js"></script>
+<!-- Sign in / sign up -->
+<div id="auth" class="auth hidden" role="dialog" aria-label="Sign in">
+  <div class="auth-card">
+    <div class="db3d big" id="auth-db" aria-hidden="true"></div>
+    <h1 class="auth-title">Akhada <span>AI</span></h1>
+    <p class="auth-sub">Your coach. Your language. Your progress, on every device.</p>
+    <div class="seg auth-tabs" id="auth-tabs">
+      <button type="button" data-v="login" class="on">Log in</button>
+      <button type="button" data-v="register">Sign up</button>
+    </div>
+    <form id="auth-form" autocomplete="on" novalidate>
+      <label>Username
+        <input id="au-user" name="username" autocomplete="username" maxlength="20" spellcheck="false" autocapitalize="none" required>
+      </label>
+      <p class="au-hint" id="au-user-hint"></p>
+      <label>Password
+        <span class="pw-wrap">
+          <input id="au-pass" name="password" type="password" autocomplete="current-password" maxlength="64" required>
+          <button type="button" class="pw-eye" id="au-eye" aria-label="Show password">👁️</button>
+        </span>
+      </label>
+      <ul class="pw-rules hidden" id="au-rules"></ul>
+      <label class="hidden" id="au-pass2-wrap">Confirm password
+        <input id="au-pass2" type="password" autocomplete="new-password" maxlength="64">
+      </label>
+      <p class="au-error hidden" id="au-error"></p>
+      <button type="submit" class="go" id="au-go">Log in ▶</button>
+    </form>
+    <button type="button" class="link-btn" id="au-guest">Just look around (no account) →</button>
+    <p class="auth-fine">Passwords are stored only as a salted scrypt hash. Voice recordings never leave your browser.</p>
+  </div>
+</div>
+
+<!-- First-time tour: the coach explains the app in chat bubbles -->
+<div id="tour" class="tour hidden" aria-live="polite">
+  <div class="tour-ring" id="tour-ring"></div>
+  <div class="tour-bubble" id="tour-bubble" role="dialog">
+    <div class="tour-who"><span id="tour-emoji">👵</span><b id="tour-coach"></b><small id="tour-step"></small></div>
+    <p id="tour-text"></p>
+    <div class="tour-btns">
+      <button type="button" class="link-btn" id="tour-skip">Skip</button>
+      <button type="button" class="qr-go" id="tour-next">Next ›</button>
+    </div>
+  </div>
+</div>
+
 <script src="/static/app.js"></script>
+<script src="/static/home.js"></script>
+<script src="/static/tour.js"></script>
+<script src="/static/auth.js"></script>
 </body>
 </html>
