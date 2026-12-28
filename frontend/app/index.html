@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Akhada AI · Your coach, your language</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏋️</text></svg>">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1a0f0a">
+<link rel="apple-touch-icon" href="/static/icons/icon-192.png">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -23,6 +26,7 @@
       <div class="acct-menu hidden" id="acct-menu" role="menu">
         <div class="acct-name" id="acct-name"></div>
         <button type="button" role="menuitem" id="acct-tour">🧭 Replay the tour</button>
+        <button type="button" role="menuitem" id="acct-install" class="hidden">📲 Install the app</button>
         <button type="button" role="menuitem" id="acct-login" class="hidden">🔑 Log in or sign up</button>
         <button type="button" role="menuitem" id="acct-logout">↪ Log out</button>
       </div>
@@ -539,6 +543,54 @@
         <button type="button" class="go" id="sp-start">📹 Start</button>
       </div>
     </section>
+
+    <!-- Gym tools -->
+    <section id="gym-tools">
+      <div class="section-title">🧰 Gym tools: equipment library</div>
+      <p class="note">Tap any equipment to see its moves. Tick what you have, then plan with only that.</p>
+      <div class="eq-grid" id="eq-grid"></div>
+      <div class="eq-mine-row">
+        <span class="note" id="eq-mine"></span>
+        <button type="button" class="primary" id="eq-use">Plan with my gym ▶</button>
+      </div>
+
+      <div class="tools2">
+        <div class="panel card3d">
+          <div class="section-title">🏋️ Plate calculator</div>
+          <div class="pc-row">
+            <label>Target <input type="number" id="pc-kg" value="60" min="0" max="500" step="2.5" inputmode="decimal"> kg</label>
+            <label>Bar <select id="pc-bar"><option value="20" selected>20 kg</option><option value="15">15 kg</option><option value="10">10 kg</option><option value="0">none</option></select></label>
+          </div>
+          <div class="pc-steps" id="pc-steps"><button type="button" data-d="-5">−5</button><button type="button" data-d="-2.5">−2.5</button><button type="button" data-d="2.5">+2.5</button><button type="button" data-d="5">+5</button></div>
+          <div id="pc-out"></div>
+        </div>
+        <div class="panel card3d">
+          <div class="section-title">📈 1 rep max</div>
+          <div class="pc-row">
+            <label>Weight <input type="number" id="rm-kg" value="40" min="0" max="500" step="2.5" inputmode="decimal"> kg</label>
+            <label>Reps <input type="number" id="rm-reps" value="8" min="1" max="20" inputmode="numeric"></label>
+          </div>
+          <div id="rm-out"></div>
+        </div>
+      </div>
+    </section>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="gym-defs">
+      <linearGradient id="gm-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f4"/><stop offset=".5" stop-color="#9a9a9a"/><stop offset="1" stop-color="#5a5a5a"/></linearGradient>
+      <linearGradient id="gm-plate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#1c1c1c"/></linearGradient>
+      <linearGradient id="gm-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04d"/><stop offset="1" stop-color="#c2410c"/></linearGradient>
+    </defs></svg>
+  </div>
+
+  <!-- equipment sheet -->
+  <div id="eq-sheet" class="eq-sheet hidden" role="dialog" aria-label="Equipment moves">
+    <div class="eq-sheet-card">
+      <div class="eq-sheet-head"><h3 id="eq-title"></h3><button type="button" class="ghost small" id="eq-close" aria-label="Close">✕</button></div>
+      <p class="note" id="eq-tip"></p>
+      <div class="seg wrap eq-moves" id="eq-moves"></div>
+      <div class="demo eq-demo" id="eq-demo"></div>
+      <p class="eq-now" id="eq-now"></p>
+    </div>
   </div>
 
   <!-- AI Spotter overlay -->
@@ -564,6 +616,17 @@
         <div class="streak-label">day streak 🔥</div>
         <div class="note" id="h-summary"></div>
       </div>
+    </section>
+    <section class="panel">
+      <div class="section-title">🏅 Personal records</div>
+      <div id="pr-list"></div>
+      <form class="pr-form" id="pr-form">
+        <input id="pr-ex" placeholder="Exercise, e.g. Bench press" maxlength="40" list="pr-names" required>
+        <datalist id="pr-names"><option>Bench press</option><option>Back squat</option><option>Deadlift</option><option>Shoulder press</option><option>Lat pulldown</option><option>Leg press</option><option>Dumbbell curl</option></datalist>
+        <input id="pr-kg" type="number" placeholder="kg" min="0.5" max="500" step="0.5" inputmode="decimal" required>
+        <input id="pr-reps" type="number" placeholder="reps" min="1" max="50" inputmode="numeric" required>
+        <button type="submit" class="primary">Log</button>
+      </form>
     </section>
     <section class="panel week-card">
       <div class="week-btns">
@@ -655,6 +718,7 @@
 
 <script src="/static/app.js"></script>
 <script src="/static/home.js"></script>
+<script src="/static/gym.js"></script>
 <script src="/static/tour.js"></script>
 <script src="/static/auth.js"></script>
 </body>

@@ -99,6 +99,9 @@
     { id: "parent", ic: "👩‍🦳", name: "Family hero", how: "A parent workout", ok: () => state.history.some((h) => h.for_parent && h.completed) },
     { id: "report", ic: "📄", name: "Health smart", how: "Read a health report", ok: () => state.stats.report > 0 },
     { id: "week", ic: "🎙️", name: "Self-aware", how: "Hear a weekly report", ok: () => state.stats.week > 0 },
+    { id: "pr", ic: "🏅", name: "PR breaker", how: "Set a personal record", ok: () => state.stats.pr > 0 },
+    { id: "gym", ic: "🧰", name: "Gym set up", how: "Add your equipment", ok: () => (state.myGym || []).length > 0 },
+    { id: "goal", ic: "🎯", name: "Goal getter", how: "Hit your weekly goal", ok: () => thisWeek().length >= (state.weekGoal || 4) },
   ];
   const totalMinutes = () => mine().filter((h) => h.completed).reduce((a, h) => a + (h.duration_min || 0), 0);
 
@@ -176,6 +179,7 @@
     $("hm-body-note").textContent = top.length ? `Most worked: ${top.slice(0, 2).join(", ")}.` : "Train this week and your muscles light up here.";
 
     const got = BADGES.filter((b) => b.ok());
+    celebrate(got);
     $("hm-badge-count").textContent = `${got.length}/${BADGES.length}`;
     $("hm-badges").innerHTML = BADGES.map((b) => {
       const ok = got.includes(b);
@@ -196,6 +200,45 @@
     if (go === "spotter") { showTab("lens"); setTimeout(() => $("sp-start")?.scrollIntoView({ behavior: "smooth", block: "center" }), 200); return; }
     showTab(go);
   });
+
+  // ---------- celebrations ----------
+  function confetti() {
+    if (reduceMotion()) return;
+    const c = document.createElement("canvas");
+    c.className = "confetti"; c.width = innerWidth; c.height = innerHeight;
+    document.body.appendChild(c);
+    const g = c.getContext("2d"), colors = ["#ff8c1a", "#ffd166", "#4caf7a", "#ef476f", "#fff3e0", "#7c4dff"];
+    const bits = Array.from({ length: 140 }, () => ({
+      x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - 0.5) * 14, vy: Math.random() * -14 - 4,
+      r: Math.random() * 6 + 4, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4, c: colors[Math.random() * colors.length | 0] }));
+    const t0 = performance.now();
+    (function frame(t) {
+      g.clearRect(0, 0, c.width, c.height);
+      for (const b of bits) {
+        b.vy += 0.35; b.x += b.vx; b.y += b.vy; b.a += b.va;
+        g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = b.c; g.fillRect(-b.r / 2, -b.r / 4, b.r, b.r / 2); g.restore();
+      }
+      if (t - t0 < 2600) requestAnimationFrame(frame); else c.remove();
+    })(t0);
+    navigator.vibrate?.([30, 40, 30]);
+  }
+  function toast(text) {
+    const t = document.createElement("div");
+    t.className = "toast"; t.textContent = text; t.setAttribute("role", "status");
+    document.body.appendChild(t);
+    setTimeout(() => t.classList.add("out"), 2800);
+    setTimeout(() => t.remove(), 3300);
+  }
+  // Confetti once per newly earned badge. The first time, just remember what's already earned.
+  function celebrate(got) {
+    const ids = got.map((b) => b.id);
+    if (!Array.isArray(state.badgesSeen)) { state.badgesSeen = ids; save(); return; }
+    const fresh = got.filter((b) => !state.badgesSeen.includes(b.id));
+    if (!fresh.length) return;
+    state.badgesSeen = [...state.badgesSeen, ...fresh.map((b) => b.id)]; save();
+    confetti(); toast(`${fresh[0].ic} New badge: ${fresh[0].name}!`);
+  }
+  window.AkhadaFx = { confetti, toast };
 
   window.renderHome = renderHome;
   window.AkhadaHome = { dumbbell, tilt };

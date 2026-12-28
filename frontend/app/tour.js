@@ -7,13 +7,14 @@
     { tab: "home", sel: "#hm-hero", text: (n, c) => `Namaste${n ? ` ${n}` : ""}! I'm ${c}, your coach. Let me show you around. It takes 30 seconds.` },
     { tab: "home", sel: "#hm-stats", text: () => "Your streak, your weekly goal and your minutes. Tap the ring to set how many workouts you want each week." },
     { tab: "home", sel: "#hm-today", text: () => "Every day I suggest one workout for you: a comeback after a break, something gentle on a fasting day, or the muscles you've skipped." },
-    { tab: "home", sel: "#hm-body-card", text: () => "The muscles you trained this week light up here. Badges sit next to them. Can you collect all 12?" },
+    { tab: "home", sel: "#hm-body-card", text: () => "The muscles you trained this week light up here. Badges sit next to them. Can you collect them all?" },
     { tab: "workout", sel: "#coaches", text: () => "Pick your coach here. Tap ▶ hear to listen first, or create your own coach, even in your own voice." },
     { tab: "workout", sel: ".say", text: () => "Then just say your goal: “aaj leg day, 15 minute, ghar pe”. I fill in the rest and talk you through every set." },
     { tab: "workout", sel: "#quick-row", text: () => "No time? A 3-minute chai-break works in the kitchen or at the office." },
     { tab: "diet", sel: "#tabs [data-tab=diet]", text: () => "Diet Dost: snap your thali or just say what you ate, and I tell you the calories and protein." },
-    { tab: "lens", sel: "#tabs [data-tab=lens]", text: () => "Gym Lens: photograph or name any gym machine. I explain it and show you a demo." },
-    { tab: "history", sel: "#tabs [data-tab=history]", text: () => "Progress: hear my weekly report on you, and share your streak card with friends." },
+    { tab: "lens", sel: "#tabs [data-tab=lens]", text: () => "Gym Lens: photograph or name any gym machine. I explain it and show you a demo you can turn 360°: side, front, back or from above." },
+    { tab: "lens", sel: "#gym-tools", text: () => "Gym tools: tap any equipment to see the moves, tick what you have for “My gym”, and use the plate calculator and 1RM estimator." },
+    { tab: "history", sel: "#tabs [data-tab=history]", text: () => "Progress: your personal records, my weekly report on you, and a streak card to share with friends." },
     { tab: "home", sel: "#acct", text: () => "Everything is saved to your account. You can replay this tour from here anytime. Chalo, let's begin! 💪" },
   ];
 

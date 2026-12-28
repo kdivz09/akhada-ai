@@ -57,6 +57,11 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 | 🪔 | **Vrat / Roza mode** | Fasting today? The plan goes gentle (no HIIT, no heavy lifting), the coach reminds you about water and dizziness, a roza workout is timed around iftar, Prism knows you're fasting, and Diet Dost has a vrat / roza goal. |
 | 🍛 | **Diet Dost** | Snap your thali, **or type or say what you ate** (*"2 roti, ek katori dal"*). Each dish is identified with calories and protein, and your coach gives you a spoken tip. |
 | 📷 | **Gym Lens** | New to the gym? Photograph any machine, **or type or say its name**. It's named, you get how-to steps and common mistakes, and a **demo player** (▶ play, ⏸ pause, ↺ replay, slow motion) shows the move with each step as a caption while your coach explains it. |
+| 🔄 | **360° exercise demos** | Every stick-figure demo can be turned: tap **Side / Front / Back / Top**, drag to rotate, or press **⟳ 360°** to spin it. The far-side limbs dim so you always see which arm or leg is which. |
+| 🧰 | **Gym tools** | An **equipment library** (dumbbells, barbell, kettlebell, band, bench, mat, chair, leg press, lat pulldown, cable row, treadmill, bike) with 3D-style icons: tap one to see its moves. Tick what you own for **My gym** and plans use only that. Plus a **plate calculator** that draws the loaded bar, and a **1 rep max** estimator with a training-weight table. |
+| 🏅 | **Personal records** | Lifts you say during a workout (*"10 reps, 40 kilo"*) or type in become PRs, ranked by estimated 1RM. A new record gets confetti. |
+| ⏱️ | **Rest timer ring** | Rest between sets counts down on a ring, beeps for the last 3 seconds and vibrates your phone when it's time to go. |
+| 📲 | **Install it like an app** | Add Akhada to your home screen from the account menu. It opens full screen and the app shell works offline. |
 | 🏠 | **Room scan** | Photograph your room, gym or park and the builder fills in the equipment it can see. |
 | ☕ | **Chai-break workouts** | No time? One tap gives a 3-minute routine for the **kitchen** (standing, use the counter), the **office** (quiet, no sweat) or anywhere, in your daily clothes. |
 | 🙏 | **Comeback coach** | Missed a few days? Instead of a broken streak and guilt, your coach welcomes you back with an easy 10-minute restart and one rule: *never miss twice*. |
@@ -79,6 +84,10 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 | <img src="docs/screenshots/10-comeback-chai.png" width="400" alt="Comeback banner and chai-break buttons"> | <img src="docs/screenshots/09-share-card.png" width="300" alt="Shareable progress card"> |
 | **Voice-only mode for parents** | **Home dashboard: streak, goal, muscle map, badges** |
 | <img src="docs/screenshots/11-voice-only-parent.png" width="300" alt="Voice-only parent mode in Tamil"> | <img src="docs/screenshots/14-home-dashboard.png" width="300" alt="Home dashboard"> |
+| **Gym tools: equipment library and My gym** | **Plate calculator and 1 rep max** |
+| <img src="docs/screenshots/15-gym-tools.png" width="300" alt="Equipment library"> | <img src="docs/screenshots/17-plate-calculator.png" width="300" alt="Plate calculator and 1RM"> |
+| **Personal records** | |
+| <img src="docs/screenshots/18-personal-records.png" width="300" alt="Personal records"> | |
 | **Sign up with a live password checklist** | **The coach's welcome tour** |
 | <img src="docs/screenshots/12-sign-up.png" width="300" alt="Sign-up screen"> | <img src="docs/screenshots/13-welcome-tour.png" width="300" alt="Welcome tour chat bubble"> |
 | **Gym Lens with demo player** | **Diet Dost** |
@@ -87,6 +96,10 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 **Exercise demos:** 25 animated moves, gym machines included. Orange shows the working muscles.
 
 <img src="docs/screenshots/08-exercise-demos.png" alt="Ten of the animated exercise demos">
+
+**Turn any demo 360°: side, front, back and from above**
+
+<img src="docs/screenshots/16-360-view.png" alt="The same bicep curl demo from the side, front, back and above">
 
 ## 🛠️ Sarvam at the heart of every step
 
@@ -169,7 +182,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-71 offline tests cover text chunking for Bulbul's 500-character limit, tag handling, coaches and own-voice coaches, prompt building, health-report rules, hands-free commands, API input limits, caching and the rate limiter, the Token Factory model fallback, and blank model replies, chai-break / air / comeback / fasting prompts, weekly stats, the voice-only line list, and accounts (password and username rules, hashing, unique usernames in any case, the login lockout, and that one user can't see another's data). The AI Spotter's rep counter is tested in Node with synthetic poses (full reps, half reps, too-fast reps, out of frame). No API key is needed.
+73 offline tests cover text chunking for Bulbul's 500-character limit, tag handling, coaches and own-voice coaches, prompt building, health-report rules, hands-free commands, API input limits, caching and the rate limiter, the Token Factory model fallback, and blank model replies, chai-break / air / comeback / fasting prompts, weekly stats, the voice-only line list, and accounts (password and username rules, hashing, unique usernames in any case, the login lockout, and that one user can't see another's data), and the installable-app files. The AI Spotter's rep counter is tested in Node with synthetic poses (full reps, half reps, too-fast reps, out of frame). No API key is needed.
 
 ## 📁 Project structure
 
@@ -194,7 +207,8 @@ akhada-ai/
 │   └── examples/           # runnable demos (all 11 languages) + a fictional sample report
 ├── frontend/app/           # the web app (no build step); demos.js = animated moves,
 │                           # spotter*.js = AI Spotter, home.js = dashboard,
-│                           # auth.js = sign-in + sync, tour.js = welcome tour
+│                           # auth.js = sign-in + sync, tour.js = welcome tour,
+│                           # gym.js = equipment library, plates, 1RM, PRs; sw.js = offline
 ├── tests/                  # pytest, offline
 ├── docs/                   # architecture, roadmap, screenshots/
 └── render.yaml             # deploy config

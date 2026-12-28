@@ -232,70 +232,124 @@
   const FRONT = new Set(["jack", "press", "stretch"]);   // seen from the front: no single facing direction
   const GROUP = { upper: [0, 6], fore: [1, 7], thigh: [2, 8], shin: [3, 9], torso: [5] };
 
+  // ---------- 3D view ----------
+  // Poses are drawn side-on (x = forward, y = up). Each joint also gets a
+  // sideways depth (left limbs nearer, right limbs farther), so the figure can
+  // be turned to any angle and seen from the front, back, side or above.
+  // Front-on moves (jack, press, stretch) use x as the sideways axis instead.
+  const LAT = { head: 0, neck: 0, hip: 0, lElbow: 15, lHand: 17, rElbow: -15, rHand: -17, lKnee: 9, lFoot: 10, rKnee: -9, rFoot: -10 };
+  const DEG = Math.PI / 180;
+  const VIEWS = { side: [90, 0], front: [0, 0], back: [180, 0], top: [55, 62] };   // [yaw from facing the viewer, pitch]
+
   // Build the figure in `el`; returns draw(t) for time t in ms.
   function makeFigure(el, key, extraHtml = "") {
     const move = MOVES[key];
     const [work, phases] = INFO[key] || ["", []];
     const working = new Set(work.split(" ").filter(Boolean).flatMap((g) => GROUP[g] || []));
     const props = (move.props || []).filter((p) => PROPS[p]).map((p) => PROPS[p]).join("");
-    const cls = (i, b) => [b[1].startsWith("r") ? "far" : "", i === 5 ? "torso" : "", working.has(i) ? "work" : ""].filter(Boolean).join(" ");
-    const lines = BONES.map((b, i) => `<line data-b="${i}" class="${cls(i, b)}"/>`).join("");
-    // faint "ghost" of where the move ends, so the range of motion is visible
-    const end = move.poses[1] || move.poses[0];
-    const ghost = BONES.map(([j1, j2]) => `<line x1="${end[j1][0]}" y1="${end[j1][1]}" x2="${end[j2][0]}" y2="${end[j2][1]}"/>`).join("")
-      + `<circle cx="${end.head[0]}" cy="${end.head[1]}" r="12"/>`;
+    const isFront = FRONT.has(key);
+    const sided = (i, b) => b[1].startsWith("r") || b[1].startsWith("l");
+    const cls = (i) => [i === 5 ? "torso" : "", working.has(i) ? "work" : ""].filter(Boolean).join(" ");
+    const lines = BONES.map((b, i) => `<line data-b="${i}" class="${cls(i)}"/>`).join("");
+    const ghostLines = BONES.map((_, i) => `<line data-g="${i}"/>`).join("") + '<circle r="12" data-gh="1"/>';
     const held = (move.props || []).some((p) => p === "dumbbells" || p === "bar");
     const bells = held ? '<rect data-d="l" class="bell" width="18" height="8" rx="2"/><rect data-d="r" class="bell far" width="18" height="8" rx="2"/>' : "";
     const dots = ["lElbow", "lHand", "lKnee", "lFoot"].map((j) => `<circle class="joint" r="3.5" data-j="${j}"/>`).join("");
+    const viewBar = `<div class="view-bar" role="group" aria-label="Camera angle">
+        ${["side", "front", "back", "top"].map((v) => `<button type="button" data-view="${v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}
+        <button type="button" data-view="spin" title="Turn all the way round">⟳ 360°</button></div>`;
     el.innerHTML = `
-      <svg viewBox="0 0 200 200" class="demo-svg" role="img" aria-label="${move.label} demo">
+      <svg viewBox="0 0 200 200" class="demo-svg" role="img" aria-label="${move.label} demo. Drag to turn.">
         <defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/>
           <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+        <ellipse class="ground-disc" cx="100" cy="190" rx="66" ry="2"/>
         <ellipse class="shadow" cx="100" cy="191" rx="34" ry="4"/>
-        <line x1="10" y1="190" x2="190" y2="190" class="ground"/>
-        ${props}
-        <g class="ghost">${ghost}</g>
-        <g class="fig">${lines}${dots}<circle r="12" class="head" data-head="1"/><circle r="2.2" class="eye" data-eye="1"/>${FRONT.has(key) ? '<circle r="2.2" class="eye" data-eye2="1"/>' : ""}</g>
+        <g class="props">${props}</g>
+        <g class="ghost">${ghostLines}</g>
+        <g class="fig">${lines}${dots}<circle r="12" class="head" data-head="1"/><circle r="2.2" class="eye" data-eye="1"/><circle r="2.2" class="eye" data-eye2="1"/></g>
         ${bells}
       </svg>
+      ${viewBar}
       ${phases.length ? '<div class="demo-phase" data-phase="1"></div>' : ""}
-      <div class="demo-label">${move.label}${work ? ` · <span class="work-key">orange = working</span>` : ""}</div>${extraHtml}`;
+      <div class="demo-label">${move.label}${work ? ` · <span class="work-key">orange = working</span>` : ""}<span class="drag-hint"> · drag to turn</span></div>${extraHtml}`;
     const svg = el.querySelector("svg");
-    const lineEls = [...svg.querySelectorAll("[data-b]")];
+    const lineEls = [...svg.querySelectorAll("[data-b]")], ghostEls = [...svg.querySelectorAll("[data-g]")];
+    const ghostHead = svg.querySelector("[data-gh]");
     const head = svg.querySelector("[data-head]"), eye = svg.querySelector("[data-eye]"), eye2 = svg.querySelector("[data-eye2]");
-    const phaseEl = el.querySelector("[data-phase]"), shadow = svg.querySelector(".shadow");
+    const phaseEl = el.querySelector("[data-phase]"), shadow = svg.querySelector(".shadow"), ground = svg.querySelector(".ground-disc");
+    const propsEl = svg.querySelector(".props");
     const jointEls = [...svg.querySelectorAll("[data-j]")];
     const bl = svg.querySelector('[data-d="l"]'), br = svg.querySelector('[data-d="r"]');
     const period = move.period || 2200;
     const poses = move.poses;
-    let lastPhase = -1;
+    let lastPhase = -1, lastT = 0;
+
+    // Camera. `facing` is the yaw at which the figure looks straight at you.
+    const facing = isFront ? 90 : -90;
+    const view = { yaw: (isFront ? 0 : 90) + facing, pitch: 0, name: isFront ? "front" : "side" };
+    const home = { yaw: view.yaw, pitch: 0 };
+    const to3 = (j, p) => (isFront ? [0, p[1], p[0] - 100] : [p[0] - 100, p[1], LAT[j]]);   // [forward, up, sideways]
+    function proj([f, y, l]) {
+      const c = Math.cos(view.yaw * DEG), s = Math.sin(view.yaw * DEG), cp = Math.cos(view.pitch * DEG), sp = Math.sin(view.pitch * DEG);
+      const d = -f * s + l * c;   // towards you
+      return [100 + f * c + l * s, 112 + (y - 112) * cp + d * sp, d];
+    }
+
+    function drawGhost() {
+      const end = poses[1] || poses[0];
+      const q = {};
+      for (const j of Object.keys(end)) q[j] = proj(to3(j, end[j]));
+      BONES.forEach(([j1, j2], k) => {
+        const g = ghostEls[k];
+        g.setAttribute("x1", q[j1][0]); g.setAttribute("y1", q[j1][1]); g.setAttribute("x2", q[j2][0]); g.setAttribute("y2", q[j2][1]);
+      });
+      ghostHead.setAttribute("cx", q.head[0]); ghostHead.setAttribute("cy", q.head[1]);
+      const sp = Math.sin(view.pitch * DEG), gy = 112 + (190 - 112) * Math.cos(view.pitch * DEG);
+      ground.setAttribute("cy", gy); ground.setAttribute("ry", 2 + 56 * sp);
+      propsEl.style.opacity = Math.abs(view.yaw - home.yaw) < 1 && view.pitch === 0 ? 1 : 0;
+      el.querySelectorAll(".view-bar [data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === view.name));
+    }
 
     function draw(t) {
+      lastT = t;
       const n = poses.length;
       const phase = ((t % period) + period) % period / period * n;   // walk through poses, then back to the first
       const i = Math.floor(phase) % n, f = phase - Math.floor(phase);
       const ease = (1 - Math.cos(Math.PI * f)) / 2;
       const a = poses[i], b = poses[(i + 1) % n];
-      const at = (j) => [a[j][0] + (b[j][0] - a[j][0]) * ease, a[j][1] + (b[j][1] - a[j][1]) * ease];
+      const at2 = (j) => [a[j][0] + (b[j][0] - a[j][0]) * ease, a[j][1] + (b[j][1] - a[j][1]) * ease];
+      const cache = {};
+      const at = (j) => (cache[j] ||= proj(to3(j, at2(j))));
       BONES.forEach(([j1, j2], k) => {
         const p1 = at(j1), p2 = at(j2);
         const ln = lineEls[k];
         ln.setAttribute("x1", p1[0]); ln.setAttribute("y1", p1[1]);
         ln.setAttribute("x2", p2[0]); ln.setAttribute("y2", p2[1]);
+        ln.classList.toggle("far", sided(k, BONES[k]) && (p1[2] + p2[2]) / 2 < -3);   // the limb behind is dimmer
       });
-      const h = at("head"), hip = at("hip");
+      const h = at("head");
       head.setAttribute("cx", h[0]); head.setAttribute("cy", h[1]);
-      // eye: towards the facing side (right), square to the spine
-      const ux = h[0] - hip[0], uy = h[1] - hip[1], len = Math.hypot(ux, uy) || 1;
-      const up = [ux / len, uy / len], face = [-up[1], up[0]];
-      if (eye2) {
-        eye.setAttribute("cx", h[0] - 4); eye.setAttribute("cy", h[1] - 1);
-        eye2.setAttribute("cx", h[0] + 4); eye2.setAttribute("cy", h[1] - 1);
-      } else {
-        eye.setAttribute("cx", h[0] + face[0] * 6 + up[0] * 2); eye.setAttribute("cy", h[1] + face[1] * 6 + up[1] * 2);
+      // Eyes sit on the face: hidden when the figure looks away from you.
+      let faceDir, eyes;
+      if (isFront) { faceDir = [-1, 0, 0]; eyes = [[-6, -1, -4], [-6, -1, 4]]; }
+      else {
+        const h2 = at2("head"), hip2 = at2("hip");
+        const ux = h2[0] - hip2[0], uy = h2[1] - hip2[1], len = Math.hypot(ux, uy) || 1;
+        const up = [ux / len, uy / len], fc = [-up[1], up[0]];
+        faceDir = [fc[0], fc[1], 0];
+        eyes = [[fc[0] * 6 + up[0] * 2, fc[1] * 6 + up[1] * 2, 3.5], [fc[0] * 6 + up[0] * 2, fc[1] * 6 + up[1] * 2, -3.5]];
       }
+      const h3 = to3("head", at2("head"));
+      const towards = proj([faceDir[0], 112 + faceDir[1], faceDir[2]])[2] - proj([0, 112, 0])[2];
+      [eye, eye2].forEach((e, k) => {
+        const q = proj([h3[0] + eyes[k][0], h3[1] + eyes[k][1], h3[2] + eyes[k][2]]);
+        e.setAttribute("cx", q[0]); e.setAttribute("cy", q[1]);
+        e.style.opacity = towards > -0.2 && (k === 0 || isFront || Math.abs(towards) > 0.3) ? 1 : 0;
+      });
       jointEls.forEach((c) => { const q = at(c.dataset.j); c.setAttribute("cx", q[0]); c.setAttribute("cy", q[1]); });
-      shadow.setAttribute("cx", (at("lFoot")[0] + at("rFoot")[0] + hip[0]) / 3);
+      const gy = 112 + (190 - 112) * Math.cos(view.pitch * DEG);
+      shadow.setAttribute("cx", (at("lFoot")[0] + at("rFoot")[0] + at("hip")[0]) / 3);
+      shadow.setAttribute("cy", gy + 1); shadow.setAttribute("ry", 4 + 26 * Math.sin(view.pitch * DEG));
       if (bl) {
         const l = at("lHand"), r = at("rHand");
         bl.setAttribute("x", l[0] - 9); bl.setAttribute("y", l[1] - 4);
@@ -303,7 +357,54 @@
       }
       if (phaseEl && i !== lastPhase) { lastPhase = i; phaseEl.textContent = phases[i % phases.length] || ""; }
     }
-    return { draw, period, move };
+
+    // ---- camera controls: buttons, drag, 360° spin ----
+    let spin = 0, spinLast = 0;
+    const redraw = () => { drawGhost(); draw(lastT); };
+    function stopSpin() { cancelAnimationFrame(spin); spin = 0; el.querySelector('[data-view="spin"]')?.classList.remove("on"); }
+    function setView(name) {
+      stopSpin();
+      const [y, p] = VIEWS[name];
+      // turn the short way round to the new angle, animated
+      const from = { ...view }, to = { yaw: facing + y, pitch: p };
+      let dy = ((to.yaw - from.yaw) % 360 + 540) % 360 - 180;
+      view.name = name;
+      const t0 = performance.now();
+      const step = (now) => {
+        const k = Math.min((now - t0) / 450, 1), e = (1 - Math.cos(Math.PI * k)) / 2;
+        view.yaw = from.yaw + dy * e; view.pitch = from.pitch + (to.pitch - from.pitch) * e;
+        redraw();
+        if (k < 1 && el.isConnected) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+    el.querySelector(".view-bar").addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.view !== "spin") return setView(b.dataset.view);
+      if (spin) return stopSpin();
+      b.classList.add("on"); view.name = "spin"; spinLast = performance.now();
+      el.querySelectorAll(".view-bar [data-view]").forEach((x) => x.classList.toggle("on", x === b));
+      const turn = (now) => {
+        view.yaw += (now - spinLast) * 0.065; spinLast = now;   // one turn in ~5.5 s
+        redraw();
+        if (spin && el.isConnected) spin = requestAnimationFrame(turn);
+      };
+      spin = requestAnimationFrame(turn);
+    });
+    let drag = null;
+    svg.addEventListener("pointerdown", (e) => { stopSpin(); drag = { x: e.clientX, y: e.clientY }; svg.setPointerCapture(e.pointerId); });
+    svg.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      view.yaw -= (e.clientX - drag.x) * 0.9;
+      view.pitch = Math.max(-10, Math.min(80, view.pitch + (e.clientY - drag.y) * 0.6));
+      drag = { x: e.clientX, y: e.clientY }; view.name = "";
+      redraw();
+    });
+    const endDrag = () => { drag = null; };
+    svg.addEventListener("pointerup", endDrag); svg.addEventListener("pointercancel", endDrag);
+
+    drawGhost();
+    return { draw, period, move, setView };
   }
 
   let raf = 0;

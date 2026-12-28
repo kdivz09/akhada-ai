@@ -821,4 +821,15 @@ def index():
     return FileResponse(FRONTEND / "index.html")
 
 
+# Installable app: the service worker must be served from the root to cover the whole site.
+@app.get("/sw.js")
+def service_worker():
+    return FileResponse(FRONTEND / "sw.js", media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/manifest.webmanifest")
+def manifest():
+    return FileResponse(FRONTEND / "manifest.webmanifest", media_type="application/manifest+json")
+
+
 app.mount("/static", StaticFiles(directory=FRONTEND), name="static")

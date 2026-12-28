@@ -192,5 +192,18 @@
     $("au-user").focus();
   }
 
+  // ---------- install as an app ----------
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; $("acct-install").classList.remove("hidden"); });
+  $("acct-install").onclick = async () => {
+    $("acct-menu").classList.add("hidden");
+    if (!installEvt) return;
+    installEvt.prompt(); await installEvt.userChoice.catch(() => {});
+    installEvt = null; $("acct-install").classList.add("hidden");
+  };
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  }
+
   boot();
 })();

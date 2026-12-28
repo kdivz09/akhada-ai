@@ -37,7 +37,10 @@ const DEFAULTS = {
   air: null,           // {at, text, bad, summary}: last air and weather check (no location is stored)
   weekGoal: 4,         // workouts per week (Home ring)
   bestStreak: 0,
-  stats: { lens: 0, diet: 0, chai: 0, week: 0, report: 0, comeback: 0, share: 0 },   // for badges
+  stats: { lens: 0, diet: 0, chai: 0, week: 0, report: 0, comeback: 0, share: 0, pr: 0 },   // for badges
+  badgesSeen: null,    // badge ids already celebrated
+  myGym: [],           // equipment ids ticked in the Gym tools library
+  lifts: [],           // {exercise, kg, reps, date} typed in for personal records
   tourDone: false,
 };
 
@@ -64,7 +67,7 @@ function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
   window.onSaved?.();   // signed in: sync to the account (auth.js)
 }
-function bump(key) { state.stats[key] = (state.stats[key] || 0) + 1; save(); }
+function bump(key) { state.stats[key] = (state.stats[key] || 0) + 1; save(); window.renderHome?.(); }
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -518,7 +521,10 @@ function renderGuided() {
   }
   $("g-demo").classList.toggle("hidden", !demoKey || demoSeg?.type === "message");
   $("g-timer").classList.toggle("hidden", G.phase !== "rest");
-  $("g-timer").textContent = `${G.left}s`;
+  const len = 2 * Math.PI * 44, frac = G.restTotal ? Math.max(G.left, 0) / G.restTotal : 0;
+  $("g-timer").innerHTML = `<svg viewBox="0 0 100 100" class="rest-ring"><circle cx="50" cy="50" r="44" class="ring-bg"/>
+    <circle cx="50" cy="50" r="44" class="ring-fg" style="stroke-dasharray:${len};stroke-dashoffset:${len * (1 - frac)}"/></svg><b>${G.left}</b><small>rest</small>`;
+  $("g-timer").classList.toggle("ending", G.left <= 3);
 
   $("g-start").classList.toggle("hidden", !(G.phase === "idle" || G.phase === "finished"));
   $("g-start").textContent = G.phase === "finished" ? "↺ Do it again" : "▶ Start workout";
@@ -574,14 +580,14 @@ function setDone() {
 }
 
 function startRest(seconds) {
-  G.phase = "rest"; G.left = seconds; G.paused = false;
+  G.phase = "rest"; G.left = seconds; G.restTotal = seconds; G.paused = false;
   renderGuided();
   clearInterval(G.timer);
   G.timer = setInterval(() => {
     if (G.paused) return;
     G.left -= 1;
     if (G.left <= 3 && G.left > 0) beep(660, 120);
-    if (G.left <= 0) { clearInterval(G.timer); beep(990, 300); G.set += 1; G.phase = "set"; }
+    if (G.left <= 0) { clearInterval(G.timer); beep(990, 300); navigator.vibrate?.([200, 80, 200]); G.set += 1; G.phase = "set"; }
     renderGuided();
   }, 1000);
 }
@@ -1227,7 +1233,8 @@ function showTab(name, { scroll = true } = {}) {
   if (location.hash.slice(1) !== name) history.replaceState(null, "", `#${name}`);
   if (name === "history") renderHistory();
   if (name === "home") window.renderHome?.();
-  if (name === "lens") window.AkhadaSpotter?.preload();
+  if (name === "lens") { window.AkhadaSpotter?.preload(); window.AkhadaGym?.renderAll(); }
+  if (name === "history") window.AkhadaGym?.renderPRs();
   if (scroll) window.scrollTo({ top: 0, behavior: "smooth" });
 }
 $("tabs").addEventListener("click", (e) => {
