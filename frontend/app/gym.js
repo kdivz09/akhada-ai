@@ -155,9 +155,9 @@
   function renderPRs() {
     const r = records();
     $("pr-list").innerHTML = r.length ? r.map((x) => `
-      <div class="pr-row"><span class="pr-medal">🏅</span><div><b>${esc(x.exercise)}</b><small>${x.kg} kg × ${x.reps} · ${esc(x.date)}</small></div>
+      <div class="pr-row"><span class="pr-medal">${ic("award")}</span><div><b>${esc(x.exercise)}</b><small>${x.kg} kg × ${x.reps} · ${esc(x.date)}</small></div>
       <em>${Math.round(x.e1 * 2) / 2}<small>kg 1RM</small></em></div>`).join("")
-      : '<p class="note">No lifts yet. Log one below, or say your weight with “🎤 Log by voice” during a workout.</p>';
+      : '<p class="note">No lifts yet. Log one below, or say your weight with “Log by voice” during a workout.</p>';
   }
   $("pr-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -166,7 +166,7 @@
     const before = records().find((x) => norm(x.exercise) === norm(exercise));
     state.lifts = [...(state.lifts || []), { exercise, kg, reps, date: today() }].slice(-300);
     const isPR = !before || oneRm(kg, reps) > before.e1;
-    if (isPR) { state.stats.pr = (state.stats.pr || 0) + 1; window.AkhadaFx?.confetti(); window.AkhadaFx?.toast(`🏅 New personal record: ${exercise}!`); }
+    if (isPR) { state.stats.pr = (state.stats.pr || 0) + 1; window.AkhadaFx?.confetti(); window.AkhadaFx?.toast(`New personal record: ${exercise}`); }
     save(); renderPRs(); window.renderHome?.();
     $("pr-kg").value = ""; $("pr-reps").value = "";
   });

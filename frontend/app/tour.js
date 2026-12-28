@@ -15,7 +15,7 @@
     { tab: "lens", sel: "#tabs [data-tab=lens]", text: () => "Gym Lens: photograph or name any gym machine. I explain it and show you a demo you can turn 360°: side, front, back or from above." },
     { tab: "lens", sel: "#gym-tools", text: () => "Gym tools: tap any equipment to see the moves, tick what you have for “My gym”, and use the plate calculator and 1RM estimator." },
     { tab: "history", sel: "#tabs [data-tab=history]", text: () => "Progress: your personal records, my weekly report on you, and a streak card to share with friends." },
-    { tab: "home", sel: "#acct", text: () => "Everything is saved to your account. You can replay this tour from here anytime. Chalo, let's begin! 💪" },
+    { tab: "home", sel: "#acct", text: () => "Everything is saved to your account. You can replay this tour from here anytime. Chalo, let's begin! " },
   ];
 
   let i = 0;
@@ -41,13 +41,13 @@
   function show() {
     const step = STEPS[i];
     if (step.tab) window.showTab?.(step.tab, { scroll: false });
-    const c = window.currentCoach?.() || { emoji: "👵", name: "Coach" };
+    const c = window.currentCoach?.() || { name: "Coach" };
     const name = (state.profile?.name || window.AkhadaAuth?.user || "").trim();   // `state` is app.js's global
-    $("tour-emoji").textContent = c.emoji;
+    $("tour-emoji").innerHTML = avatar(c);
     $("tour-coach").textContent = c.name;
     $("tour-step").textContent = `${i + 1}/${STEPS.length}`;
     $("tour-text").textContent = step.text(name, c.name);
-    $("tour-next").textContent = i === STEPS.length - 1 ? "Let's go 💪" : "Next ›";
+    $("tour-next").textContent = i === STEPS.length - 1 ? "Let's go " : "Next ›";
     $("tour-bubble").classList.remove("pop"); void $("tour-bubble").offsetWidth; $("tour-bubble").classList.add("pop");
     const el = document.querySelector(step.sel);
     if (el) el.scrollIntoView({ behavior: "auto", block: "center" });

@@ -689,6 +689,9 @@ SPOTTER_CUES = {
     "halfway": "Halfway there!",
     "last_one": "Last one, give it everything!",
     "done": "Set complete. Great work!",
+    "fall_check": "Are you okay? If you're fine, tap I'm okay or stand up.",
+    "fall_help": "I'm calling for help. Stay still, help is coming.",
+    "fall_ok": "Glad you're okay. Take a moment before you carry on.",
 }
 _cue_cache: dict[tuple, dict] = {}
 

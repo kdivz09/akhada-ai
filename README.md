@@ -59,6 +59,7 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 | 🪔 | **Vrat / Roza mode** | Fasting today? The plan goes gentle (no HIIT, no heavy lifting), the coach reminds you about water and dizziness, a roza workout is timed around iftar, Prism knows you're fasting, and Diet Dost has a vrat / roza goal. |
 | 🍛 | **Diet Dost** | Snap your thali, **or type or say what you ate** (*"2 roti, ek katori dal"*). Each dish is identified with calories and protein, and your coach gives you a spoken tip. |
 | 📷 | **Gym Lens** | New to the gym? Photograph any machine, **or type or say its name**. It's named, you get how-to steps and common mistakes, and a **demo player** (▶ play, ⏸ pause, ↺ replay, slow motion) shows the move with each step as a caption while your coach explains it. |
+| 🆘 | **Fall detection** | While the AI Spotter watches, or in **Fall watch** mode for someone exercising alone (a parent at home), it notices a fall: upright, a fast drop, then lying still. The coach asks *"Are you okay?"* out loud with a 20-second countdown. With no answer, an alarm sounds and one tap calls or WhatsApps your emergency contact, or 112. Standing back up cancels it. Push-ups, planks and lying down slowly for floor work don't set it off. Runs on the device, like the rest of the Spotter. |
 | 🔄 | **360° exercise demos** | Every stick-figure demo can be turned: tap **Side / Front / Back / Top**, drag to rotate, or press **⟳ 360°** to spin it. The far-side limbs dim so you always see which arm or leg is which. |
 | 🧰 | **Gym tools** | An **equipment library** (dumbbells, barbell, kettlebell, band, bench, mat, chair, leg press, lat pulldown, cable row, treadmill, bike) with 3D-style icons: tap one to see its moves. Tick what you own for **My gym** and plans use only that. Plus a **plate calculator** that draws the loaded bar, and a **1 rep max** estimator with a training-weight table. |
 | 🏅 | **Personal records** | Lifts you say during a workout (*"10 reps, 40 kilo"*) or type in become PRs, ranked by estimated 1RM. A new record gets confetti. |
@@ -88,8 +89,8 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 | <img src="docs/screenshots/11-voice-only-parent.png" width="300" alt="Voice-only parent mode in Tamil"> | <img src="docs/screenshots/14-home-dashboard.png" width="300" alt="Home dashboard"> |
 | **Gym tools: equipment library and My gym** | **Plate calculator and 1 rep max** |
 | <img src="docs/screenshots/15-gym-tools.png" width="300" alt="Equipment library"> | <img src="docs/screenshots/17-plate-calculator.png" width="300" alt="Plate calculator and 1RM"> |
-| **Personal records** | |
-| <img src="docs/screenshots/18-personal-records.png" width="300" alt="Personal records"> | |
+| **Personal records** | **Fall detection: getting help** |
+| <img src="docs/screenshots/18-personal-records.png" width="300" alt="Personal records"> | <img src="docs/screenshots/19-fall-alert.png" width="300" alt="Fall alert with call and WhatsApp buttons"> |
 | **Sign up with a live password checklist** | **The coach's welcome tour** |
 | <img src="docs/screenshots/12-sign-up.png" width="300" alt="Sign-up screen"> | <img src="docs/screenshots/13-welcome-tour.png" width="300" alt="Welcome tour chat bubble"> |
 | **Gym Lens with demo player** | **Diet Dost** |
@@ -184,7 +185,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-73 offline tests cover text chunking for Bulbul's 500-character limit, tag handling, coaches and own-voice coaches, prompt building, health-report rules, hands-free commands, API input limits, caching and the rate limiter, the Token Factory model fallback, and blank model replies, chai-break / air / comeback / fasting prompts, weekly stats, the voice-only line list, and accounts (password and username rules, hashing, unique usernames in any case, the login lockout, and that one user can't see another's data), and the installable-app files. The AI Spotter's rep counter is tested in Node with synthetic poses (full reps, half reps, too-fast reps, out of frame). No API key is needed.
+74 offline tests cover text chunking for Bulbul's 500-character limit, tag handling, coaches and own-voice coaches, prompt building, health-report rules, hands-free commands, API input limits, caching and the rate limiter, the Token Factory model fallback, and blank model replies, chai-break / air / comeback / fasting prompts, weekly stats, the voice-only line list, and accounts (password and username rules, hashing, unique usernames in any case, the login lockout, and that one user can't see another's data), and the installable-app files. The AI Spotter's rep counter and fall detector are tested in Node with synthetic poses (full reps, half reps, too-fast reps, out of frame; a real fall, getting straight back up, lying down slowly, push-ups, and moving on the floor). No API key is needed.
 
 ## 📁 Project structure
 

@@ -64,7 +64,7 @@
 
   // ---------- account menu ----------
   function paintAccount() {
-    $("acct").textContent = Auth.user ? Auth.user[0].toUpperCase() : "👤";
+    $("acct").innerHTML = Auth.user ? esc(Auth.user[0].toUpperCase()) : ic("user");
     $("acct").classList.toggle("signed", !!Auth.user);
     $("acct-name").textContent = Auth.user ? `Signed in as ${Auth.user}` : "Guest: saved in this browser only";
     $("acct-logout").classList.toggle("hidden", !Auth.user);
@@ -112,7 +112,7 @@
   $("au-eye").onclick = () => {
     const show = $("au-pass").type === "password";
     $("au-pass").type = $("au-pass2").type = show ? "text" : "password";
-    $("au-eye").textContent = show ? "🙈" : "👁️";
+    $("au-eye").innerHTML = ic(show ? "eyeoff" : "eye");
     $("au-eye").setAttribute("aria-label", show ? "Hide password" : "Show password");
   };
 

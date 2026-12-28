@@ -13,6 +13,7 @@
     [23, 25], [25, 27], [24, 26], [26, 28]];
 
   let landmarker = null, stream = null, raf = 0, counter = null, onDone = null, finished = false;
+  let falls = null, fallTimer = 0, alarm = null, watchOnly = false;
   const cueCache = new Map();
   const cueAudio = new Audio();
   let cues = null;
@@ -84,7 +85,12 @@
       const now = performance.now();
       const lm = landmarker.detectForVideo(v, now).landmarks?.[0];
       draw(lm);
-      for (const e of counter.step(lm, now)) {
+      for (const e of falls.step(lm, now)) {
+        if (e.type === "fall") fallAlert();
+        else if (e.type === "recovered") fallClear(true);
+      }
+      if (watchOnly) { if (!lm && falls.state === "watch") $("sp-msg").textContent = "Fall watch is on. Keep your whole body in view."; }
+      else for (const e of counter.step(lm, now)) {
         if (e.type === "rep") { $("sp-count").textContent = e.count; beep(1200, 70); }
         else if (e.type === "status") $("sp-msg").textContent = e.visible ? "I can see you. Go!" : "Step back so I can see your whole body";
         else if (e.type === "cue") {
@@ -96,15 +102,81 @@
     raf = requestAnimationFrame(loop);
   }
 
-  async function open({ exercise, reps, done }) {
+  // ---------- fall alert ----------
+  // Ask first (voice + big buttons), count down, then sound an alarm and offer
+  // one-tap call / WhatsApp to the emergency contact. A web page can't place a
+  // call by itself, so the alarm is loud enough for people nearby to hear.
+  function fallAlert() {
+    if (!$("fall-alert").classList.contains("hidden")) return;
+    $("fall-alert").classList.remove("hidden", "urgent");
+    $("fall-contact").classList.add("hidden");
+    $("fall-title").textContent = "Are you okay?";
+    $("fall-text").textContent = "It looks like you fell. Tap \u201cI'm okay\u201d or stand up.";
+    say("fall_check");
+    navigator.vibrate?.([400, 200, 400]);
+    let left = 20;
+    $("fall-count").textContent = left;
+    clearInterval(fallTimer);
+    fallTimer = setInterval(() => {
+      left -= 1; $("fall-count").textContent = left;
+      if (left <= 0) getHelp();
+    }, 1000);
+  }
+  function getHelp() {
+    clearInterval(fallTimer);
+    $("fall-alert").classList.add("urgent");
+    $("fall-title").textContent = "Getting help";
+    $("fall-text").textContent = "Alarm on. Call your emergency contact, or ask someone nearby. In India, dial 112.";
+    $("fall-count").textContent = "SOS";
+    say("fall_help");
+    startAlarm();
+    const p = state.profile, phone = (p.ecPhone || "").replace(/[^\d+]/g, "");
+    const who = p.ecName?.trim() || "your emergency contact";
+    const msg = encodeURIComponent(`Akhada AI alert: ${p.name || "I"} may have fallen while exercising and didn't respond. Please check on them now.`);
+    $("fall-contact").innerHTML = phone
+      ? `<a class="go" href="tel:${phone}">Call ${esc(who)}</a><a class="ghost" href="https://wa.me/${phone.replace("+", "")}?text=${msg}" target="_blank" rel="noopener">WhatsApp ${esc(who)}</a><a class="ghost" href="tel:112">Call 112</a>`
+      : `<a class="go" href="tel:112">Call 112</a><p class="note">Add an emergency contact in your profile so this can call them in one tap.</p>`;
+    $("fall-contact").classList.remove("hidden");
+  }
+  function startAlarm() {
+    if (alarm) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "square"; g.gain.value = 0.25; o.connect(g).connect(ctx.destination); o.start();
+      const iv = setInterval(() => { o.frequency.value = o.frequency.value > 900 ? 700 : 1100; }, 400);
+      alarm = { stop() { clearInterval(iv); o.stop(); ctx.close(); } };
+    } catch { /* no audio: the screen still shows the alert */ }
+  }
+  function fallClear(gotUp) {
+    clearInterval(fallTimer);
+    alarm?.stop(); alarm = null;
+    if ($("fall-alert").classList.contains("hidden")) return;
+    $("fall-alert").classList.add("hidden");
+    falls?.reset();
+    say("fall_ok");
+    $("sp-msg").textContent = gotUp ? "You're up. Take a moment before you carry on." : "Okay. Take it easy.";
+  }
+
+  async function open({ exercise, reps, done, watchOnly: watch = false }) {
+    watchOnly = watch;
+    falls = AkhadaSpotterCore.createFallDetector();
+    onDone = done || null; finished = false; cues = null; lastVideoTime = -1;
+    if (watchOnly) {
+      counter = null;
+      $("sp-name").textContent = "Fall watch";
+      $("sp-count").textContent = "On";
+      $("sp-target").textContent = "";
+    } else {
     const mode = AkhadaDemos.pick(exercise, "exercise");
     if (!AkhadaSpotterCore.SUPPORTED.includes(mode)) throw new Error("The AI Spotter can't track this move yet.");
     const target = Math.min(Math.max(parseInt(reps, 10) || 10, 1), 50);
     counter = AkhadaSpotterCore.createCounter(mode, target);
-    onDone = done || null; finished = false; cues = null; lastVideoTime = -1;
     $("sp-name").textContent = `${exercise} · ${AkhadaDemos.MOVES[mode].label}`;
     $("sp-count").textContent = "0";
     $("sp-target").textContent = `/ ${target}`;
+    }
+    $("spotter").classList.toggle("watch", watchOnly);
     $("sp-msg").textContent = "Starting your camera…";
     $("spotter").classList.remove("hidden");
     try {
@@ -114,7 +186,7 @@
       $("sp-msg").textContent = "Loading the AI Spotter (about 14 MB the first time, then instant)…";
       loadCues().then((c) => { cues = c; }).catch(() => {});   // voice cues arrive when ready
       await loadLandmarker();
-      $("sp-msg").textContent = "Stand side-on, whole body in view. Go!";
+      $("sp-msg").textContent = watchOnly ? "Fall watch is on. Keep your whole body in view." : "Stand side-on, whole body in view. Go!";
       raf = requestAnimationFrame(loop);
     } catch (err) {
       close();
@@ -123,6 +195,7 @@
   }
 
   function close() {
+    fallClear(false);
     cancelAnimationFrame(raf);
     stream?.getTracks().forEach((t) => t.stop());
     stream = null;
@@ -132,7 +205,7 @@
 
   function finish(completed) {
     const cb = onDone; close();
-    if (completed && cb) cb(counter.count);
+    if (completed && cb && counter) cb(counter.count);
   }
 
   function supports(exercise) {
@@ -145,5 +218,8 @@
     loadCues().catch(() => {});
   }
 
-  window.AkhadaSpotter = { open, close, finish, supports, preload };
+  $("fall-ok").onclick = () => fallClear(false);
+  $("fall-help").onclick = getHelp;
+
+  window.AkhadaSpotter = { open, close, finish, supports, preload, _fallAlert: () => fallAlert() };
 })();

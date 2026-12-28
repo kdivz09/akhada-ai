@@ -74,7 +74,7 @@
       <rect x="57" y="30" width="10" height="40" rx="5" fill="${fill("arms")}"/>
       <rect x="27" y="80" width="12" height="62" rx="6" fill="${fill("legs")}"/>
       <rect x="41" y="80" width="12" height="62" rx="6" fill="${fill("legs")}"/>
-      ${load.heart ? `<text x="40" y="47" text-anchor="middle" font-size="10">❤️</text>` : ""}</svg>`;
+      ${load.heart ? `<circle cx="40" cy="44" r="3" fill="#ef476f"/>` : ""}</svg>`;
     const back = `<svg viewBox="0 0 80 160" class="bm"><title>Back</title>${base}
       <rect x="24" y="26" width="32" height="8" rx="4" fill="${fill("shoulders")}"/>
       <path d="M26 34 h28 l-4 34 h-20 z" fill="${fill("back")}"/>
@@ -87,21 +87,21 @@
   }
 
   const BADGES = [
-    { id: "first", ic: "🌱", name: "First step", how: "Finish a workout", ok: () => mine().some((h) => h.completed) },
-    { id: "s3", ic: "🔥", name: "On fire", how: "3-day streak", ok: () => Math.max(streak(), state.bestStreak || 0) >= 3 },
-    { id: "s7", ic: "🏆", name: "Week warrior", how: "7-day streak", ok: () => Math.max(streak(), state.bestStreak || 0) >= 7 },
-    { id: "w10", ic: "💪", name: "Ten strong", how: "10 workouts", ok: () => mine().filter((h) => h.completed).length >= 10 },
-    { id: "m100", ic: "⏱️", name: "Century", how: "100 minutes", ok: () => totalMinutes() >= 100 },
-    { id: "chai", ic: "☕", name: "Chai champ", how: "Do a chai-break", ok: () => state.stats.chai > 0 },
-    { id: "back", ic: "🙏", name: "Comeback", how: "Return after a break", ok: () => state.stats.comeback > 0 },
-    { id: "lens", ic: "📷", name: "Gym explorer", how: "Use Gym Lens", ok: () => state.stats.lens > 0 },
-    { id: "diet", ic: "🍛", name: "Thali checker", how: "Use Diet Dost", ok: () => state.stats.diet > 0 },
-    { id: "parent", ic: "👩‍🦳", name: "Family hero", how: "A parent workout", ok: () => state.history.some((h) => h.for_parent && h.completed) },
-    { id: "report", ic: "📄", name: "Health smart", how: "Read a health report", ok: () => state.stats.report > 0 },
-    { id: "week", ic: "🎙️", name: "Self-aware", how: "Hear a weekly report", ok: () => state.stats.week > 0 },
-    { id: "pr", ic: "🏅", name: "PR breaker", how: "Set a personal record", ok: () => state.stats.pr > 0 },
-    { id: "gym", ic: "🧰", name: "Gym set up", how: "Add your equipment", ok: () => (state.myGym || []).length > 0 },
-    { id: "goal", ic: "🎯", name: "Goal getter", how: "Hit your weekly goal", ok: () => thisWeek().length >= (state.weekGoal || 4) },
+    { id: "first", ic: "sprout", name: "First step", how: "Finish a workout", ok: () => mine().some((h) => h.completed) },
+    { id: "s3", ic: "flame", name: "On fire", how: "3-day streak", ok: () => Math.max(streak(), state.bestStreak || 0) >= 3 },
+    { id: "s7", ic: "trophy", name: "Week warrior", how: "7-day streak", ok: () => Math.max(streak(), state.bestStreak || 0) >= 7 },
+    { id: "w10", ic: "dumbbell", name: "Ten strong", how: "10 workouts", ok: () => mine().filter((h) => h.completed).length >= 10 },
+    { id: "m100", ic: "timer", name: "Century", how: "100 minutes", ok: () => totalMinutes() >= 100 },
+    { id: "chai", ic: "coffee", name: "Chai champ", how: "Do a chai-break", ok: () => state.stats.chai > 0 },
+    { id: "back", ic: "heart", name: "Comeback", how: "Return after a break", ok: () => state.stats.comeback > 0 },
+    { id: "lens", ic: "camera", name: "Gym explorer", how: "Use Gym Lens", ok: () => state.stats.lens > 0 },
+    { id: "diet", ic: "utensils", name: "Thali checker", how: "Use Diet Dost", ok: () => state.stats.diet > 0 },
+    { id: "parent", ic: "users", name: "Family hero", how: "A parent workout", ok: () => state.history.some((h) => h.for_parent && h.completed) },
+    { id: "report", ic: "file", name: "Health smart", how: "Read a health report", ok: () => state.stats.report > 0 },
+    { id: "week", ic: "mic", name: "Self-aware", how: "Hear a weekly report", ok: () => state.stats.week > 0 },
+    { id: "pr", ic: "award", name: "PR breaker", how: "Set a personal record", ok: () => state.stats.pr > 0 },
+    { id: "gym", ic: "tool", name: "Gym set up", how: "Add your equipment", ok: () => (state.myGym || []).length > 0 },
+    { id: "goal", ic: "target", name: "Goal getter", how: "Hit your weekly goal", ok: () => thisWeek().length >= (state.weekGoal || 4) },
   ];
   const totalMinutes = () => mine().filter((h) => h.completed).reduce((a, h) => a + (h.duration_min || 0), 0);
 
@@ -140,8 +140,8 @@
     const c = currentCoach();
     const name = state.profile.name?.trim() || window.AkhadaAuth?.user || "";
     $("hm-hello").textContent = `${greeting()}${name ? "," : ""}`;
-    $("hm-name").textContent = name ? `${name} 👋` : "Welcome to your akhada 👋";
-    $("hm-coach-emoji").textContent = c.emoji;
+    $("hm-name").textContent = name ? `${name} ` : "Welcome to your akhada ";
+    $("hm-coach-emoji").innerHTML = avatar(c);
     $("hm-tip").textContent = `${c.name}: ${TIPS[new Date().getDate() % TIPS.length]}`;
 
     const s = streak(), best = Math.max(state.bestStreak || 0, s);
@@ -183,7 +183,7 @@
     $("hm-badge-count").textContent = `${got.length}/${BADGES.length}`;
     $("hm-badges").innerHTML = BADGES.map((b) => {
       const ok = got.includes(b);
-      return `<div class="badge ${ok ? "got" : ""}" title="${esc(b.how)}"><i>${b.ic}</i><span>${esc(b.name)}</span><small>${ok ? "earned" : esc(b.how)}</small></div>`;
+      return `<div class="badge ${ok ? "got" : ""}" title="${esc(b.how)}"><i>${ic(b.ic)}</i><span>${esc(b.name)}</span><small>${ok ? "earned" : esc(b.how)}</small></div>`;
     }).join("");
     tilt();
   }
@@ -236,7 +236,7 @@
     const fresh = got.filter((b) => !state.badgesSeen.includes(b.id));
     if (!fresh.length) return;
     state.badgesSeen = [...state.badgesSeen, ...fresh.map((b) => b.id)]; save();
-    confetti(); toast(`${fresh[0].ic} New badge: ${fresh[0].name}!`);
+    confetti(); toast(`New badge: ${fresh[0].name}`);
   }
   window.AkhadaFx = { confetti, toast };
 

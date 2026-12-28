@@ -1,6 +1,6 @@
 // Node tests for the AI Spotter rep counter, using synthetic poses.
 const assert = require("node:assert");
-const { createCounter, I } = require("../frontend/app/spotter-core.js");
+const { createCounter, createFallDetector, torsoTilt, I } = require("../frontend/app/spotter-core.js");
 
 // Build 33 landmarks for a side-on person with the given knee and elbow angles.
 function pose({ knee = 175, elbow = 170, hipSag = 0, visible = 1 } = {}) {
@@ -55,5 +55,51 @@ assert.ok(r.events.some((e) => e.key === "done"), "done cue");
 r = run("squat", Array.from({ length: 30 }, () => pose({ visible: 0.1 })));
 assert.strictEqual(r.count, 0);
 assert.ok(r.events.some((e) => e.key === "step_back"), "step back cue");
+
+// ---------- fall detection ----------
+// Body from the shoulders' and hips' midpoints. lie = 0 upright, 1 flat.
+function body(hipY, lie, dx = 0) {
+  const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: 1 }));
+  const len = 0.25, ang = lie * Math.PI / 2;
+  const hip = { x: 0.5 + dx, y: hipY }, sh = { x: hip.x + len * Math.sin(ang), y: hip.y - len * Math.cos(ang) };
+  for (const i of [I.lHip, I.rHip]) lm[i] = { ...hip, z: 0, visibility: 1 };
+  for (const i of [I.lSh, I.rSh]) lm[i] = { ...sh, z: 0, visibility: 1 };
+  return lm;
+}
+function watch(frames) {
+  const d = createFallDetector();
+  const events = [];
+  frames.forEach((f, i) => events.push(...d.step(f, i * 100)));   // 10 fps
+  return events.map((e) => e.type);
+}
+const hold = (f, n) => Array.from({ length: n }, () => f);
+const go = (from, to, n) => Array.from({ length: n }, (_, i) => body(from[0] + (to[0] - from[0]) * i / (n - 1), from[1] + (to[1] - from[1]) * i / (n - 1)));
+
+assert.ok(torsoTilt(body(0.5, 0)) < 5 && torsoTilt(body(0.5, 1)) > 85, "tilt");
+
+// sudden fall, then lying still: one fall alert, then recovery when they stand
+let ev = watch([...hold(body(0.55, 0), 10), ...go([0.55, 0], [0.88, 1], 5), ...hold(body(0.88, 1), 25)]);
+assert.deepStrictEqual(ev, ["fall"], "a fall is detected once");
+ev = watch([...hold(body(0.55, 0), 10), ...go([0.55, 0], [0.88, 1], 5), ...hold(body(0.88, 1), 25), ...go([0.88, 1], [0.55, 0], 8)]);
+assert.deepStrictEqual(ev, ["fall", "recovered"], "standing up again is noticed");
+
+// a quick fall but they get straight back up: no alert
+ev = watch([...hold(body(0.55, 0), 10), ...go([0.55, 0], [0.88, 1], 5), ...hold(body(0.88, 1), 5), ...go([0.88, 1], [0.55, 0], 6), ...hold(body(0.55, 0), 20)]);
+assert.deepStrictEqual(ev, [], "got up at once");
+
+// lying down slowly for floor exercises: no alert
+ev = watch([...hold(body(0.55, 0), 10), ...go([0.55, 0], [0.88, 1], 40), ...hold(body(0.88, 1), 30)]);
+assert.deepStrictEqual(ev, [], "slow lie-down");
+
+// push-ups: flat the whole time, moving up and down: no alert
+const pushups = [];
+for (let k = 0; k < 6; k++) pushups.push(...go([0.7, 0.9], [0.8, 1], 6), ...go([0.8, 1], [0.7, 0.9], 6));
+ev = watch(pushups);
+assert.deepStrictEqual(ev, [], "push-ups");
+
+// fell but still moving (trying to get up): wait, no alert yet
+const wriggle = Array.from({ length: 25 }, (_, i) => body(0.88, 1, (i % 2) * 0.06));
+ev = watch([...hold(body(0.55, 0), 10), ...go([0.55, 0], [0.88, 1], 5), ...wriggle]);
+assert.deepStrictEqual(ev, [], "still moving");
 
 console.log("spotter core: all tests passed");

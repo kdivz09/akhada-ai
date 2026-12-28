@@ -8,16 +8,16 @@ const LANGUAGE_LABELS = {
   "gu-IN": "ગુજરાતી", "kn-IN": "ಕನ್ನಡ", "ml-IN": "മലയാളം", "pa-IN": "ਪੰਜਾਬੀ", "od-IN": "ଓଡ଼ିଆ",
 };
 const FEMALE_RELATIONS = ["Mummy", "Nani", "Dadi", "Amma"];
-const INTENSITY_LABELS = { 1: "😌 Calm", 2: "🙂 Easy", 3: "💪 Energetic", 4: "🔥 Intense", 5: "🦁 Beast mode" };
-const EMOJIS = ["⭐", "🏏", "🦁", "👮", "👨‍🏫", "🤠", "🧔", "👩‍🎤", "🥷", "🐯", "🦸", "👳", "🧕", "🤖"];
+const INTENSITY_LABELS = { 1: "Calm", 2: "Easy", 3: "Energetic", 4: "Intense", 5: "Beast mode" };
+const EMOJIS = ["", "", "", "", "", "", "", "", "", "", "", "", "", ""];
 const COACH_EXAMPLES = [
-  { label: "🏏 Cricket uncle", name: "Cricket Uncle", emoji: "🏏", voice: "advait_hi_character", emotion: "shout",
+  { label: "Cricket uncle", name: "Cricket Uncle", emoji: "", voice: "advait_hi_character", emotion: "shout",
     text: "My strict Malayali uncle who loves cricket and compares every rep to a Sachin century." },
-  { label: "👩‍🏫 Strict teacher", name: "Sharma Ma'am", emoji: "👨‍🏫", voice: "simran_hi_news", emotion: "angry",
+  { label: "Strict teacher", name: "Sharma Ma'am", emoji: "", voice: "simran_hi_news", emotion: "angry",
     text: "A strict school teacher who treats every workout like a board exam and hates excuses." },
-  { label: "🎤 Hype rapper", name: "MC Pump", emoji: "👩‍🎤", voice: "aryaman_hi_ads", emotion: "happy",
+  { label: "Hype rapper", name: "MC Pump", emoji: "", voice: "aryaman_hi_ads", emotion: "happy",
     text: "A desi hip-hop artist who hypes you up with rhymes and gully swag." },
-  { label: "🐯 Jungle guide", name: "Sher Khan", emoji: "🐯", voice: "mukul_hi_suspense", emotion: "whisper",
+  { label: "Jungle guide", name: "Sher Khan", emoji: "", voice: "mukul_hi_suspense", emotion: "whisper",
     text: "A mysterious jungle guide who narrates your workout like a wildlife documentary." },
 ];
 
@@ -25,7 +25,7 @@ const DEFAULTS = {
   language: "hi-IN",
   coachKey: "dadi",
   customCoaches: [],
-  profile: { name: "", age: "", level: "beginner", injuries: "", health: "" },
+  profile: { name: "", age: "", level: "beginner", injuries: "", health: "", ecName: "", ecPhone: "" },
   workout: { duration: "20", focus: "Full body", location: "Gym", equipment: [], notes: "", fasting: "", fastDate: "" },
   voice: { intensity: 3, emotion: null, pace: null, pitch: 0, loudness: 1 },
   mode: "quick",
@@ -98,17 +98,17 @@ function currentCoach() {
 function renderCoaches() {
   const presets = opts.coaches.map((c) => `
     <button type="button" class="coach${state.coachKey === c.key ? " active" : ""}" data-key="${c.key}">
-      <span class="emoji">${c.emoji}</span>${esc(c.name)}
+      ${avatar(c, "emoji")}${esc(c.name)}
       <span class="tagline">${esc(c.tagline || "")}</span>
       <span class="hear" data-hear="${c.key}" title="Hear this coach">▶ hear</span>
     </button>`);
   const customs = state.customCoaches.map((c) => `
     <button type="button" class="coach${state.coachKey === "custom:" + c.id ? " active" : ""}" data-key="custom:${c.id}">
-      <span class="badge">yours</span><span class="edit" data-edit="${c.id}" title="Edit">✎</span>
-      <span class="emoji">${esc(c.emoji)}</span>${esc(c.name)}
+      <span class="badge">yours</span><span class="edit" data-edit="${c.id}" title="Edit">${ic("edit")}</span>
+      ${avatar(c, "emoji")}${esc(c.name)}
     </button>`);
   $("coaches").innerHTML = [...presets, ...customs,
-    `<button type="button" class="coach add" data-add="1"><span class="emoji">➕</span>Create coach</button>`].join("");
+    `<button type="button" class="coach add" data-add="1"><span class="emoji">${ic("plus")}</span>Create coach</button>`].join("");
 }
 
 // Short voice samples, so people can hear a coach before choosing (from user testing).
@@ -144,9 +144,9 @@ $("coaches").addEventListener("click", (e) => {
 function openBuilder(id) {
   editingId = id;
   const c = id ? state.customCoaches.find((x) => x.id === id) : null;
-  $("builder-title").textContent = c ? `✎ Edit ${c.name}` : "✨ Create your coach";
+  $("builder-title").textContent = c ? `Edit ${c.name}` : "Create your coach";
   $("cc-name").value = c?.name || "";
-  $("cc-emoji").value = c?.emoji || "⭐";
+  $("cc-emoji").value = c?.emoji || "";
   $("cc-personality").value = c?.personality || "";
   $("cc-voice").value = c?.speaker || "advait_hi_character";
   $("cc-emotion").value = c?.emotion || "happy";
@@ -228,7 +228,7 @@ $("cc-delete").onclick = () => {
 $("cc-preview").onclick = async () => {
   const v = builderValues();
   const btn = $("cc-preview");
-  btn.disabled = true; btn.textContent = "🔊 Loading…";
+  btn.disabled = true; btn.textContent = "Loading…";
   try {
     if (v.speaker === "my_voice" && !v.voiceClip) throw new Error("Tick the consent box and record your voice first.");
     const d = await api("/api/preview", {
@@ -237,7 +237,7 @@ $("cc-preview").onclick = async () => {
     });
     playOnce(d.audio_wav_base64);
   } catch (err) { showError(err.message); }
-  finally { btn.disabled = false; btn.textContent = "🔊 Preview voice"; }
+  finally { btn.disabled = false; btn.textContent = "Preview voice"; }
 };
 
 // ---------- profile ----------
@@ -252,7 +252,9 @@ function bindProfile() {
   $("p-name").value = state.profile.name;
   $("p-age").value = state.profile.age;
   $("p-injuries").value = state.profile.injuries;
-  for (const [id, key] of [["p-name", "name"], ["p-age", "age"], ["p-injuries", "injuries"]]) {
+  $("p-ec-name").value = state.profile.ecName || "";
+  $("p-ec-phone").value = state.profile.ecPhone || "";
+  for (const [id, key] of [["p-name", "name"], ["p-age", "age"], ["p-injuries", "injuries"], ["p-ec-name", "ecName"], ["p-ec-phone", "ecPhone"]]) {
     $(id).addEventListener("input", () => { state.profile[key] = $(id).value; save(); renderProfileSummary(); });
   }
   bindSeg("p-level", () => state.profile.level, (v) => { state.profile.level = v; renderProfileSummary(); });
@@ -337,7 +339,7 @@ async function api(path, body) {
   }
   return data;
 }
-function showError(msg) { $("error").textContent = `⚠️ ${msg}`; $("error").classList.remove("hidden"); }
+function showError(msg) { $("error").textContent = `${msg}`; $("error").classList.remove("hidden"); }
 function hideError() { $("error").classList.add("hidden"); }
 function setStatus(text) { $("status").classList.toggle("hidden", !text); $("status-text").textContent = text || ""; }
 
@@ -387,11 +389,11 @@ async function generate(over = null) {
 
   const guided = req.mode === "guided";
   const forParent = state.who === "parent";
-  setStatus(`🧠 Sarvam 105B is planning ${forParent ? `${state.parent.relation}'s` : "your"} ${req.workout.duration_min}-minute ${req.workout.focus.toLowerCase()} workout…`);
-  const t1 = setTimeout(() => setStatus("🛡️ Sarvam Prism is checking it is safe…"), 2200);
+  setStatus(`Sarvam 105B is planning ${forParent ? `${state.parent.relation}'s` : "your"} ${req.workout.duration_min}-minute ${req.workout.focus.toLowerCase()} workout…`);
+  const t1 = setTimeout(() => setStatus("Sarvam Prism is checking it is safe…"), 2200);
   const t2 = setTimeout(() => setStatus(guided
-    ? "🔊 Bulbul v4 Pro is recording every cue in your coach's voice…"
-    : "🔊 Bulbul v4 Pro is warming up your coach's voice…"), 4000);
+    ? "Bulbul v4 Pro is recording every cue in your coach's voice…"
+    : "Bulbul v4 Pro is warming up your coach's voice…"), 4000);
   try {
     const d = await api("/api/coach", req);
     G.historyId = addHistory(d);
@@ -413,12 +415,12 @@ function showSafety(s, forParent) {
   const who = forParent ? `${state.parent.relation}'s` : "your";
   el.className = "safety";
   if (s.regenerated && s.verdict === "safe") {
-    el.innerHTML = `🛡️ <span><b>Safety-checked by Sarvam Prism.</b> The first plan looked risky for ${who} age or injuries, so it was rebuilt with gentler exercises.</span>`;
+    el.innerHTML = `<span><b>Safety-checked by Sarvam Prism.</b> The first plan looked risky for ${who} age or injuries, so it was rebuilt with gentler exercises.</span>`;
   } else if (s.verdict === "safe") {
-    el.innerHTML = `🛡️ <span><b>Safety-checked by Sarvam Prism.</b> This plan suits ${who} profile.</span>`;
+    el.innerHTML = `<span><b>Safety-checked by Sarvam Prism.</b> This plan suits ${who} profile.</span>`;
   } else {
     el.classList.add("warn");
-    el.innerHTML = `⚠️ <span><b>Take it easy.</b> Sarvam Prism thinks some moves may be hard for ${who} profile. Skip anything that hurts.</span>`;
+    el.innerHTML = `<span><b>Take it easy.</b> Sarvam Prism thinks some moves may be hard for ${who} profile. Skip anything that hurts.</span>`;
   }
   el.classList.remove("hidden");
 }
@@ -435,7 +437,7 @@ function showQuick(d) {
   $("q-done").disabled = false;
   $("q-done").classList.remove("done-state");
   $("q-done").textContent = "✓ I did this workout";
-  $("q-coach").textContent = `${d.coach.emoji} ${d.coach.name} says`;
+  $("q-coach").textContent = `${d.coach.name} says`;
   $("q-emotion").textContent = `<${d.emotion}>`;
   $("q-script").innerHTML = withTags(d.script);
   $("q-title").textContent = d.title;
@@ -454,7 +456,7 @@ $("q-done").onclick = () => {
   completeHistory(G.historyId);
   $("q-done").disabled = true;
   $("q-done").classList.add("done-state");
-  $("q-done").textContent = "✅ Logged! Check your streak in History";
+  $("q-done").textContent = "Logged! Check your streak in History";
 };
 $("q-replay").onclick = () => { $("q-audio").currentTime = 0; $("q-audio").play(); };
 
@@ -480,14 +482,14 @@ function showGuided(d) {
   G.segs = d.segments; G.coach = d.coach; G.i = -1; G.phase = "idle";
   $("g-title").textContent = d.title;
   const n = d.segments.filter((s) => s.type === "exercise").length;
-  $("g-meta").textContent = `${d.coach.emoji} ${d.coach.name} · ${n} exercises · Bulbul v4 Pro`;
+  $("g-meta").textContent = `${d.coach.name} · ${n} exercises · Bulbul v4 Pro`;
   renderGuided();
   $("guided-result").classList.remove("hidden");
   if (d.segments.some((x) => x.type === "exercise" && window.AkhadaSpotter?.supports(x.exercise))) AkhadaSpotter.preload();
 }
 
 function segLabel(s) {
-  if (s.type === "message") return "💌 Your message";
+  if (s.type === "message") return "Your message";
   if (s.type === "intro") return "Warm-up";
   if (s.type === "outro") return "Cool-down";
   return s.exercise;
@@ -501,8 +503,8 @@ function renderGuided() {
   $("g-progress").style.width = `${G.phase === "finished" ? 100 : Math.max(0, G.i) / G.segs.length * 100}%`;
 
   const labels = {
-    idle: "Ready when you are", speaking: `${G.coach.emoji} ${G.coach.name} is speaking`,
-    set: "Your turn", rest: "Rest", finished: "Workout complete 🎉",
+    idle: "Ready when you are", speaking: `${G.coach.name} is speaking`,
+    set: "Your turn", rest: "Rest", finished: "Workout complete ",
   };
   $("g-state").textContent = labels[G.phase];
   $("g-name").textContent = s ? segLabel(s) : "Press start";
@@ -533,14 +535,14 @@ function renderGuided() {
   $("g-spot").classList.toggle("hidden", !(G.phase === "set" && s?.type === "exercise" && window.AkhadaSpotter?.supports(s.exercise)));
   $("g-done").textContent = s && G.set >= sets ? "✓ Last set done" : "✓ Set done";
   $("g-pause").classList.toggle("hidden", !(G.phase === "speaking" || G.phase === "rest"));
-  $("g-pause").textContent = G.paused ? "▶ Resume" : "⏸ Pause";
+  $("g-pause").textContent = G.paused ? "▶ Resume" : "Pause";
   $("g-skip").classList.toggle("hidden", G.phase === "idle" || G.phase === "finished");
   $("g-hands").classList.toggle("hidden", G.phase === "idle" || G.phase === "finished");
   $("g-hands").classList.toggle("on", !!HF.stream);
 
   $("g-steps").innerHTML = G.segs.map((x, i) => {
     const cls = i < G.i || G.phase === "finished" ? "done" : i === G.i ? "current" : "";
-    const ic = cls === "done" ? "✅" : cls === "current" ? "▶" : x.type === "exercise" ? "•" : x.type === "intro" ? "🔥" : "🧘";
+    const ic = cls === "done" ? "✓" : cls === "current" ? "▶" : x.type === "exercise" ? "•" : "·";
     const meta = x.type === "exercise" ? `${esc(x.sets)} × ${esc(x.reps)}` : "";
     return `<li class="${cls}"><span class="ic">${ic}</span><span class="nm">${esc(segLabel(x))}</span><span>${meta}</span></li>`;
   }).join("");
@@ -629,7 +631,7 @@ async function startHandsFree() {
         HF.rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
         HF.rec.onstop = () => sendCommand(new Blob(chunks, { type: HF.rec?.mimeType || "audio/webm" }));
         HF.rec.start(); started = performance.now(); quiet = 0;
-        $("g-heard").textContent = "👂 Listening…"; $("g-heard").classList.remove("hidden");
+        $("g-heard").textContent = "Listening…"; $("g-heard").classList.remove("hidden");
       }
     } else {
       quiet = rms < Math.max(0.02, noise * 2) ? quiet + 1 : 0;
@@ -638,7 +640,7 @@ async function startHandsFree() {
     HF.raf = requestAnimationFrame(tick);
   };
   HF.raf = requestAnimationFrame(tick);
-  $("g-heard").textContent = "🎙️ Hands-free on. Say “done”, “skip”, “pause” or “repeat”, in any language.";
+  $("g-heard").textContent = "Hands-free on. Say “done”, “skip”, “pause” or “repeat”, in any language.";
   $("g-heard").classList.remove("hidden");
 }
 
@@ -653,7 +655,7 @@ function stopHandsFree() {
 
 async function sendCommand(blob) {
   HF.rec = null;
-  if (blob.size < 1500) { $("g-heard").textContent = "🎙️ Hands-free on"; return; }
+  if (blob.size < 1500) { $("g-heard").textContent = "Hands-free on"; return; }
   HF.busy = true;
   try {
     const d = await upload("/api/voice/command", "audio", blob, `command.${extFor(blob)}`);
@@ -664,9 +666,9 @@ async function sendCommand(blob) {
       resume: () => G.paused && $("g-pause").click(),
       repeat: () => G.i >= 0 && playSeg(G.i),
     }[d.command];
-    $("g-heard").textContent = d.transcript ? `🎙️ “${d.transcript}”${act ? ` → ${d.command}` : ""}` : "🎙️ Hands-free on";
+    $("g-heard").textContent = d.transcript ? `“${d.transcript}”${act ? ` → ${d.command}` : ""}` : "Hands-free on";
     if (act) { beep(1000, 60); act(); }
-  } catch { $("g-heard").textContent = "🎙️ Didn't catch that. Try again."; }
+  } catch { $("g-heard").textContent = "Didn't catch that. Try again."; }
   finally { HF.busy = false; }
 }
 
@@ -756,11 +758,11 @@ async function goalFromVoice() {
   try {
     const blob = await record($("goal-mic"), 25);
     if (!blob) return;   // this tap stopped the recording; the first call resolves
-    $("goal-heard").textContent = "🎧 Saaras is listening…";
+    $("goal-heard").textContent = "Saaras is listening…";
     const d = await upload("/api/voice/goal", "audio", blob, `goal.${extFor(blob)}`);
     $("goal-text").value = d.transcript;
     applyGoal(d.workout, d.language_code);
-    $("goal-heard").textContent = `✅ Heard (${LANGUAGE_LABELS[d.language_code] || d.language_code}): “${d.transcript}” → filled in below.`;
+    $("goal-heard").textContent = `Heard (${LANGUAGE_LABELS[d.language_code] || d.language_code}): “${d.transcript}” → filled in below.`;
   } catch (err) {
     $("goal-heard").textContent = "Speak in any Indian language. Saaras listens, Sarvam 105B fills in the form below.";
     showError(err.name === "NotAllowedError" ? "Please allow microphone access to speak your goal." : err.message);
@@ -775,7 +777,7 @@ async function goalFromText() {
   try {
     const d = await api("/api/text/goal", { text });
     applyGoal(d.workout, d.language_code);
-    $("goal-heard").textContent = `✅ Filled in below${d.language_code ? ` · language: ${LANGUAGE_LABELS[d.language_code] || d.language_code}` : ""}.`;
+    $("goal-heard").textContent = `Filled in below${d.language_code ? ` · language: ${LANGUAGE_LABELS[d.language_code] || d.language_code}` : ""}.`;
   } catch (err) { showError(err.message); }
   finally { $("goal-fill").disabled = false; }
 }
@@ -787,13 +789,13 @@ async function voiceSetLog() {
     const blob = await record($("g-voicelog"), 15);
     if (!blob) return;
     $("g-setlog").classList.remove("hidden");
-    $("g-setlog").textContent = "🎧 Listening…";
+    $("g-setlog").textContent = "Listening…";
     const d = await upload("/api/voice/set", "audio", blob, `set.${extFor(blob)}`);
     const l = d.log;
-    const feel = { easy: "😎 easy", good: "💪 good", hard: "😤 hard", pain: "⚠️ pain", unknown: "" }[l.feeling] || "";
-    $("g-setlog").innerHTML = `📝 Set ${G.set}: <b>${esc(l.reps)} reps</b>${l.weight_kg ? ` · <b>${esc(l.weight_kg)} kg</b>` : ""} ${feel}` +
+    const feel = { easy: "easy", good: "good", hard: "hard", pain: "pain", unknown: "" }[l.feeling] || "";
+    $("g-setlog").innerHTML = `Set ${G.set}: <b>${esc(l.reps)} reps</b>${l.weight_kg ? ` · <b>${esc(l.weight_kg)} kg</b>` : ""} ${feel}` +
       `<br><span class="hint">“${esc(d.transcript)}”</span>` +
-      (l.feeling === "pain" ? `<br>⚠️ Stop if it hurts. Skip to the next exercise.` : "");
+      (l.feeling === "pain" ? `<br>Stop if it hurts. Skip to the next exercise.` : "");
     logSet(l);
     setDone();
   } catch (err) {
@@ -815,7 +817,7 @@ async function recordJournal() {
   try {
     const blob = await record($("journal-mic"), 60);
     if (!blob) return;
-    $("journal-text").textContent = "✍️ Sarvam Dictate is writing it down…";
+    $("journal-text").textContent = "Sarvam Dictate is writing it down…";
     const d = await upload("/api/voice/journal", "audio", blob, `journal.${extFor(blob)}`);
     $("journal-text").textContent = `“${d.text}”`;
     const h = state.history.find((x) => x.id === G.historyId);
@@ -837,7 +839,7 @@ function addHistory(d) {
   const id = Date.now().toString(36);
   state.history.push({
     id, date: today(), title: d.title, focus: d.focus, duration_min: d.duration_min,
-    completed: false, journal: "", for_parent: !!d.for_parent, coach: `${d.coach.emoji} ${d.coach.name}`,
+    completed: false, journal: "", for_parent: !!d.for_parent, coach: `${d.coach.name}`,
   });
   state.history = state.history.slice(-50);
   save(); renderHistory();
@@ -880,7 +882,7 @@ function renderComeback() {
   const show = gap != null && gap >= 2 && state.who === "me";
   $("comeback").classList.toggle("hidden", !show);
   if (show) {
-    $("cb-title").textContent = `🙏 Welcome back${state.profile.name ? `, ${state.profile.name}` : ""}!`;
+    $("cb-title").textContent = `Welcome back${state.profile.name ? `, ${state.profile.name}` : ""}!`;
     $("cb-text").textContent = `${gap} days since your last workout. No guilt: one easy session gets you going again. Never miss twice.`;
   }
 }
@@ -891,15 +893,15 @@ function renderHistory() {
   if (s > (state.bestStreak || 0)) { state.bestStreak = s; save(); }
   window.renderHome?.();
   $("h-streak").textContent = s;
-  $("tab-streak").textContent = s ? `🔥${s}` : "";
+  $("tab-streak").innerHTML = s ? `${ic("flame")}${s}` : "";
   const done = state.history.filter((h) => h.completed).length;
   $("h-summary").textContent = state.history.length
     ? `${done} of ${state.history.length} workouts finished. Your coach mentions your last 5.`
     : "No workouts yet. Generate one and tap ✓ when you finish it.";
   $("h-list").innerHTML = state.history.slice().reverse().slice(0, 20).map((h) => `
     <li class="${h.completed ? "" : "current"}">
-      <span class="ic">${h.completed ? "✅" : "⏳"}</span>
-      <span class="nm">${esc(h.title)}${h.for_parent ? " · 👩‍🦳 parent" : ""}
+      <span class="ic">${h.completed ? "✓" : "–"}</span>
+      <span class="nm">${esc(h.title)}${h.for_parent ? " · parent" : ""}
         ${h.journal ? `<span class="jr">“${esc(h.journal)}”</span>` : ""}</span>
       <span class="when">${esc(h.date)}<br>${esc(h.duration_min)} min</span>
     </li>`).join("") || "";
@@ -915,7 +917,6 @@ $("h-clear").onclick = () => {
 
 const DONE_WORD = { "hi-IN": "हो गया", "ta-IN": "முடிஞ்சது", "te-IN": "అయిపోయింది", "bn-IN": "হয়ে গেছে", "mr-IN": "झालं",
   "gu-IN": "થઈ ગયું", "kn-IN": "ಆಯ್ತು", "ml-IN": "കഴിഞ്ഞു", "pa-IN": "ਹੋ ਗਿਆ", "od-IN": "ହେଇଗଲା", "en-IN": "done" };
-const PARENT_EMOJI = { Mummy: "👩", Papa: "👨", Nani: "👵", Nana: "👴", Dadi: "👵", Dada: "👴", Amma: "👩", Appa: "👨" };
 
 function voFetch(line) {
   const c = currentCoach(), p = state.parent;
@@ -938,7 +939,8 @@ async function voLine(line) {
 
 function voSet(stage, big, hint = "") {
   VO.stage = stage;
-  $("vo-big").textContent = big;
+  const VO_ICON = { mic: "mic", speak: "volume", wait: "timer", done: "award" };
+  $("vo-big").innerHTML = VO_ICON[big] ? ic(VO_ICON[big]) : esc(big);
   $("vo-big").classList.toggle("listen", stage === "listening");
   $("vo-big").classList.toggle("wait", stage === "making" || stage === "speaking");
   $("vo-hint").textContent = hint;
@@ -953,10 +955,10 @@ async function openVoiceOnly() {
   $("vo").classList.remove("hidden");
   $("vo-share").classList.add("hidden");
   $("vo-demo").innerHTML = "";
-  $("vo-who").textContent = PARENT_EMOJI[state.parent.relation] || "🙂";
-  voSet("hello", "🔊", "");
+  $("vo-who").innerHTML = avatar({ name: state.parent.relation || "Parent" }, "big");
+  voSet("hello", "speak", "");
   try { await voLine("hello"); } catch (err) { $("vo-say").textContent = err.message; }
-  voSet("ask", "🎤", "🎤 ➜ 🗣️");
+  voSet("ask", "mic", "");
   for (const l of ["making", "start", "done", "again"]) voFetch(l).catch(() => {});   // ready before they're needed
 }
 
@@ -972,12 +974,12 @@ async function voAsk() {
   VO.audio.pause();
   let blob;
   try {
-    voSet("listening", "■", "🗣️ …");
+    voSet("listening", "■", "…");
     blob = await record($("vo-big"), 15);
-  } catch (err) { voSet("ask", "🎤", ""); $("vo-say").textContent = err.message; return; }
+  } catch (err) { voSet("ask", "mic", ""); $("vo-say").textContent = err.message; return; }
   $("vo-big").textContent = "■";
   if (!blob) return;            // the tap that stopped the recording
-  voSet("making", "⏳", "");
+  voSet("making", "wait", "");
   try {
     const heard = await upload("/api/voice/goal", "audio", blob, `feel.${extFor(blob)}`);
     $("vo-say").textContent = `“${heard.transcript}”`;
@@ -991,11 +993,11 @@ async function voAsk() {
     await making;
     G.historyId = addHistory(d);
     showGuided(d);
-    voSet("speaking", "🔊", "");
+    voSet("speaking", "speak", "");
     await voLine("start");
     voSet("ready", "▶", "▶");
   } catch (err) {
-    voSet("ask", "🎤", "🎤 ➜ 🗣️");
+    voSet("ask", "mic", "");
     try { await voLine("again"); } catch { $("vo-say").textContent = err.message; }
   }
 }
@@ -1004,17 +1006,17 @@ async function voAsk() {
 function voPaint() {
   if (VO.stage !== "workout" && VO.stage !== "done") return;
   const s = G.segs[G.i];
-  if (G.phase === "speaking") { voSet("workout", "🔊", ""); $("vo-say").innerHTML = s ? withTags(s.text) : ""; }
+  if (G.phase === "speaking") { voSet("workout", "speak", ""); $("vo-say").innerHTML = s ? withTags(s.text) : ""; }
   else if (G.phase === "set") voSet("workout", "✓", `${G.set} / ${parseInt(s.sets, 10) || 1} · “${DONE_WORD[state.parent.language] || "done"}” ✓`);
-  else if (G.phase === "rest") voSet("workout", `${G.left}`, "😮‍💨");
+  else if (G.phase === "rest") voSet("workout", `${G.left}`, "");
   else if (G.phase === "finished" && !VO.doneSaid) {
     VO.doneSaid = true;
     stopHandsFree();
     AkhadaDemos?.stop(); $("vo-demo").innerHTML = "";
-    voSet("done", "🎉", "");
+    voSet("done", "done", "");
     const p = state.parent;
     const mins = state.history.find((h) => h.id === G.historyId)?.duration_min || "";
-    const msg = `✅ ${p.name || p.relation} finished today's ${mins}-minute exercise with Akhada AI! 🙏💪`;
+    const msg = `${p.name || p.relation} finished today's ${mins}-minute exercise with Akhada AI! `;
     $("vo-share").href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
     $("vo-share").classList.remove("hidden");
     voLine("done").catch(() => {});
@@ -1060,13 +1062,13 @@ function aqiLabel(a) {
 async function checkAir() {
   hideError();
   $("air-check").disabled = true;
-  $("air-text").textContent = "📍 Finding your area…";
+  $("air-text").textContent = "Finding your area…";
   try {
     const pos = await new Promise((ok, fail) => navigator.geolocation
       ? navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: false, timeout: 15000, maximumAge: 1800000 })
       : fail(new Error("no geolocation")));
     const lat = pos.coords.latitude.toFixed(2), lon = pos.coords.longitude.toFixed(2);
-    $("air-text").textContent = "🌫️ Checking the air…";
+    $("air-text").textContent = "Checking the air…";
     const [aq, wx] = await Promise.all([
       fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi,pm2_5`).then((r) => r.json()),
       fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,precipitation,weather_code`).then((r) => r.json()),
@@ -1100,8 +1102,8 @@ function paintAir() {
   const m = a.text.match(/AQI (\d+) \(([^,]+),.*?(-?\d+)°C, feels like (-?\d+)°C/);
   const short = m ? `AQI ${m[1]} · ${m[2]} · ${m[3]}°C` : "";
   $("air").classList.toggle("bad", a.bad);
-  $("air-text").innerHTML = `${a.bad ? "⚠️" : "✅"} ${esc(short)}. ${a.bad
-    ? `Indoors today, your coach will adapt.${a.moved ? " <b>Moved to 🏠 Home.</b>" : ""}`
+  $("air-text").innerHTML = `${a.bad ? "" : ""} ${esc(short)}. ${a.bad
+    ? `Indoors today, your coach will adapt.${a.moved ? " <b>Moved to Home.</b>" : ""}`
     : "Good to go outside."}`;
 }
 $("air-check").onclick = checkAir;
@@ -1117,7 +1119,7 @@ $("wk-go").onclick = async () => {
   hideError();
   const c = currentCoach();
   $("wk-go").disabled = true;
-  setStatus(`${c.emoji} ${c.name} is looking at your week…`);
+  setStatus(`${c.name} is looking at your week…`);
   try {
     const d = await api("/api/week", {
       language: state.language, coach: c.custom ? "dadi" : c.key, custom_coach: c.custom ? coachPayload(c) : null,
@@ -1127,7 +1129,7 @@ $("wk-go").onclick = async () => {
     });
     const st = d.stats;
     $("wk-stats").innerHTML = `<span><b>${st.workouts}</b> workouts</span><span><b>${st.minutes}</b> min</span><span><b>${st.days}</b>/7 days</span>`;
-    $("wk-coach").textContent = `${d.coach.emoji} ${d.coach.name} says`;
+    $("wk-coach").textContent = `${d.coach.name} says`;
     $("wk-text").textContent = d.text;
     $("wk-audio").src = `data:audio/wav;base64,${d.audio_wav_base64}`;
     $("wk-out").classList.remove("hidden");
@@ -1164,15 +1166,18 @@ function drawCard() {
   g.beginPath(); g.arc(W - 120, 160, 260, 0, 7); g.fill();
   g.beginPath(); g.arc(80, H - 160, 200, 0, 7); g.fill();
   g.textAlign = "center"; g.fillStyle = "#fff";
-  g.font = font(56); g.fillText(`🏋️ Akhada AI`, W / 2, 130);
+  g.font = font(56); g.fillText("AKHADA AI", W / 2, 130);
   g.font = font(64, 800); g.fillText(CHEERS[state.language] || CHEERS["en-IN"], W / 2, 250);
   const s = streak();
   const days = weekDays(), x0 = W / 2 - 3 * 120;
   const week = state.history.filter((h) => h.completed && !h.for_parent && h.date >= dayKey(new Date(Date.now() - 6 * 86400000)));
   const mins = week.reduce((a, h) => a + (h.duration_min || 0), 0);
   // Hero number: the streak, or this week's workouts when there is no streak yet
-  const [icon, big, label] = s > 0 ? ["🔥", s, s === 1 ? "day streak" : "day streak"] : ["💪", week.length, week.length === 1 ? "workout this week" : "workouts this week"];
-  g.font = font(140); g.fillText(icon, W / 2, 440);
+  const [icon, big, label] = s > 0 ? ["flame", s, "day streak"] : ["dumbbell", week.length, week.length === 1 ? "workout this week" : "workouts this week"];
+  // line icon, drawn from the same paths as the app's icons
+  const ICON_PATH = { flame: "M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-5 1-8z", dumbbell: "M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11" };
+  g.save(); g.translate(W / 2 - 66, 318); g.scale(5.5, 5.5);
+  g.strokeStyle = "#fff"; g.lineWidth = 2; g.lineCap = g.lineJoin = "round"; g.stroke(new Path2D(ICON_PATH[icon])); g.restore();
   g.font = font(250, 900); g.fillText(String(big), W / 2, 680);
   g.font = font(54, 600); g.fillText(label, W / 2, 750);
   days.forEach((d, i) => {
@@ -1186,7 +1191,7 @@ function drawCard() {
   g.fillStyle = "rgba(0,0,0,.18)";
   g.beginPath(); g.roundRect(120, 1040, W - 240, 150, 40); g.fill();
   g.fillStyle = "#fff"; g.font = font(48, 700);
-  g.fillText(`${c.emoji} Coached by ${c.name}`.slice(0, 40), W / 2, 1105);
+  g.fillText(`Coached by ${c.name}`.slice(0, 40), W / 2, 1105);
   g.font = font(36, 500); g.fillText(`in ${LANGUAGE_LABELS[state.language] || state.language}`, W / 2, 1158);
   g.font = font(34, 600); g.fillStyle = "rgba(255,255,255,.9)";
   g.fillText("akhada-ai.onrender.com · #SarvamYearEndHackathon", W / 2, H - 70);
@@ -1209,7 +1214,7 @@ $("share-go").onclick = () => { bump("share"); showShareCard(); };
 $("journal-share").onclick = showShareCard;
 $("share-send").onclick = async () => {
   const file = shareBlob && new File([shareBlob], "akhada-progress.png", { type: "image/png" });
-  const text = `💪 Training with my AI coach on Akhada AI! https://akhada-ai.onrender.com #SarvamYearEndHackathon`;
+  const text = `Training with my AI coach on Akhada AI! https://akhada-ai.onrender.com #SarvamYearEndHackathon`;
   if (file && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], text }); } catch { /* cancelled */ }
   } else {
@@ -1255,6 +1260,10 @@ $("sp-start").onclick = () => {
   hideError();
   AkhadaSpotter.open({ exercise: $("sp-move").value, reps: $("sp-reps").value }).catch((err) => showError(err.message));
 };
+$("sp-watch").onclick = () => {
+  hideError();
+  AkhadaSpotter.open({ watchOnly: true }).catch((err) => showError(err.message));
+};
 $("sp-close").onclick = () => AkhadaSpotter.close();
 $("sp-done").onclick = () => AkhadaSpotter.finish(true);
 
@@ -1264,14 +1273,14 @@ $("scan-photo").addEventListener("change", async (e) => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f) return;
   hideError();
-  setStatus("📷 Looking around your space…");
+  setStatus("Looking around your space…");
   try {
     const d = await upload("/api/scan", "photo", f, f.name || "room.jpg");
     if (!d.is_space) { showError("That doesn't look like a place to work out. Try a photo of your room, gym or park."); return; }
     Object.assign(state.workout, { location: d.location, equipment: d.equipment });
     if (d.notes) state.workout.notes = [state.workout.notes, d.notes].filter(Boolean).join(" ").slice(0, 300);
     save(); repaintSegs(); $("w-notes").value = state.workout.notes;
-    $("goal-heard").textContent = `📷 Saw: ${d.location}, ${d.space} space, ${d.equipment.length ? d.equipment.join(", ") : "no equipment (bodyweight)"}. ${d.notes || ""}`;
+    $("goal-heard").textContent = `Saw: ${d.location}, ${d.space} space, ${d.equipment.length ? d.equipment.join(", ") : "no equipment (bodyweight)"}. ${d.notes || ""}`;
   } catch (err) { showError(err.message); }
   finally { setStatus(""); }
 });
@@ -1294,7 +1303,7 @@ $("l-go").onclick = async () => {
   hideError();
   $("l-result").classList.add("hidden");
   $("l-go").disabled = true;
-  const steps = ["👀 Looking at the machine…", "🏋️ Working out how it's used…", "🌐 Translating…", "🔊 Your coach is explaining…"];
+  const steps = ["Looking at the machine…", "Working out how it's used…", "Translating…", "Your coach is explaining…"];
   let i = 0; setStatus(steps[0]);
   const t = setInterval(() => { i = Math.min(i + 1, steps.length - 1); setStatus(steps[i]); }, 2500);
   try {
@@ -1315,10 +1324,10 @@ function showLens(d) {
     $("l-muscles").innerHTML = m.muscles.map((x) => `<span class="chip">${esc(x)}</span>`).join("");
     $("l-howto").innerHTML = m.how_to.map((x) => `<li>${esc(x)}</li>`).join("");
     $("l-mistakes").innerHTML = m.mistakes.map((x) => `<li>${esc(x)}</li>`).join("");
-    $("l-beginner").textContent = m.beginner_tip ? `💡 ${m.beginner_tip}` : "";
+    $("l-beginner").textContent = m.beginner_tip ? `${m.beginner_tip}` : "";
     lensPlayer?.destroy();
     if (d.tip) {
-      $("l-coach").textContent = `${d.coach.emoji} ${d.coach.name} says`;
+      $("l-coach").textContent = `${d.coach.name} says`;
       $("l-tip").textContent = d.tip.text;
       $("l-audio").src = `data:audio/wav;base64,${d.tip.audio_wav_base64}`;
     } else $("l-audio").removeAttribute("src");
@@ -1330,7 +1339,7 @@ function showLens(d) {
       onState: (st) => {
         $("l-caption").innerHTML = st.step ? `<b>Step ${st.step}/${m.how_to.length}</b> ${esc(st.caption)}` : esc(st.caption);
         $("l-dp-bar").style.width = `${st.progress * 100}%`;
-        $("l-dp-play").textContent = st.playing ? "⏸ Pause" : st.done ? "↺ Play again" : st.progress > 0 ? "▶ Resume" : "▶ Play demo";
+        $("l-dp-play").textContent = st.playing ? "Pause" : st.done ? "↺ Play again" : st.progress > 0 ? "▶ Resume" : "▶ Play demo";
       },
     });
     lensPlayer.setVoice($("l-dp-voice").checked && !!d.tip);
@@ -1375,7 +1384,7 @@ function bindDescribe(prefix, modeKey, path, show, steps) {
     try {
       const blob = await record($(`${prefix}-mic`), 30);
       if (!blob) return;
-      setStatus("🎧 Saaras is listening…");
+      setStatus("Saaras is listening…");
       const d = await upload("/api/voice/text", "audio", blob, `speech.${extFor(blob)}`);
       $(`${prefix}-text`).value = d.text;
     } catch (err) { showError(err.message); }
@@ -1418,8 +1427,8 @@ $("d-go").onclick = async () => {
   hideError();
   $("d-result").classList.add("hidden");
   $("d-go").disabled = true;
-  const steps = ["👀 Looking at your plate…", "🍛 Spotting each dish…", "⚖️ Guessing portions…",
-    "🔥 Counting calories and protein…", "🌐 Translating your tip…", "🔊 Your coach is recording a tip…"];
+  const steps = ["Looking at your plate…", "Spotting each dish…", "Guessing portions…",
+    "Counting calories and protein…", "Translating your tip…", "Your coach is recording a tip…"];
   let step = 0;
   setStatus(steps[0]);
   const t = setInterval(() => { step = Math.min(step + 1, steps.length - 1); setStatus(steps[step]); }, 2500);
@@ -1441,14 +1450,14 @@ function showDiet(d) {
   }
   bump("diet");
   const t = m.totals;
-  $("d-totals").innerHTML = [["🔥", t.calories, "kcal"], ["💪", `${t.protein_g}g`, "protein"], ["🍚", `${t.carbs_g}g`, "carbs"], ["🧈", `${t.fat_g}g`, "fat"]]
+  $("d-totals").innerHTML = [["", t.calories, "kcal"], ["", `${t.protein_g}g`, "protein"], ["", `${t.carbs_g}g`, "carbs"], ["", `${t.fat_g}g`, "fat"]]
     .map(([i, v, l]) => `<div class="macro-tile">${i}<b>${esc(v)}</b><span>${l}</span></div>`).join("");
   $("d-dishes").innerHTML = m.dishes.map((x) => `
     <li><span>${esc(x.name)} <span class="hint">· ${esc(x.portion)}</span></span>
     <span class="sets">${esc(x.calories)} kcal · ${esc(x.protein_g)}g protein</span></li>`).join("");
   $("d-verdict").textContent = m.verdict;
   if (d.tip) {
-    $("d-coach").textContent = `${d.coach.emoji} ${d.coach.name} says`;
+    $("d-coach").textContent = `${d.coach.name} says`;
     $("d-tip").textContent = d.tip.text;
     $("d-audio").src = `data:audio/wav;base64,${d.tip.audio_wav_base64}`;
     $("d-audio").play().catch(() => {});
@@ -1482,7 +1491,7 @@ document.querySelectorAll(".report-box").forEach(renderReportBox);
 
 // ---------- health report (Document AI) ----------
 
-const STATUS_ICON = { high: "🔺", low: "🔻", normal: "✅", note: "📝" };
+const STATUS_ICON = { high: "", low: "", normal: "", note: "" };
 
 function renderReportBox(box) {
   const who = box.dataset.who;
@@ -1490,11 +1499,11 @@ function renderReportBox(box) {
   box.innerHTML = `
     <label class="report-upload">
       <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" hidden>
-      <span>📄 Upload a health report</span>
+      <span>Upload a health report</span>
       <small>Lab test or doctor's note, photo or PDF. Read by Sarvam Document AI, never stored.</small>
     </label>
     <div class="report-rule${target.health ? "" : " hidden"}">
-      🩺 <b>Plan follows your report:</b> <span>${esc(target.health)}</span>
+      <b>Plan follows your report:</b> <span>${esc(target.health)}</span>
       <button type="button" class="link" data-clear="1">remove</button>
     </div>
     <div class="report-result hidden"></div>`;
@@ -1511,9 +1520,9 @@ async function readReport(box, file) {
   const language = who === "parent" ? state.parent.language : state.language;
   hideError();
   const label = box.querySelector(".report-upload span");
-  label.textContent = "⏳ Reading your report…";
-  const steps = ["📄 Sarvam Document AI is reading the report…", "🔬 Sarvam 105B is checking each result…",
-    "🌐 Translating for you…", "🔊 Your coach is recording a summary…"];
+  label.textContent = "Reading your report…";
+  const steps = ["Sarvam Document AI is reading the report…", "Sarvam 105B is checking each result…",
+    "Translating for you…", "Your coach is recording a summary…"];
   let i = 0; setStatus(steps[0]);
   const t = setInterval(() => { i = Math.min(i + 1, steps.length - 1); setStatus(steps[i]); }, 2500);
   try {
@@ -1532,15 +1541,15 @@ async function readReport(box, file) {
       <ul class="findings">${r.findings.map((f) => `
         <li class="st-${esc(f.status)}"><span>${STATUS_ICON[f.status] || "•"} <b>${esc(f.test)}</b> ${esc(f.value)}</span>
         <small>${esc(f.meaning)}</small></li>`).join("")}</ul>
-      ${r.exercise_notes.length ? `<div class="notes"><b>🏋️ For workouts</b><ul>${r.exercise_notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
-      ${r.diet_notes.length ? `<div class="notes"><b>🍛 For food</b><ul>${r.diet_notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
-      ${d.tip ? `<div class="notes"><b>${esc(d.coach.emoji)} ${esc(d.coach.name)} says</b><p>${esc(d.tip.text)}</p>
+      ${r.exercise_notes.length ? `<div class="notes"><b>For workouts</b><ul>${r.exercise_notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
+      ${r.diet_notes.length ? `<div class="notes"><b>For food</b><ul>${r.diet_notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
+      ${d.tip ? `<div class="notes"><b>${esc(d.coach.name)} says</b><p>${esc(d.tip.text)}</p>
         <audio controls src="data:audio/wav;base64,${d.tip.audio_wav_base64}"></audio></div>` : ""}
       <p class="note">Not medical advice. Follow your doctor.</p>`;
     out.classList.remove("hidden");
     out.querySelector("audio")?.play().catch(() => {});
   } catch (err) { showError(err.message); }
-  finally { clearInterval(t); setStatus(""); label.textContent = "📄 Upload a health report"; }
+  finally { clearInterval(t); setStatus(""); label.textContent = "Upload a health report"; }
 }
 
 // Repaint every segmented control after the state changes in code.
@@ -1558,7 +1567,7 @@ async function init() {
   $("language").onchange = () => { state.language = $("language").value; save(); };
 
   $("cc-emoji").innerHTML = EMOJIS.map((e) => `<option>${e}</option>`).join("");
-  $("cc-voice").innerHTML = `<option value="my_voice">🎙️ My own voice (record it)</option>` +
+  $("cc-voice").innerHTML = `<option value="my_voice">My own voice (record it)</option>` +
     Object.entries(opts.voices).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
   $("cc-emotion").innerHTML = opts.emotions.map((e) => `<option value="${e}">${e}</option>`).join("");
   $("cc-examples").innerHTML = "Try: " + COACH_EXAMPLES.map((x, i) => `<button type="button" data-i="${i}">${x.label}</button>`).join("");
@@ -1580,9 +1589,9 @@ async function init() {
   renderComeback();
   if (new URLSearchParams(location.search).has("voice")) openVoiceOnly();   // bookmark for a parent's phone
   bindDescribe("d", "dietMode", "/api/diet/text", (d) => showDiet(d),
-    ["🍛 Sarvam 105B is reading your meal…", "🔥 Counting calories and protein…", "🌐 Translating your tip…", "🔊 Your coach is recording a tip…"]);
+    ["Sarvam 105B is reading your meal…", "Counting calories and protein…", "Translating your tip…", "Your coach is recording a tip…"]);
   bindDescribe("l", "lensMode", "/api/lens/text", (d) => showLens(d),
-    ["🏋️ Sarvam 105B is looking it up…", "📋 Writing how to use it…", "🌐 Translating…", "🔊 Your coach is explaining…"]);
+    ["Sarvam 105B is looking it up…", "Writing how to use it…", "Translating…", "Your coach is explaining…"]);
 }
 
 // auth.js starts the app once it knows who is signed in.

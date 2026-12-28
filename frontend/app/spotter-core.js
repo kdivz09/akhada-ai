@@ -98,7 +98,46 @@
     return { step, get count() { return count; } };
   }
 
-  const api = { createCounter, SUPPORTED, MODES, angle, I };
+  // ---------- fall detection ----------
+  // A fall is: upright, then the hips drop fast, then the body lies flat and
+  // stays still. Push-ups and planks start flat, so they never look like a fall.
+  // Events: {type: "fall"} once, then {type: "recovered"} if they get up again.
+  const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  function torsoTilt(lm) {   // 0 = upright, 90 = lying flat
+    const sh = mid(lm[I.lSh], lm[I.rSh]), hip = mid(lm[I.lHip], lm[I.rHip]);
+    return Math.atan2(Math.abs(sh.x - hip.x), Math.abs(sh.y - hip.y) || 1e-6) * 180 / Math.PI;
+  }
+  function createFallDetector({ drop = 0.22, dropMs = 900, still = 0.04, stillMs = 2000 } = {}) {
+    const hist = [];          // recent {t, hipY, tilt} while visible
+    let state = "watch";      // watch -> falling -> fallen
+    let since = 0, anchor = null, uprightAt = -1e9;
+    function step(lm, t) {
+      const out = [];
+      if (!lm || vis(lm, [I.lSh, I.rSh, I.lHip, I.rHip]) < 0.5) return out;
+      const hipY = mid(lm[I.lHip], lm[I.rHip]).y, tilt = torsoTilt(lm);
+      hist.push({ t, hipY, tilt });
+      while (hist.length && hist[0].t < t - 3000) hist.shift();
+      if (tilt < 35) uprightAt = t;
+      if (state === "watch") {
+        // hips fell `drop` of the frame within dropMs, starting from upright
+        const past = hist.find((h) => h.t >= t - dropMs);
+        if (past && hipY - past.hipY > drop && t - uprightAt < dropMs + 600 && tilt > 55) {
+          state = "falling"; since = t; anchor = { hipY, x: mid(lm[I.lSh], lm[I.rSh]).x };
+        }
+      } else if (state === "falling") {
+        const moved = Math.abs(hipY - anchor.hipY) + Math.abs(mid(lm[I.lSh], lm[I.rSh]).x - anchor.x);
+        if (tilt < 35) state = "watch";                                   // got straight back up
+        else if (moved > still) { anchor = { hipY, x: mid(lm[I.lSh], lm[I.rSh]).x }; since = t; if (tilt < 55) state = "watch"; }
+        else if (t - since >= stillMs) { state = "fallen"; out.push({ type: "fall" }); }
+      } else if (state === "fallen" && tilt < 35) {
+        state = "watch"; out.push({ type: "recovered" });
+      }
+      return out;
+    }
+    return { step, get state() { return state; }, reset() { state = "watch"; hist.length = 0; } };
+  }
+
+  const api = { createCounter, createFallDetector, torsoTilt, SUPPORTED, MODES, angle, I };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AkhadaSpotterCore = api;
 })(typeof window !== "undefined" ? window : globalThis);
