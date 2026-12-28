@@ -44,9 +44,9 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 | | Feature | What happens |
 |---|---|---|
 | 🎤 | **Speak your goal** | Say *"आज लेग डे, 15 मिनट, घर पे"*. The workout builder fills itself in. |
-| 🧑‍🏫 | **Pick or create a coach** | Army Major, Worried Dadi, Bollywood Hero, Yoga Guru, Gully Commentator: tap **▶ hear** to listen before you choose. Or describe your own ("my strict Malayali uncle who loves cricket") and pick from 19 voices. |
+| 🧑‍🏫 | **Pick or create a coach** | Army Major, Worried Dadi, Bollywood Hero, Yoga Guru, Gully Commentator: tap **Hear** to listen before you choose. Or describe your own ("my strict Malayali uncle who loves cricket") and pick from 19 voices. |
 | 🎙️ | **Be your own coach** | Record 15 seconds of your voice (with consent). Your coach then speaks in **your own voice**, in any language, using Sarvam voice cloning. |
-| 🎧 | **Guided workout** | The coach voices a cue for every exercise while an **animated demo** shows the move (working muscles glow orange, with a live cue like *"▼ Sit back and down"*). Tap *Set done* or **log the set by voice** ("12 reps, 10 kilo, tough tha"), and a rest timer beeps you into the next set. |
+| 🎧 | **Guided workout** | The coach voices a cue for every exercise while an **animated demo** shows the move (working muscles glow, with a live cue like *"▼ Sit back and down"*). Tap *Set done* or **log the set by voice** ("12 reps, 10 kilo, tough tha"), and a rest timer beeps you into the next set. |
 | 📹 | **AI Spotter** | Prop up your phone: the camera **counts your reps and checks your form** on your device. Your coach calls out *"go deeper"*, *"knees out"*, *"last one!"* in your language and marks the set done. |
 | 🙌 | **Hands-free** | Mid-set, just say *"हो गया"*, *"next"*, *"ruko"* or *"phir se"* in any language. |
 | 🛡️ | **Safety check** | Every plan is checked against your age, injuries and health report. If it looks risky, it is rebuilt with gentler moves before you see it. |
@@ -62,7 +62,8 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 | 🙏 | **Comeback coach** | Missed a few days? Instead of a broken streak and guilt, your coach welcomes you back with an easy 10-minute restart and one rule: *never miss twice*. |
 | 🌫️ | **Air- and heat-aware** | One tap checks the air quality and weather where you are. Smog, heat or rain? The park workout moves indoors and your coach says why: *"AQI 199 hai, aaj ghar pe."* |
 | 🎙️ | **Weekly voice report** | Your coach sums up your week out loud: what went well, one thing to fix, and next week's target. |
-| 📤 | **Share card** | A progress card (streak, this week, your coach and language) to share on WhatsApp or Instagram. |
+| 📤 | **Share card** | A progress poster rendered from the 3D training hall (streak, this week, your coach and language) to share on WhatsApp or Instagram. |
+| 🏛️ | **3D training hall** | Real-time daylight through a jaali screen, with the equipment for today's focus in frame. The plates on the bar light up for each day you trained this week, the coach's voice moves the light, and smog thickens it. |
 | 📅 | **Streaks** | Every finished workout builds your streak. |
 
 ## 📸 Screenshots
@@ -79,7 +80,11 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 | **Gym Lens with demo player** | **Diet Dost** |
 | <img src="docs/screenshots/05-gym-lens.png" width="400" alt="Gym Lens explaining a lat pulldown"> | <img src="docs/screenshots/06-type-or-speak.png" width="400" alt="Type or speak your meal"><br><img src="docs/screenshots/07-diet-dost.png" width="400" alt="Diet Dost result"> |
 
-**Exercise demos:** 25 animated moves, gym machines included. Orange shows the working muscles.
+**The stage follows your focus:** barbell, dumbbells or kettlebell.
+
+<img src="docs/screenshots/12-training-hall.jpg" alt="The training hall framed on the barbell, the dumbbells and the kettlebell">
+
+**Exercise demos:** 25 animated moves, gym machines included. The highlight shows the working muscles.
 
 <img src="docs/screenshots/08-exercise-demos.png" alt="Ten of the animated exercise demos">
 
@@ -142,7 +147,7 @@ Open http://127.0.0.1:8000. Or skip the setup and use the live app: https://akha
 **How to use it**
 1. Pick a coach and a language at the top.
 2. Say or type your goal, or set duration, focus, place and equipment.
-3. Choose **⚡ Pep talk** or **🎧 Guided workout** and press **Generate**.
+3. Choose **⚡ Pep talk** or **🎧 Guided workout** and press **Build**.
 4. In a guided workout, tap **📹 Spotter** to have the camera count your reps, or **🎙️ Hands-free** to control it by voice.
 5. Finish the workout, record how it felt, and watch your streak grow.
 
@@ -184,7 +189,8 @@ akhada-ai/
 │   │   └── lens.py         # vision: Gym Lens + Room scan
 │   └── examples/           # runnable demos (all 11 languages) + a fictional sample report
 ├── frontend/app/           # the web app (no build step); demos.js = animated moves,
-│                           # spotter*.js = AI Spotter
+│                           # spotter*.js = AI Spotter, stage.js = the 3D training hall
+├── tools/three-entry.js    # what goes into the bundled three.js
 ├── tests/                  # pytest, offline
 ├── docs/                   # architecture, roadmap, screenshots/
 └── render.yaml             # deploy config
@@ -201,6 +207,8 @@ akhada-ai/
 ## 📜 License
 
 [MIT](LICENSE)
+
+Bundled with the frontend: [three.js](https://threejs.org) (MIT), [Phosphor icons](https://phosphoricons.com) (MIT) and the [Anek](https://github.com/EkType/Anek) typeface by Ek Type ([SIL OFL 1.1](frontend/app/fonts/OFL.txt)).
 
 <div align="center">
 
