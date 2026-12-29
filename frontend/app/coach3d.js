@@ -34,6 +34,7 @@ class Segment {
     this.mat = mat;
   }
   set(A, B, flat = 1) {
+    this.last = [A, B, flat];
     const dir = new THREE.Vector3().subVectors(B, A), len = Math.max(dir.length(), 0.001);
     dir.divideScalar(len);
     // keep the sideways axis steady so flattened parts (torso) face the right way
@@ -229,17 +230,16 @@ export function attach(el, svg, { props = [], working = new Set(), tips = null, 
   const rim = new THREE.DirectionalLight(0xffd7b0, 0.6); rim.position.set(-160, 120, -120); scene.add(rim);
 
   const mats = Object.fromEntries(Object.entries(COL).map(([k, c]) => [k, material(c, k === "metal" ? { metalness: 0.5, roughness: 0.35 } : {})]));
-  // each part that can glow gets its own material
-  const glowMat = (base) => material(COL[base], { emissive: new THREE.Color(COL.glow), emissiveIntensity: 0 });
+  // parts keep their real colours; working ones get an orange outline (see shells below)
   const M = {
-    lUpper: glowMat("skin"), rUpper: glowMat("skin"), lFore: glowMat("skin"), rFore: glowMat("skin"),
-    lThigh: glowMat("shorts"), rThigh: glowMat("shorts"), lShin: glowMat("shorts"), rShin: glowMat("shorts"), torso: glowMat("shirt"),
-    lSleeve: glowMat("shirt"), rSleeve: glowMat("shirt"),
+    lUpper: mats.skin, rUpper: mats.skin, lFore: mats.skin, rFore: mats.skin,
+    lThigh: mats.shorts, rThigh: mats.shorts, lShin: mats.shorts, rShin: mats.shorts, torso: mats.shirt,
+    lSleeve: mats.shirt, rSleeve: mats.shirt,
   };
   const COVER = { lUpper: "lSleeve", rUpper: "rSleeve" };
   // GROUP indices from demos.js: upper [0,6], fore [1,7], thigh [2,8], shin [3,9], torso [5]
   const GLOW = { 0: "rUpper", 6: "lUpper", 1: "rFore", 7: "lFore", 2: "rThigh", 8: "lThigh", 3: "rShin", 9: "lShin", 5: "torso" };
-  const glowing = [...working].flatMap((i) => [M[GLOW[i]], M[COVER[GLOW[i]]]]).filter(Boolean);
+  const glowNames = [...new Set([...working].flatMap((i) => [GLOW[i], COVER[GLOW[i]]]).filter(Boolean))];
 
   const body = new THREE.Group(); scene.add(body);
   const seg = {
@@ -252,6 +252,12 @@ export function attach(el, svg, { props = [], working = new Set(), tips = null, 
     lThigh: new Segment(body, 7.2, 5.4, M.lThigh), rThigh: new Segment(body, 7.2, 5.4, M.rThigh),
     lShin: new Segment(body, 5.2, 3.8, M.lShin), rShin: new Segment(body, 5.2, 3.8, M.rShin),
   };
+  // working muscles: a slightly bigger orange shell drawn inside-out, so it reads as a glowing outline
+  const glowShell = new THREE.MeshBasicMaterial({ color: COL.glow, transparent: true, opacity: 0.5, side: THREE.BackSide, depthWrite: false });
+  const shells = Object.fromEntries(glowNames.map((n) => {
+    const g = seg[n].cyl.geometry.parameters, grow = n === "torso" ? 2.2 : 1.8;
+    return [n, new Segment(body, g.radiusBottom + grow, g.radiusTop + grow, glowShell)];
+  }));
   const ball = (r, mat) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat); body.add(m); return m; };
   const hands = [ball(4, mats.skin), ball(4, mats.skin)];
   const shoes = [0, 1].map(() => {
@@ -317,7 +323,12 @@ export function attach(el, svg, { props = [], working = new Set(), tips = null, 
     const spine = new THREE.Vector3().subVectors(p.hip, p.neck);
     const sh = p.neck.clone().addScaledVector(spine, 0.12);
     const side = (pt, z) => pt.clone().add(new THREE.Vector3(0, 0, z));
-    const lSh = side(sh, 11), rSh = side(sh, -11), lHip = side(p.hip, 6), rHip = side(p.hip, -6);
+    if (face !== "front") {          // side-view poses: arms a little wider than the 2D figure, clear of the body
+      for (const [k, w] of [["lElbow", 19], ["lHand", 20], ["rElbow", -19], ["rHand", -20]]) p[k].z = w;
+    }
+    const sL = Math.sign(p.lElbow.z) || 1, sR = Math.sign(p.rElbow.z) || -1;
+    const lSh = side(sh, 15 * sL), rSh = side(sh, 15 * sR);
+    const lHip = side(p.hip, 6 * (Math.sign(p.lKnee.z) || 1)), rHip = side(p.hip, 6 * (Math.sign(p.rKnee.z) || -1));
     const chest = p.neck.clone().addScaledVector(spine, 0.08);
     seg.torso.set(p.hip.clone().addScaledVector(spine, -0.08), chest, 0.72);
     seg.pelvis.set(lHip, rHip, 1);
@@ -359,7 +370,8 @@ export function attach(el, svg, { props = [], working = new Set(), tips = null, 
     shadow.position.x = (p.lFoot.x + p.rFoot.x + p.hip.x) / 3;
     // working muscles glow and gently pulse
     const pulse = 0.28 + 0.2 * Math.sin(t / 260);
-    glowing.forEach((m) => { m.emissiveIntensity = pulse; });
+    glowShell.opacity = 0.3 + pulse * 0.9;
+    for (const [n, sh] of Object.entries(shells)) if (seg[n].last) sh.set(...seg[n].last);
     // camera turns about the same pivot as the svg
     const yaw = view.yaw * Math.PI / 180, pitch = view.pitch * Math.PI / 180;
     const dir = new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
