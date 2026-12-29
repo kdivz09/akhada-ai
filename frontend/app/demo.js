@@ -502,7 +502,9 @@
     try { localStorage.removeItem(DEMO_KEY); } catch { /* fine */ }
     const keep = new URLSearchParams(location.search);
     ["demo", "lang"].forEach((k) => keep.delete(k));
-    location.replace(location.pathname + (keep.toString() ? `?${keep}` : "") + "#home");
+    // set the clean URL, then really reload: a hash-only change would not reload the page
+    history.replaceState(null, "", location.pathname + (keep.toString() ? `?${keep}` : "") + "#home");
+    location.reload();
   }
 
   async function start({ language = "hi-IN", chapter = 0 } = {}) {
