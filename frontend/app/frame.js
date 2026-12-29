@@ -57,15 +57,16 @@
       <button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button>
     </div>
     <p class="side-title">Walkthrough</p>
-    <ol class="chapters">${CHAPTERS.map(([name], i) => `<li><button type="button" data-i="${i}"><span>${i + 1}</span>${name}</button></li>`).join("")}</ol>
-    <div class="power hidden" id="power" aria-live="polite"></div>`;
+    <ol class="chapters">${CHAPTERS.map(([name], i) => `<li><button type="button" data-i="${i}"><span>${i + 1}</span>${name}</button></li>`).join("")}</ol>`;
+  // under the Watch Demo button, where judges are already looking
+  document.querySelector(".intro").insertAdjacentHTML("beforeend", '<div class="sv-card hidden" id="power" aria-live="polite"></div>');
   // the Sarvam products behind the current chapter (the list lives in demo.js)
   function paintPower(index, on) {
     const box = $("power"), list = frame.contentWindow?.AkhadaDemo?.power?.[index];
     box.classList.toggle("hidden", !on || !list);
     if (!on || !list) return;
-    box.innerHTML = `<p class="power-by">Powered by Sarvam</p>${list.map(([n, w]) =>
-      `<div class="power-row"><b>${n}</b><span>${w}</span></div>`).join("")}`;
+    box.innerHTML = `<p class="sv-by">Powered by Sarvam</p>${list.map(([n, w]) =>
+      `<div class="sv-row"><b>${n}</b><span>${w}</span></div>`).join("")}`;
     box.classList.remove("pop"); void box.offsetWidth; box.classList.add("pop");
   }
   const paintTheme = () => side.querySelectorAll(".theme-switch button").forEach((b) => b.classList.toggle("on", b.dataset.t === root.dataset.theme));

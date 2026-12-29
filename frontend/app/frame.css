@@ -84,13 +84,13 @@ body { font-family: var(--font); color: var(--text); background:
 @media (max-width: 1180px) { .watch b { font-size: 22px; } .watch { padding: 14px 22px 14px 16px; } }
 
 /* the Sarvam products behind the current walkthrough chapter */
-.power { padding: 14px 16px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #1E3A8A, #4338CA);
-  box-shadow: 0 10px 28px rgb(30 58 138 / .35); display: flex; flex-direction: column; gap: 8px; max-width: 300px; }
-.power.hidden { display: none; }
-.power-by { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
-.power-row { display: flex; flex-direction: column; gap: 1px; }
-.power-row b { font-size: 15px; }
-.power-row span { font-size: 13px; opacity: .85; }
-.power.pop { animation: power-pop .35s ease-out; }
-@keyframes power-pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .power.pop { animation: none; } }
+.sv-card { padding: 14px 16px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #1E3A8A, #4338CA);
+  box-shadow: 0 10px 28px rgb(30 58 138 / .35); display: flex; flex-direction: column; gap: 8px; max-width: 300px; margin-top: 22px; }
+.sv-card.hidden { display: none; }
+.intro .sv-by { margin: 0; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
+.sv-row { display: flex; flex-direction: column; gap: 1px; }
+.sv-row b { font-size: 15px; }
+.sv-row span { font-size: 13px; opacity: .85; }
+.sv-card.pop { animation: sv-pop .35s ease-out; }
+@keyframes sv-pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sv-card.pop { animation: none; } }
