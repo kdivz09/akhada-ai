@@ -28,7 +28,7 @@
     kettlebell: `<path d="M22 22 a10 10 0 0 1 20 0" fill="none" stroke="url(#gm-metal)" stroke-width="5"/><circle cx="32" cy="38" r="16" ${P}/><ellipse cx="27" cy="32" rx="5" ry="3" fill="rgba(255,255,255,.25)"/>`,
     band: `<path d="M10 40 C 20 10, 44 10, 54 40" fill="none" stroke="url(#gm-orange)" stroke-width="6" stroke-linecap="round"/><rect x="4" y="38" width="12" height="8" rx="3" ${P}/><rect x="48" y="38" width="12" height="8" rx="3" ${P}/>`,
     bench: `<rect x="6" y="24" width="52" height="9" rx="4" ${O}/><rect x="12" y="33" width="5" height="18" ${G}/><rect x="47" y="33" width="5" height="18" ${G}/><rect x="8" y="49" width="13" height="4" rx="2" ${P}/><rect x="43" y="49" width="13" height="4" rx="2" ${P}/>`,
-    mat: `<rect x="6" y="30" width="44" height="14" rx="3" fill="#7c4dff"/><ellipse cx="50" cy="37" rx="8" ry="7" fill="#9c7bff"/><ellipse cx="50" cy="37" rx="3" ry="3" fill="#5b33cc"/>`,
+    mat: `<rect x="6" y="30" width="44" height="14" rx="3" style="fill:var(--accent)"/><ellipse cx="50" cy="37" rx="8" ry="7" style="fill:color-mix(in srgb, var(--accent) 70%, #fff)"/><ellipse cx="50" cy="37" rx="3" ry="3" style="fill:color-mix(in srgb, var(--accent) 60%, #000)"/>`,
     chair: `<rect x="16" y="8" width="6" height="30" rx="2" ${O}/><rect x="16" y="32" width="30" height="6" rx="2" ${O}/><rect x="17" y="38" width="4" height="18" ${G}/><rect x="41" y="38" width="4" height="18" ${G}/>`,
     legpress: `<path d="M8 52 L40 14" stroke="url(#gm-metal)" stroke-width="5"/><rect x="34" y="8" width="20" height="10" rx="3" transform="rotate(40 44 13)" ${O}/><rect x="8" y="42" width="22" height="8" rx="3" ${P}/><rect x="46" y="36" width="6" height="16" rx="2" ${P}/>`,
     pulldown: `<rect x="30" y="4" width="4" height="40" ${G}/><rect x="12" y="12" width="40" height="4" rx="2" ${O}/><rect x="22" y="44" width="20" height="6" rx="2" ${P}/><rect x="30" y="50" width="4" height="10" ${G}/>`,
@@ -45,7 +45,7 @@
         <button type="button" class="eq-main" data-act="open">${icon(e.id)}<b>${esc(e.name)}</b><small>${e.moves.length} move${e.moves.length > 1 ? "s" : ""}</small></button>
         <button type="button" class="eq-have" data-act="have" aria-pressed="${mine.has(e.id)}">${mine.has(e.id) ? "✓ In my gym" : "+ I have this"}</button>
       </div>`).join("");
-    $("eq-mine").textContent = mine.size ? `My gym: ${EQUIPMENT.filter((e) => mine.has(e.id)).map((e) => e.name).join(", ")}` : "Tick what you have and plans will only use that.";
+    $("eq-mine").textContent = mine.size ? `My gym: ${EQUIPMENT.filter((e) => mine.has(e.id)).map((e) => e.name).join(", ")}` : "Tick what you have.";
     $("eq-use").disabled = !mine.size;
     window.AkhadaHome?.tilt($("eq-grid"));
   }
@@ -92,6 +92,7 @@
   };
 
   // ---------- plate calculator ----------
+  // Real IWF bumper-plate colours, so they match the plates in a gym (not theme colours).
   const PLATES = [
     { kg: 25, color: "#d32f2f", h: 64 }, { kg: 20, color: "#1e5bd8", h: 64 }, { kg: 15, color: "#f2b705", h: 58 },
     { kg: 10, color: "#2e9d57", h: 52 }, { kg: 5, color: "#eeeeee", h: 40 }, { kg: 2.5, color: "#c62828", h: 32 },

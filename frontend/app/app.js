@@ -64,8 +64,10 @@ function load() {
   } catch { return structuredClone(DEFAULTS); }
 }
 function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
-  window.onSaved?.();   // signed in: sync to the account (auth.js)
+  // the walkthrough keeps its own copy and never syncs (demo.js)
+  const key = window.AKHADA_DEMO ? "akhada:demo" : STORE_KEY;
+  try { localStorage.setItem(key, JSON.stringify(state)); } catch { /* storage full or blocked */ }
+  if (!window.AKHADA_DEMO) window.onSaved?.();   // signed in: sync to the account (auth.js)
 }
 function bump(key) { state.stats[key] = (state.stats[key] || 0) + 1; save(); window.renderHome?.(); }
 
@@ -764,7 +766,7 @@ async function goalFromVoice() {
     applyGoal(d.workout, d.language_code);
     $("goal-heard").textContent = `Heard (${LANGUAGE_LABELS[d.language_code] || d.language_code}): “${d.transcript}” → filled in below.`;
   } catch (err) {
-    $("goal-heard").textContent = "Speak in any Indian language. Saaras listens, Sarvam 105B fills in the form below.";
+    $("goal-heard").textContent = "Speak any Indian language, or snap your room.";
     showError(err.name === "NotAllowedError" ? "Please allow microphone access to speak your goal." : err.message);
   }
 }
@@ -1160,7 +1162,9 @@ function drawCard() {
   const g = cv.getContext("2d"), c = currentCoach();
   const font = (px, w = 700) => `${w} ${px}px "Segoe UI", "Noto Sans", system-ui, sans-serif`;
   const bg = g.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#ff8c1a"); bg.addColorStop(1, "#c2410c");
+  // brand colours, the same in light and dark, so a shared card always looks the same
+  const B1 = window.themeColor("--brand-1"), B2 = window.themeColor("--brand-2");
+  bg.addColorStop(0, B1); bg.addColorStop(1, B2);
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.fillStyle = "rgba(255,255,255,.08)";
   g.beginPath(); g.arc(W - 120, 160, 260, 0, 7); g.fill();
@@ -1184,7 +1188,7 @@ function drawCard() {
     const x = x0 + i * 120, y = 860;
     g.beginPath(); g.arc(x, y, 44, 0, 7);
     g.fillStyle = d.done ? "#fff" : "rgba(255,255,255,.22)"; g.fill();
-    g.fillStyle = d.done ? "#c2410c" : "#fff"; g.font = font(40, 800); g.fillText(d.done ? "✓" : d.label, x, y + 14);
+    g.fillStyle = d.done ? B2 : "#fff"; g.font = font(40, 800); g.fillText(d.done ? "✓" : d.label, x, y + 14);
   });
   g.fillStyle = "#fff"; g.font = font(46, 600);
   g.fillText(`${week.length} workouts · ${mins} minutes this week`, W / 2, 990);
@@ -1236,6 +1240,7 @@ function showTab(name, { scroll = true } = {}) {
     if (t === name) { el.classList.remove("tab-enter"); void el.offsetWidth; el.classList.add("tab-enter"); }
   }
   if (location.hash.slice(1) !== name) history.replaceState(null, "", `#${name}`);
+  window.dispatchEvent(new CustomEvent("akhada:tab", { detail: name }));
   if (name === "history") renderHistory();
   if (name === "home") window.renderHome?.();
   if (name === "lens") { window.AkhadaSpotter?.preload(); window.AkhadaGym?.renderAll(); }
@@ -1500,7 +1505,7 @@ function renderReportBox(box) {
     <label class="report-upload">
       <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" hidden>
       <span>Upload a health report</span>
-      <small>Lab test or doctor's note, photo or PDF. Read by Sarvam Document AI, never stored.</small>
+      <small>Photo or PDF. Never stored.</small>
     </label>
     <div class="report-rule${target.health ? "" : " hidden"}">
       <b>Plan follows your report:</b> <span>${esc(target.health)}</span>
@@ -1538,13 +1543,15 @@ async function readReport(box, file) {
     renderReportBox(box);
     const out = box.querySelector(".report-result");
     out.innerHTML = `
+      <details class="more"><summary>Report details</summary>
       <ul class="findings">${r.findings.map((f) => `
         <li class="st-${esc(f.status)}"><span>${STATUS_ICON[f.status] || "•"} <b>${esc(f.test)}</b> ${esc(f.value)}</span>
         <small>${esc(f.meaning)}</small></li>`).join("")}</ul>
       ${r.exercise_notes.length ? `<div class="notes"><b>For workouts</b><ul>${r.exercise_notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
       ${r.diet_notes.length ? `<div class="notes"><b>For food</b><ul>${r.diet_notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
-      ${d.tip ? `<div class="notes"><b>${esc(d.coach.name)} says</b><p>${esc(d.tip.text)}</p>
-        <audio controls src="data:audio/wav;base64,${d.tip.audio_wav_base64}"></audio></div>` : ""}
+      </details>
+      ${d.tip ? `<div class="notes"><b>${esc(d.coach.name)} says</b>
+        <audio controls src="data:audio/wav;base64,${d.tip.audio_wav_base64}"></audio><p class="vc-text">${esc(d.tip.text)}</p></div>` : ""}
       <p class="note">Not medical advice. Follow your doctor.</p>`;
     out.classList.remove("hidden");
     out.querySelector("audio")?.play().catch(() => {});
@@ -1595,5 +1602,7 @@ async function init() {
 }
 
 // auth.js starts the app once it knows who is signed in.
-window.startApp = () => init().then(() => showTab(location.hash.slice(1) || "home", { scroll: false }))
+// runs once; a second call (the demo started from inside the app) just waits for the first
+let appStarted = null;
+window.startApp = () => appStarted ||= init().then(() => showTab(location.hash.slice(1) || "home", { scroll: false }))
   .catch((e) => showError(`Could not load the app: ${e.message}`));

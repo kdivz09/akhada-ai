@@ -833,6 +833,12 @@ def index():
     return FileResponse(FRONTEND / "index.html")
 
 
+# Desktop view: the real app runs inside an iPhone frame (frontend/app/frame.html).
+@app.get("/phone")
+def phone_frame():
+    return FileResponse(FRONTEND / "frame.html", headers={"Cache-Control": "no-cache"})
+
+
 # Installable app: the service worker must be served from the root to cover the whole site.
 @app.get("/sw.js")
 def service_worker():

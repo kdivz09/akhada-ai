@@ -66,7 +66,7 @@
     const g = cv.getContext("2d");
     g.clearRect(0, 0, cv.width, cv.height);
     if (!lm) return;
-    g.lineWidth = 6; g.lineCap = "round"; g.strokeStyle = "#ff8c1a"; g.fillStyle = "#fff";
+    g.lineWidth = 6; g.lineCap = "round"; g.strokeStyle = window.themeColor("--primary"); g.fillStyle = "#fff";  // white joints over the camera image
     for (const [a, b] of BONES) {
       if (lm[a].visibility < 0.4 || lm[b].visibility < 0.4) continue;
       g.beginPath(); g.moveTo(lm[a].x * cv.width, lm[a].y * cv.height); g.lineTo(lm[b].x * cv.width, lm[b].y * cv.height); g.stroke();

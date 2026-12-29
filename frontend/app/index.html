@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Akhada AI · Your coach, your language</title>
 <link rel="icon" href="/static/icons/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#1a0f0a">
+<meta name="theme-color" content="#0F0D0B">
+<script src="/static/theme.js"></script>
 <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
 <link rel="stylesheet" href="/static/style.css">
 </head>
@@ -25,6 +26,8 @@
       <button type="button" class="acct" id="acct" aria-haspopup="menu" aria-label="Account"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg></button>
       <div class="acct-menu hidden" id="acct-menu" role="menu">
         <div class="acct-name" id="acct-name"></div>
+        <button type="button" role="menuitem" id="acct-demo"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg> <span>Watch Demo</span></button>
+        <button type="button" role="menuitem" id="acct-theme" data-theme-toggle aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg> <span data-theme-label>Dark mode</span></button>
         <button type="button" role="menuitem" id="acct-tour">Replay the tour</button>
         <button type="button" role="menuitem" id="acct-install" class="hidden">Install the app</button>
         <button type="button" role="menuitem" id="acct-login" class="hidden">Log in or sign up</button>
@@ -59,7 +62,7 @@
       </div>
       <button type="button" class="stat card3d" id="hm-ring-card" title="Tap to change your weekly goal">
         <svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="18" class="ring-bg"/><circle cx="22" cy="22" r="18" class="ring-fg" id="hm-ring"/></svg>
-        <b id="hm-week">0/4</b><span>this week</span><small>goal: tap to change</small>
+        <b id="hm-week">0/4</b><span>this week</span><small>tap to edit</small>
       </button>
       <div class="stat card3d">
         <div class="stat-ic"><svg class="i" aria-hidden="true"><use href="#i-timer"/></svg></div>
@@ -104,6 +107,7 @@
   </div><!-- /tab-home -->
 
   <div id="tab-workout" class="hidden">
+  <h2 class="large-title">Workout</h2>
   <!-- 1. Coach -->
   <section>
     <div class="section-title">Choose your coach</div>
@@ -139,13 +143,13 @@
     </div>
     <div class="myvoice hidden" id="cc-myvoice">
       <b>Be your own coach</b>
-      <p class="note">Record yourself for about 15 seconds. Sarvam voice cloning then speaks your coach's lines in your voice, in any of 11 languages.</p>
+      <p class="note">Record 15 s. Your coach then speaks in your voice.</p>
       <label class="check"><input type="checkbox" id="cc-consent">
         <span>This is <b>my own voice</b>. I agree to Sarvam processing it to speak my coach's lines. It's kept only in this browser.</span></label>
       <p class="readme">Read aloud: “Hi, I'm my own coach! Every single day I show up, I move my body and I get a little stronger. No excuses. Let's go!”</p>
       <div class="row-btns">
         <button type="button" class="ghost" id="cc-record" disabled>Record (15 s)</button>
-        <audio id="cc-clip" controls class="hidden"></audio>
+        <audio id="cc-clip" data-voicecard class="hidden"></audio>
       </div>
     </div>
     <label>Speed <span class="val" id="cc-pace-val">1.0×</span>
@@ -192,12 +196,12 @@
       <input id="pa-conditions" maxlength="200" placeholder="e.g. high BP, knee pain, diabetes">
     </label>
     <div class="report-box" data-who="parent"></div>
-    <label>Your message to them <span class="hint">(type in English, they hear it in their language)</span>
+    <label>Your message to them <span class="hint">(they hear it in their language)</span>
       <textarea id="pa-note" maxlength="300" rows="2" placeholder="Mummy, I made this for you. Please do it every morning. I love you!"></textarea>
     </label>
-    <p class="note">Translated by Sarvam Mayura and spoken before the routine. Not medical advice.</p>
+    <p class="note">Not medical advice.</p>
     <button type="button" class="go vo-open" id="vo-open">Voice-only mode: hand the phone over</button>
-    <p class="note">No reading needed: the coach speaks every step in their language, they answer by voice and say “हो गया” when done. Bookmark <code>?voice=1</code> on their phone to open it straight away.</p>
+    <p class="note">No reading needed. Bookmark <code>?voice=1</code> on their phone.</p>
   </section>
 
   <!-- 2. Profile -->
@@ -228,9 +232,9 @@
         <input id="p-ec-phone" type="tel" maxlength="20" placeholder="+91 98xxxxxxxx" inputmode="tel">
       </label>
     </div>
-    <p class="note">Used only if the AI Spotter sees you fall and you don't answer.</p>
+    <p class="note">Called only if you fall and don't answer.</p>
     <div class="report-box" data-who="me"></div>
-    <p class="note">Saved in this browser, and in your account if you have one. Not medical advice.</p>
+    <p class="note">Not medical advice.</p>
   </details>
 
   <!-- 3. Workout builder -->
@@ -240,7 +244,7 @@
       <button type="button" class="qr-go" id="cb-go">Easy 10-min restart ▶</button>
     </div>
     <div class="chai">
-      <div class="qr-text"><b>Chai-break workout</b><span>No time? 3 minutes, no equipment, in your daily clothes.</span></div>
+      <div class="qr-text"><b>Chai-break workout</b><span>3 min, no equipment.</span></div>
       <div class="chai-btns" id="chai-btns">
         <button type="button" data-loc="Kitchen">Kitchen</button>
         <button type="button" data-loc="Office">Office</button>
@@ -259,7 +263,7 @@
         <input type="file" id="scan-photo" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
       </label>
     </div>
-    <p class="note" id="goal-heard">Speak in any Indian language: Saaras listens, Sarvam 105B fills in the form. Or tap to photograph your room or gym and we'll spot your equipment.</p>
+    <p class="note" id="goal-heard">Speak any Indian language, or snap your room.</p>
     <label>Duration</label>
     <div class="seg" id="w-duration" data-single>
       <button type="button" data-v="10">10 min</button>
@@ -296,7 +300,7 @@
     </div>
     <div class="air" id="air">
       <button type="button" class="ghost small" id="air-check">Check air &amp; weather here</button>
-      <span class="air-text" id="air-text">Smog, heat or rain? Your coach moves the workout indoors.</span>
+      <span class="air-text" id="air-text">Bad air or heat? We move it indoors.</span>
     </div>
     <label>Equipment <span class="hint">(none = bodyweight)</span></label>
     <div class="seg wrap" id="w-equipment">
@@ -361,22 +365,21 @@
   <section id="quick-result" class="hidden">
     <div class="bubble message hidden" id="q-message">
       <div class="who">Your message, in their language</div>
-      <p id="q-message-text"></p>
-      <p class="orig" id="q-message-orig"></p>
+      <details class="more"><summary>Show message</summary><p id="q-message-text"></p>
+      <p class="orig" id="q-message-orig"></p></details>
     </div>
     <div class="bubble">
       <div class="who"><span id="q-coach"></span> <span id="q-emotion" class="tag"></span></div>
+      <audio id="q-audio" data-voicecard data-script="q-script"></audio>
       <p id="q-script"></p>
     </div>
     <div class="workout">
       <div class="row">
         <div>
           <h2 id="q-title"></h2>
-          <div class="meta">Voiced by Bulbul v4 Pro</div>
         </div>
-        <button id="q-replay" class="play" type="button" aria-label="Play">▶</button>
+        <button id="q-replay" class="play" type="button" aria-label="Replay"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
       </div>
-      <audio id="q-audio" controls></audio>
       <ol id="q-plan" class="plan"></ol>
       <button type="button" class="ctl full" id="q-done">✓ I did this workout</button>
     </div>
@@ -400,7 +403,7 @@
         <div class="now-sets" id="g-sets"></div>
         <div class="demo hidden" id="g-demo" title="How to do it"></div>
         <div class="timer hidden" id="g-timer"></div>
-        <p class="now-text" id="g-text"></p>
+        <details class="more now-more"><summary>Show script</summary><p class="now-text" id="g-text"></p></details>
       </div>
 
       <div class="controls">
@@ -419,26 +422,32 @@
 
     <div class="panel journal hidden" id="journal">
       <div class="section-title">How did it feel?</div>
-      <p class="note">Talk for up to a minute. Sarvam Dictate writes it down, and your coach will remember it next time.</p>
+      <p class="note">Talk for a minute. Your coach remembers.</p>
       <button type="button" class="ghost" id="journal-mic">Record journal</button>
       <p class="journal-text" id="journal-text"></p>
       <button type="button" class="ghost small" id="journal-share">Share my progress</button>
     </div>
   </section>
 
-  <section id="powered" class="powered hidden">
-    <span class="pill">sarvam-105b <b id="t-llm"></b></span>
-    <span class="pill">bulbul:v4-pro <b id="t-tts"></b></span>
-    <span class="pill">sarvam-prism</span>
+  <section id="powered" class="hidden">
+    <details class="more"><summary>How it works</summary>
+      <div class="powered">
+        <span class="pill">sarvam-105b <b id="t-llm"></b></span>
+        <span class="pill">bulbul:v4-pro <b id="t-tts"></b></span>
+        <span class="pill">sarvam-prism</span>
+      </div>
+      <p class="note">Saaras hears your goal, Sarvam 105B writes the plan, Prism checks safety, Bulbul speaks it, Mayura translates for your parent, Dictate writes your journal.</p>
+    </details>
   </section>
 
   </div><!-- /tab-workout -->
 
   <!-- Diet Dost -->
   <div id="tab-diet" class="hidden">
+  <h2 class="large-title">Diet Dost</h2>
     <section class="panel">
-      <div class="section-title">Diet Dost: snap your thali</div>
-      <p class="note">Take a photo of your meal. A vision model on Sarvam spots each dish and estimates calories and protein, then your coach gives you a tip in your language.</p>
+      <div class="section-title">Snap your thali</div>
+      <p class="note">Snap your meal. Get calories, protein and a tip.</p>
       <label>Your goal
         <select id="d-goal">
           <option value="build muscle">Build muscle</option>
@@ -457,8 +466,7 @@
           <button type="button" class="mic" id="d-mic" title="Speak" aria-label="Speak"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></button>
           <textarea id="d-text" maxlength="500" rows="2" placeholder="e.g. 2 roti, ek katori dal, thoda chawal aur paneer sabzi"></textarea>
         </div>
-        <p class="note">Type or speak in any language. Saaras listens, you can edit the text, then Sarvam 105B works out the nutrition.</p>
-        <button type="button" class="go" id="d-go-text">Analyse my meal ▶</button>
+                <button type="button" class="go" id="d-go-text">Analyse my meal ▶</button>
       </div>
       <div id="d-photo-box">
       <label class="upload" for="d-photo">
@@ -472,8 +480,8 @@
     <section id="d-result" class="hidden">
       <div class="bubble" id="d-tip-box">
         <div class="who" id="d-coach"></div>
+        <audio id="d-audio" data-voicecard data-script="d-tip"></audio>
         <p id="d-tip"></p>
-        <audio id="d-audio" controls></audio>
       </div>
       <div class="macros" id="d-totals"></div>
       <ol class="plan dark" id="d-dishes"></ol>
@@ -483,9 +491,10 @@
 
   <!-- Gym Lens -->
   <div id="tab-lens" class="hidden">
+  <h2 class="large-title">Gym Lens</h2>
     <section class="panel">
-      <div class="section-title">Gym Lens: what is this machine?</div>
-      <p class="note">New to the gym? Photograph any machine or piece of equipment. A vision model on Sarvam names it, and your coach explains how to use it in your language.</p>
+      <div class="section-title">What is this machine?</div>
+      <p class="note">Snap any machine. Your coach explains it.</p>
       <div class="seg inmode" id="l-mode" data-single>
         <button type="button" data-v="photo">Photo</button>
         <button type="button" data-v="text">Type or speak</button>
@@ -495,8 +504,7 @@
           <button type="button" class="mic" id="l-mic" title="Speak" aria-label="Speak"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></button>
           <textarea id="l-text" maxlength="500" rows="2" placeholder="e.g. lat pulldown, or “वो मशीन जिसमें बैठकर पैरों से वजन धकेलते हैं”"></textarea>
         </div>
-        <p class="note">Name the machine or describe it in any language. Saaras listens, you can edit the text, then Sarvam 105B explains it.</p>
-        <button type="button" class="go" id="l-go-text">Explain it ▶</button>
+                <button type="button" class="go" id="l-go-text">Explain it ▶</button>
       </div>
       <div id="l-photo-box">
       <label class="upload" for="l-photo">
@@ -526,18 +534,17 @@
         </div>
         <div class="bubble" id="l-tip-box">
           <div class="who" id="l-coach"></div>
+          <audio id="l-audio" data-voicecard data-script="l-tip"></audio>
           <p id="l-tip"></p>
-          <audio id="l-audio" controls></audio>
         </div>
-        <div class="notes"><b>How to use it</b><ol id="l-howto"></ol></div>
-        <div class="notes"><b>Common mistakes</b><ul id="l-mistakes"></ul></div>
-        <p class="note" id="l-beginner"></p>
+        <details class="more"><summary>How to use it</summary><ol id="l-howto"></ol><p class="note" id="l-beginner"></p></details>
+        <details class="more"><summary>Common mistakes</summary><ul id="l-mistakes"></ul></details>
         <button type="button" class="go" id="l-use">Train this today ▶</button>
       </div>
     </section>
     <section class="panel">
-      <div class="section-title">AI Spotter: practice with your camera</div>
-      <p class="note">Your camera counts reps and checks your form; your coach calls out fixes in your language. Stand side-on with your whole body in view.</p>
+      <div class="section-title">AI Spotter</div>
+      <p class="note">Counts reps and fixes form. Stand side-on.</p>
       <div class="spot-row">
         <select id="sp-move">
           <option value="Squat">Squats</option>
@@ -552,15 +559,15 @@
         <button type="button" class="go" id="sp-start">Start</button>
       </div>
       <div class="fallwatch-row">
-        <div><b>Fall watch</b><span class="note">Exercising alone, or a parent at home? Prop up the phone: if someone falls and doesn't get up, it asks if they're okay, sounds an alarm and helps call your emergency contact.</span></div>
+        <div><b>Fall watch</b><span class="note">If someone falls and stays down, it calls for help.</span></div>
         <button type="button" class="ghost" id="sp-watch">Start fall watch</button>
       </div>
     </section>
 
     <!-- Gym tools -->
     <section id="gym-tools">
-      <div class="section-title">Gym tools: equipment library</div>
-      <p class="note">Tap any equipment to see its moves. Tick what you have, then plan with only that.</p>
+      <div class="section-title">Equipment library</div>
+      <p class="note">Tap to see moves. Tick what you have.</p>
       <div class="eq-grid" id="eq-grid"></div>
       <div class="eq-mine-row">
         <span class="note" id="eq-mine"></span>
@@ -591,13 +598,13 @@
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="gym-defs">
       <linearGradient id="gm-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f4"/><stop offset=".5" stop-color="#9a9a9a"/><stop offset="1" stop-color="#5a5a5a"/></linearGradient>
       <linearGradient id="gm-plate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#1c1c1c"/></linearGradient>
-      <linearGradient id="gm-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04d"/><stop offset="1" stop-color="#c2410c"/></linearGradient>
+      <linearGradient id="gm-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--primary)"/><stop offset="1" style="stop-color:var(--primary-3)"/></linearGradient>
     </defs></svg>
   </div>
 
   <!-- equipment sheet -->
   <div id="eq-sheet" class="eq-sheet hidden" role="dialog" aria-label="Equipment moves">
-    <div class="eq-sheet-card">
+    <div class="eq-sheet-card"><div class="grabber" aria-hidden="true"></div>
       <div class="eq-sheet-head"><h3 id="eq-title"></h3><button type="button" class="ghost small" id="eq-close" aria-label="Close">✕</button></div>
       <p class="note" id="eq-tip"></p>
       <div class="seg wrap eq-moves" id="eq-moves"></div>
@@ -633,6 +640,7 @@
 
   <!-- History -->
   <div id="tab-history" class="hidden">
+  <h2 class="large-title">Progress</h2>
     <section class="panel streak-card">
       <div class="streak-big" id="h-streak">0</div>
       <div>
@@ -659,8 +667,8 @@
       <div class="week-out hidden" id="wk-out">
         <div class="wk-stats" id="wk-stats"></div>
         <div class="coach-says" id="wk-coach"></div>
+        <audio id="wk-audio" data-voicecard data-script="wk-text"></audio>
         <p class="wk-text" id="wk-text"></p>
-        <audio id="wk-audio" controls></audio>
       </div>
       <div class="share-out hidden" id="share-out">
         <img id="share-img" alt="Your progress card">
@@ -671,7 +679,7 @@
       </div>
     </section>
     <section>
-      <div class="section-title">Recent workouts <span class="hint">(your coach sees the last 5)</span></div>
+      <div class="section-title">Recent workouts <span class="hint">(coach sees the last 5)</span></div>
       <ol class="steps" id="h-list"></ol>
       <button type="button" class="ghost small danger" id="h-clear">Clear history</button>
     </section>
@@ -691,6 +699,7 @@
 </div>
 
 <script src="/static/icons.js"></script>
+<script src="/static/voicecard.js"></script>
 <script src="/static/demos.js"></script>
 <script src="/static/spotter-core.js"></script>
 <script src="/static/spotter.js"></script>
@@ -699,7 +708,27 @@
   <div class="auth-card">
     <div class="db3d big" id="auth-db" aria-hidden="true"></div>
     <h1 class="auth-title">Akhada <span>AI</span></h1>
-    <p class="auth-sub">Your coach. Your language. Your progress, on every device.</p>
+    <div id="auth-entry" class="auth-entry">
+      <p class="auth-sub">Your voice fitness coach, in 11 Indian languages.</p>
+      <button type="button" class="demo-cta" id="au-demo">
+        <span class="demo-kick">Start here</span>
+        <span class="demo-main"><span class="demo-play"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></span>Watch Demo</span>
+        <span class="demo-sub">2 minutes · no sign-up</span>
+      </button>
+      <div class="entry-row">
+        <button type="button" class="ghost" id="au-to-login">Log in</button>
+        <button type="button" class="ghost" id="au-to-register">Sign up</button>
+      </div>
+      <button type="button" class="link-btn small" id="au-guest">Just look around</button>
+    </div>
+    <div id="auth-lang" class="auth-lang hidden" role="group" aria-labelledby="au-lang-title">
+      <button type="button" class="link-btn back" id="au-lang-back"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> Back</button>
+      <h2 class="lang-title" id="au-lang-title">Choose your language</h2>
+      <p class="auth-sub">The coach speaks it all through the demo.</p>
+      <div class="lang-grid" id="au-lang-grid"></div>
+    </div>
+    <div id="auth-forms" class="hidden">
+    <button type="button" class="link-btn back" id="au-back"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> Back</button>
     <div class="seg auth-tabs" id="auth-tabs">
       <button type="button" data-v="login" class="on">Log in</button>
       <button type="button" data-v="register">Sign up</button>
@@ -722,8 +751,8 @@
       <p class="au-error hidden" id="au-error"></p>
       <button type="submit" class="go" id="au-go">Log in ▶</button>
     </form>
-    <button type="button" class="link-btn" id="au-guest">Just look around (no account) →</button>
     <p class="auth-fine">Passwords are stored only as a salted scrypt hash. Voice recordings never leave your browser.</p>
+    </div>
   </div>
 </div>
 
@@ -744,6 +773,7 @@
 <script src="/static/home.js"></script>
 <script src="/static/gym.js"></script>
 <script src="/static/tour.js"></script>
+<script src="/static/demo.js"></script>
 <script src="/static/auth.js"></script>
 </body>
 </html>

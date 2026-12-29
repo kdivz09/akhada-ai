@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akhada AI palettes</title>
+<style>
+:root { --page:#ECEBE7; --pagetext:#1C1917; }
+body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", sans-serif;
+  background:var(--page); color:var(--pagetext); padding:24px 16px 40px; }
+body[data-mode="dark"] { --page:#050505; --pagetext:#F5F5F4; }
+header { max-width:1500px; margin:0 auto 18px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+h1 { font-size:22px; margin:0; } header p { margin:4px 0 0; font-size:14px; opacity:.75; }
+.toggle { display:inline-flex; background:rgba(127,127,127,.18); border-radius:999px; padding:3px; }
+.toggle button { border:0; background:none; color:inherit; font:600 14px inherit; padding:8px 18px; border-radius:999px; cursor:pointer; min-height:36px; }
+.toggle button.on { background:var(--pagetext); color:var(--page); }
+.grid { max-width:1500px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:22px; }
+.col { display:flex; flex-direction:column; align-items:center; gap:10px; }
+.label { display:flex; gap:10px; align-items:center; font-size:15px; }
+.sw { display:flex; gap:4px; } .sw i { width:16px; height:16px; border-radius:50%; display:block; box-shadow:0 0 0 1px rgba(0,0,0,.1); }
+.phone { width:330px; height:700px; border-radius:46px; padding:10px; background:#111; box-shadow:0 30px 60px rgba(0,0,0,.25); }
+.screen { height:100%; border-radius:37px; background:var(--bg); color:var(--text); overflow:hidden; position:relative; padding:18px 14px 0; box-sizing:border-box;
+  transition: background .3s, color .3s; }
+.i { width:18px; height:18px; flex:0 0 auto; }
+.top { display:flex; align-items:center; gap:10px; }
+.top .ttl { font-size:16px; } .top small { display:block; font-size:12px; color:var(--muted); }
+.logo { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; background:var(--primary); color:var(--onPrimary); }
+.me { margin-left:auto; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-weight:700; background:var(--surface); }
+.large { font-size:24px; font-weight:800; margin:14px 0 10px; letter-spacing:-.3px; }
+.card { background:var(--surface); border-radius:18px; }
+.hero { display:flex; gap:10px; align-items:center; padding:12px; }
+.hero p { margin:2px 0 0; font-size:13px; color:var(--muted); line-height:1.35; } .hero b { font-size:14px; }
+.av { width:38px; height:38px; border-radius:50%; flex:0 0 auto; display:grid; place-items:center; font-weight:800; font-size:13px; background:var(--accent); color:var(--bg); }
+.playb { margin-left:auto; width:40px; height:40px; border-radius:50%; border:0; background:var(--primary); color:var(--onPrimary); display:grid; place-items:center; flex:0 0 auto; }
+.playb .i { width:15px; height:15px; fill:currentColor; }
+.stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0; }
+.st { padding:10px 4px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:1px; }
+.st b { font-size:22px; } .st small { font-size:12px; color:var(--muted); }
+.ic { height:30px; display:grid; place-items:center; } .ic .i { width:24px; height:24px; }
+.ic.p { color:var(--primary); } .ic.a { color:var(--accent); }
+.ring { width:30px; height:30px; transform:rotate(-90deg); } .rb { fill:none; stroke:var(--bg); stroke-width:5; }
+.rf { fill:none; stroke:var(--primary); stroke-width:5; stroke-linecap:round; stroke-dasharray:107; stroke-dashoffset:27; }
+.days { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-bottom:10px; }
+.d { background:var(--surface); border-radius:10px; text-align:center; padding:5px 0; } .d small { display:block; font-size:10px; color:var(--muted); } .d b { font-size:13px; }
+.d.on { background:var(--primary); color:var(--onPrimary); } .d.on small { color:inherit; opacity:.85; } .d.t { outline:2px solid var(--text); outline-offset:1px; }
+.today { display:flex; gap:8px; align-items:center; padding:12px; justify-content:space-between; }
+.today b { display:block; font-size:16px; } .kick { font-size:11px; letter-spacing:1px; color:var(--primary); font-weight:700; } .today .m { font-size:12px; color:var(--muted); }
+.cta { border:0; border-radius:12px; padding:0 16px; min-height:44px; font:700 15px inherit; background:var(--primary); color:var(--onPrimary); }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+.chip { display:inline-flex; gap:4px; align-items:center; font-size:12px; font-weight:600; padding:5px 9px; border-radius:999px; background:var(--surface); }
+.chip .i { width:14px; height:14px; } .chip.ok { color:var(--success); } .chip.warn { color:var(--warning); } .chip.bad { color:var(--danger); }
+.mic-row { display:flex; gap:10px; align-items:center; font-size:13px; color:var(--muted); }
+.mic { width:46px; height:46px; border-radius:50%; border:0; background:var(--primary); color:var(--onPrimary); display:grid; place-items:center; }
+.nav { position:absolute; left:12px; right:12px; bottom:14px; display:flex; justify-content:space-around; padding:7px 4px; border-radius:24px;
+  background:color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter:blur(12px); box-shadow:0 8px 24px rgba(0,0,0,.14); }
+.nav span { display:flex; flex-direction:column; align-items:center; gap:1px; font-size:10px; color:var(--muted); padding:4px 8px; border-radius:16px; }
+.nav span.on { color:var(--primary); background:color-mix(in srgb, var(--primary) 12%, transparent); font-weight:700; }
+.note { max-width:1500px; margin:22px auto 0; font-size:13px; opacity:.7; }
+body[data-mode="light"] .phone[data-p="saffron"]{--bg:#FFFFFF;--surface:#F5F3EF;--text:#1C1917;--muted:#57534E;--primary:#C2410C;--onPrimary:#FFFFFF;--accent:#0F766E;--success:#15803D;--warning:#B45309;--danger:#B91C1C}body[data-mode="dark"] .phone[data-p="saffron"]{--bg:#0F0D0B;--surface:#1C1917;--text:#FAFAF9;--muted:#A8A29E;--primary:#FB923C;--onPrimary:#1C1917;--accent:#2DD4BF;--success:#4ADE80;--warning:#FBBF24;--danger:#F87171}body[data-mode="light"] .phone[data-p="lime"]{--bg:#FFFFFF;--surface:#F4F5F7;--text:#111827;--muted:#4B5563;--primary:#4D7C0F;--onPrimary:#FFFFFF;--accent:#7C3AED;--success:#15803D;--warning:#B45309;--danger:#B91C1C}body[data-mode="dark"] .phone[data-p="lime"]{--bg:#0A0A0A;--surface:#171717;--text:#FAFAFA;--muted:#A3A3A3;--primary:#A3E635;--onPrimary:#0A0A0A;--accent:#A78BFA;--success:#4ADE80;--warning:#FBBF24;--danger:#F87171}body[data-mode="light"] .phone[data-p="cobalt"]{--bg:#FFFFFF;--surface:#F3F6FB;--text:#0F172A;--muted:#475569;--primary:#1D4ED8;--onPrimary:#FFFFFF;--accent:#C2410C;--success:#15803D;--warning:#B45309;--danger:#B91C1C}body[data-mode="dark"] .phone[data-p="cobalt"]{--bg:#0B1120;--surface:#141C2F;--text:#F1F5F9;--muted:#94A3B8;--primary:#60A5FA;--onPrimary:#0B1120;--accent:#FB923C;--success:#4ADE80;--warning:#FBBF24;--danger:#F87171}body[data-mode="light"] .phone[data-p="sage"]{--bg:#FBFAF7;--surface:#F1EEE7;--text:#1F2421;--muted:#56605A;--primary:#3D6B4F;--onPrimary:#FFFFFF;--accent:#A8471F;--success:#3D6B4F;--warning:#9A5B0A;--danger:#B42318}body[data-mode="dark"] .phone[data-p="sage"]{--bg:#101411;--surface:#1A201C;--text:#EEF1EC;--muted:#A3AEA6;--primary:#8FC4A0;--onPrimary:#101411;--accent:#E8976F;--success:#8FC4A0;--warning:#F2C266;--danger:#F49A8E}
+</style></head>
+<body data-mode="light"><svg style="display:none"><symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></symbol><symbol id="i-dumbbell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></symbol><symbol id="i-utensils" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2 0-3.5 2.5-3.5 6v4H17"/></symbol><symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol><symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-4 3 3 6-7"/></symbol><symbol id="i-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-5 1-8z"/></symbol><symbol id="i-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></symbol><symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z"/></symbol><symbol id="i-award" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></symbol><symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol><symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></symbol></svg>
+<header><div><h1>Akhada AI: 4 palettes</h1><p>The same Home screen in each. Every text colour passes WCAG AA (4.5:1) on its background, in light and dark.</p></div>
+<div class="toggle" role="group" aria-label="Theme"><button class="on" data-m="light">Light</button><button data-m="dark">Dark</button></div></header>
+<div class="grid">
+<div class="col"><div class="label"><b>Saffron Clean</b><div class="sw"><i style="background:#C2410C" title="light primary"></i><i style="background:#0F766E" title="light accent"></i><i style="background:#15803D" title="light success"></i><i style="background:#B45309" title="light warning"></i><i style="background:#B91C1C" title="light danger"></i></div></div>
+<div class="phone" data-p="saffron">
+  <div class="screen">
+    <div class="top"><div class="logo"><svg class="i"><use href="#i-dumbbell"/></svg></div><div><b class="ttl">Akhada AI</b><small>Your coach. Your language.</small></div><div class="me">D</div></div>
+    <div class="large">Good evening, Divija</div>
+    <div class="card hero"><span class="av">WD</span><div><b>Worried Dadi</b><p>Never miss twice. One small workout keeps the streak alive.</p></div><button class="playb" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button></div>
+    <div class="stats">
+      <div class="card st"><span class="ic p"><svg class="i"><use href="#i-flame"/></svg></span><b>5</b><small>day streak</small></div>
+      <div class="card st"><svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="17" class="rb"/><circle cx="22" cy="22" r="17" class="rf"/></svg><b>3/4</b><small>this week</small></div>
+      <div class="card st"><span class="ic a"><svg class="i"><use href="#i-timer"/></svg></span><b>80</b><small>minutes</small></div>
+    </div>
+    <div class="days"><div class="d  "><small>Tue</small><b>22</b></div><div class="d  "><small>Wed</small><b>23</b></div><div class="d  "><small>Thu</small><b>24</b></div><div class="d  "><small>Fri</small><b>25</b></div><div class="d on "><small>Sat</small><b>✓</b></div><div class="d on "><small>Sun</small><b>✓</b></div><div class="d on t"><small>Mon</small><b>✓</b></div></div>
+    <div class="card today"><div><small class="kick">TODAY FOR YOU</small><b>Back day, 20 min</b><small class="m">Balance this week's legs and chest.</small></div><button class="cta">Start</button></div>
+    <div class="chips"><span class="chip ok"><svg class="i"><use href="#i-shield"/></svg> Safety-checked</span><span class="chip warn"><svg class="i"><use href="#i-alert"/></svg> AQI 168, go indoors</span><span class="chip bad"><svg class="i"><use href="#i-alert"/></svg> Stop if it hurts</span></div>
+    <div class="mic-row"><button class="mic"><svg class="i"><use href="#i-mic"/></svg></button><span>Say it: “aaj leg day, 15 minute”</span></div>
+    <nav class="nav"><span class="on"><svg class="i"><use href="#i-home"/></svg><small>Home</small></span><span><svg class="i"><use href="#i-dumbbell"/></svg><small>Workout</small></span><span><svg class="i"><use href="#i-utensils"/></svg><small>Diet</small></span><span><svg class="i"><use href="#i-camera"/></svg><small>Gym Lens</small></span><span><svg class="i"><use href="#i-chart"/></svg><small>Progress</small></span></nav>
+  </div>
+</div></div>
+<div class="col"><div class="label"><b>Volt Lime</b><div class="sw"><i style="background:#4D7C0F" title="light primary"></i><i style="background:#7C3AED" title="light accent"></i><i style="background:#15803D" title="light success"></i><i style="background:#B45309" title="light warning"></i><i style="background:#B91C1C" title="light danger"></i></div></div>
+<div class="phone" data-p="lime">
+  <div class="screen">
+    <div class="top"><div class="logo"><svg class="i"><use href="#i-dumbbell"/></svg></div><div><b class="ttl">Akhada AI</b><small>Your coach. Your language.</small></div><div class="me">D</div></div>
+    <div class="large">Good evening, Divija</div>
+    <div class="card hero"><span class="av">WD</span><div><b>Worried Dadi</b><p>Never miss twice. One small workout keeps the streak alive.</p></div><button class="playb" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button></div>
+    <div class="stats">
+      <div class="card st"><span class="ic p"><svg class="i"><use href="#i-flame"/></svg></span><b>5</b><small>day streak</small></div>
+      <div class="card st"><svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="17" class="rb"/><circle cx="22" cy="22" r="17" class="rf"/></svg><b>3/4</b><small>this week</small></div>
+      <div class="card st"><span class="ic a"><svg class="i"><use href="#i-timer"/></svg></span><b>80</b><small>minutes</small></div>
+    </div>
+    <div class="days"><div class="d  "><small>Tue</small><b>22</b></div><div class="d  "><small>Wed</small><b>23</b></div><div class="d  "><small>Thu</small><b>24</b></div><div class="d  "><small>Fri</small><b>25</b></div><div class="d on "><small>Sat</small><b>✓</b></div><div class="d on "><small>Sun</small><b>✓</b></div><div class="d on t"><small>Mon</small><b>✓</b></div></div>
+    <div class="card today"><div><small class="kick">TODAY FOR YOU</small><b>Back day, 20 min</b><small class="m">Balance this week's legs and chest.</small></div><button class="cta">Start</button></div>
+    <div class="chips"><span class="chip ok"><svg class="i"><use href="#i-shield"/></svg> Safety-checked</span><span class="chip warn"><svg class="i"><use href="#i-alert"/></svg> AQI 168, go indoors</span><span class="chip bad"><svg class="i"><use href="#i-alert"/></svg> Stop if it hurts</span></div>
+    <div class="mic-row"><button class="mic"><svg class="i"><use href="#i-mic"/></svg></button><span>Say it: “aaj leg day, 15 minute”</span></div>
+    <nav class="nav"><span class="on"><svg class="i"><use href="#i-home"/></svg><small>Home</small></span><span><svg class="i"><use href="#i-dumbbell"/></svg><small>Workout</small></span><span><svg class="i"><use href="#i-utensils"/></svg><small>Diet</small></span><span><svg class="i"><use href="#i-camera"/></svg><small>Gym Lens</small></span><span><svg class="i"><use href="#i-chart"/></svg><small>Progress</small></span></nav>
+  </div>
+</div></div>
+<div class="col"><div class="label"><b>Cobalt Calm</b><div class="sw"><i style="background:#1D4ED8" title="light primary"></i><i style="background:#C2410C" title="light accent"></i><i style="background:#15803D" title="light success"></i><i style="background:#B45309" title="light warning"></i><i style="background:#B91C1C" title="light danger"></i></div></div>
+<div class="phone" data-p="cobalt">
+  <div class="screen">
+    <div class="top"><div class="logo"><svg class="i"><use href="#i-dumbbell"/></svg></div><div><b class="ttl">Akhada AI</b><small>Your coach. Your language.</small></div><div class="me">D</div></div>
+    <div class="large">Good evening, Divija</div>
+    <div class="card hero"><span class="av">WD</span><div><b>Worried Dadi</b><p>Never miss twice. One small workout keeps the streak alive.</p></div><button class="playb" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button></div>
+    <div class="stats">
+      <div class="card st"><span class="ic p"><svg class="i"><use href="#i-flame"/></svg></span><b>5</b><small>day streak</small></div>
+      <div class="card st"><svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="17" class="rb"/><circle cx="22" cy="22" r="17" class="rf"/></svg><b>3/4</b><small>this week</small></div>
+      <div class="card st"><span class="ic a"><svg class="i"><use href="#i-timer"/></svg></span><b>80</b><small>minutes</small></div>
+    </div>
+    <div class="days"><div class="d  "><small>Tue</small><b>22</b></div><div class="d  "><small>Wed</small><b>23</b></div><div class="d  "><small>Thu</small><b>24</b></div><div class="d  "><small>Fri</small><b>25</b></div><div class="d on "><small>Sat</small><b>✓</b></div><div class="d on "><small>Sun</small><b>✓</b></div><div class="d on t"><small>Mon</small><b>✓</b></div></div>
+    <div class="card today"><div><small class="kick">TODAY FOR YOU</small><b>Back day, 20 min</b><small class="m">Balance this week's legs and chest.</small></div><button class="cta">Start</button></div>
+    <div class="chips"><span class="chip ok"><svg class="i"><use href="#i-shield"/></svg> Safety-checked</span><span class="chip warn"><svg class="i"><use href="#i-alert"/></svg> AQI 168, go indoors</span><span class="chip bad"><svg class="i"><use href="#i-alert"/></svg> Stop if it hurts</span></div>
+    <div class="mic-row"><button class="mic"><svg class="i"><use href="#i-mic"/></svg></button><span>Say it: “aaj leg day, 15 minute”</span></div>
+    <nav class="nav"><span class="on"><svg class="i"><use href="#i-home"/></svg><small>Home</small></span><span><svg class="i"><use href="#i-dumbbell"/></svg><small>Workout</small></span><span><svg class="i"><use href="#i-utensils"/></svg><small>Diet</small></span><span><svg class="i"><use href="#i-camera"/></svg><small>Gym Lens</small></span><span><svg class="i"><use href="#i-chart"/></svg><small>Progress</small></span></nav>
+  </div>
+</div></div>
+<div class="col"><div class="label"><b>Sage & Clay</b><div class="sw"><i style="background:#3D6B4F" title="light primary"></i><i style="background:#A8471F" title="light accent"></i><i style="background:#3D6B4F" title="light success"></i><i style="background:#9A5B0A" title="light warning"></i><i style="background:#B42318" title="light danger"></i></div></div>
+<div class="phone" data-p="sage">
+  <div class="screen">
+    <div class="top"><div class="logo"><svg class="i"><use href="#i-dumbbell"/></svg></div><div><b class="ttl">Akhada AI</b><small>Your coach. Your language.</small></div><div class="me">D</div></div>
+    <div class="large">Good evening, Divija</div>
+    <div class="card hero"><span class="av">WD</span><div><b>Worried Dadi</b><p>Never miss twice. One small workout keeps the streak alive.</p></div><button class="playb" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button></div>
+    <div class="stats">
+      <div class="card st"><span class="ic p"><svg class="i"><use href="#i-flame"/></svg></span><b>5</b><small>day streak</small></div>
+      <div class="card st"><svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="17" class="rb"/><circle cx="22" cy="22" r="17" class="rf"/></svg><b>3/4</b><small>this week</small></div>
+      <div class="card st"><span class="ic a"><svg class="i"><use href="#i-timer"/></svg></span><b>80</b><small>minutes</small></div>
+    </div>
+    <div class="days"><div class="d  "><small>Tue</small><b>22</b></div><div class="d  "><small>Wed</small><b>23</b></div><div class="d  "><small>Thu</small><b>24</b></div><div class="d  "><small>Fri</small><b>25</b></div><div class="d on "><small>Sat</small><b>✓</b></div><div class="d on "><small>Sun</small><b>✓</b></div><div class="d on t"><small>Mon</small><b>✓</b></div></div>
+    <div class="card today"><div><small class="kick">TODAY FOR YOU</small><b>Back day, 20 min</b><small class="m">Balance this week's legs and chest.</small></div><button class="cta">Start</button></div>
+    <div class="chips"><span class="chip ok"><svg class="i"><use href="#i-shield"/></svg> Safety-checked</span><span class="chip warn"><svg class="i"><use href="#i-alert"/></svg> AQI 168, go indoors</span><span class="chip bad"><svg class="i"><use href="#i-alert"/></svg> Stop if it hurts</span></div>
+    <div class="mic-row"><button class="mic"><svg class="i"><use href="#i-mic"/></svg></button><span>Say it: “aaj leg day, 15 minute”</span></div>
+    <nav class="nav"><span class="on"><svg class="i"><use href="#i-home"/></svg><small>Home</small></span><span><svg class="i"><use href="#i-dumbbell"/></svg><small>Workout</small></span><span><svg class="i"><use href="#i-utensils"/></svg><small>Diet</small></span><span><svg class="i"><use href="#i-camera"/></svg><small>Gym Lens</small></span><span><svg class="i"><use href="#i-chart"/></svg><small>Progress</small></span></nav>
+  </div>
+</div></div></div>
+<p class="note">Swatches: primary, accent, success, warning, danger (light values).</p>
+<script>
+document.querySelector(".toggle").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.body.dataset.mode = b.dataset.m;
+  document.querySelectorAll(".toggle button").forEach((x) => x.classList.toggle("on", x === b));
+});
+</script></body></html>
