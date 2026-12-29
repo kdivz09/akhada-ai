@@ -100,7 +100,7 @@
 
   // Gym machines (for Gym Lens). Side view, facing right.
   const SEAT = (hip) => P([hip[0] - 2, hip[1] - 68], [hip[0] - 2, hip[1] - 50], hip, [hip[0] + 2, hip[1] - 24], [hip[0] + 10, hip[1] - 2],
-    [hip[0] - 2, hip[1] - 24], [hip[0] + 6, hip[1] - 2], [hip[0] + 38, hip[1]], [hip[0] + 38, hip[1] + 40], [hip[0] + 36, hip[1]], [hip[0] + 34, hip[1] + 40]);
+    [hip[0] - 2, hip[1] - 24], [hip[0] + 6, hip[1] - 2], [hip[0] + 38, hip[1]], [hip[0] + 38, hip[1] + 46], [hip[0] + 36, hip[1]], [hip[0] + 34, hip[1] + 46]);   // feet on the floor (y 186)
   const tweak = (base, changes) => ({ ...base, ...changes });
   const seated = SEAT([92, 140]);
 
@@ -246,6 +246,8 @@
   const CHAR3D = new Set(["squat", "curl", "pulldown", "sitstand"]);
   const want3d = (key) => CHAR3D.has(key) && !/[?&]figure=stick\b/.test(location.search);
   let coach3d = null;
+  const TIP_VOICE = new Map();          // tip|language|coach -> Promise of {text, audio_wav_base64}
+  const TIP_AUDIO = new Audio();
   const loadCoach3d = () => (coach3d ||= import("/static/coach3d.js").catch(() => null));
 
   // the user's injuries and health-report rules, to pick a gentler variation
@@ -266,13 +268,14 @@
 
   // Build the figure in `el`; returns draw(t) for time t in ms.
   function makeFigure(el, key, extraHtml = "") {
+    const asked = key;
     const easier = gentler(key);
     if (easier && MOVES[easier.move]) key = easier.move;
     const tipsFor = window.AkhadaCoachTips?.[key] || null;
     const use3d = want3d(key);
     if (use3d) {
       const extras = [];
-      if (easier) extras.push(`<div class="coach-gentle">${easier.note}</div>`);
+      if (easier) extras.push(`<div class="coach-gentle">${window.AkhadaCoachTips?.text?.(`${asked}.gentle`, easier.note) || easier.note}</div>`);
       if (tipsFor?.mistake) extras.push(`<button type="button" class="coach-compare" aria-pressed="false">✗ See the common mistake</button>`);
       extraHtml = extras.join("") + extraHtml;
     }
@@ -316,33 +319,58 @@
     const period = move.period || 2200;
     let poses = move.poses;
     // ✓ correct / ✗ wrong: swap the end pose for the common mistake
-    let wrong = false, char = null, cues = null;
+    let wrong = false, char = null, voiceOn = false, spoken = "";
     const wrongPoses = tipsFor?.mistake ? [move.poses[0], tipsFor.mistake.pose(move.poses[1] || move.poses[0]), ...move.poses.slice(2)] : null;
     const cmpBtn = el.querySelector(".coach-compare");
     function setWrong(on) {
       wrong = on; poses = on && wrongPoses ? wrongPoses : move.poses;
+      spoken = "";
       if (cmpBtn) {
         cmpBtn.setAttribute("aria-pressed", String(on));
         cmpBtn.textContent = on ? "✓ Show the right way" : "✗ See the common mistake";
         cmpBtn.classList.toggle("on", on);
       }
-      if (on) speakCue(tipsFor.mistake.cue);
+      if (on) { prefetch([`${tipsFor.mistake.id}.title`, `${tipsFor.mistake.id}.fix`]); }
       if (typeof redraw === "function") redraw();
     }
     cmpBtn?.addEventListener("click", () => setWrong(!wrong));
-    // voice: the matching AI Spotter cue, in the selected coach and language
-    async function speakCue(cue) {
-      if (!cue || typeof api !== "function") return;
-      try {
-        if (!cues) {
-          const c = typeof currentCoach === "function" ? currentCoach() : { key: "dadi" };
-          cues = (await api("/api/cues", { language: state.language, coach: c.custom ? "dadi" : c.key || "dadi",
-            custom_coach: c.custom && typeof coachPayload === "function" ? coachPayload(c) : null })).cues || {};
-        }
-        const a = cues[cue]?.audio_wav_base64;
-        if (a && el.isConnected) { const au = new Audio(`data:audio/wav;base64,${a}`); au.play().catch(() => {}); }
-      } catch { /* the bubble still shows */ }
+
+    // ---- voice: each tip spoken by the selected coach in the app's language (POST /api/tip, cached) ----
+    function coachReq() {
+      const c = typeof currentCoach === "function" ? currentCoach() : null;
+      const lang = typeof state !== "undefined" ? state.language : "en-IN";
+      if (c?.custom) return { language: lang, coach: "dadi", custom_coach: typeof coachPayload === "function" ? coachPayload(c) : null, k: `c:${c.id}` };
+      return { language: lang, coach: c?.key || "dadi", custom_coach: null, k: c?.key || "dadi" };
     }
+    const tipKey = (id) => { const r = coachReq(); return `${id}|${r.language}|${r.k}`; };
+    function prefetch(ids) {
+      if (typeof api !== "function" || window.AKHADA_DEMO) return;   // the walkthrough makes no live calls
+      ids.reduce((chain, id) => chain.then(() => {
+        const k = tipKey(id);
+        if (TIP_VOICE.has(k) || !el.isConnected) return;
+        const { k: _, ...body } = coachReq();
+        const req = api("/api/tip", { tip: id, ...body }).catch(() => null);
+        TIP_VOICE.set(k, req);
+        return req;
+      }), Promise.resolve());
+    }
+    async function speakTip(id) {
+      const req = TIP_VOICE.get(tipKey(id));
+      if (!req) return prefetch([id]);
+      const d = await req;
+      if (!d?.audio_wav_base64 || !el.isConnected) return;
+      TIP_AUDIO.pause();
+      TIP_AUDIO.src = `data:audio/wav;base64,${d.audio_wav_base64}`;
+      TIP_AUDIO.play().catch(() => {});
+    }
+    // the player turns tip voice on while it plays (and the coach isn't already talking)
+    function setVoice(on) {
+      if (on && !voiceOn && tipsFor) prefetch(tipsFor.tips.map((x) => x.id));
+      voiceOn = on;
+      if (!on && !wrong) TIP_AUDIO.pause();
+    }
+    const label = (id, english) => window.AkhadaCoachTips?.text?.(id, english) || english;
+
     if (use3d) {
       loadCoach3d().then((m) => {
         if (!m || !el.isConnected || !svg.isConnected) return;
@@ -353,18 +381,26 @@
     // which bubble to show: one tip per rep, timed to its point in the rep
     function bubbleAt(t) {
       if (!tipsFor) return null;
+      let say = null;
       if (wrong && tipsFor.mistake) {
         const m = tipsFor.mistake, f = ((t % period) + period) % period / period;
         // the wrong pose is at the far end of the rep (f = 0.5): show ✗ there, the fix on the way back
-        return f > 0.2 && f < 0.7 ? { text: `✗ ${m.title}`, kind: "wrong", part: m.part } : { text: `✓ ${m.fix}`, kind: "right", part: m.part };
+        say = f > 0.2 && f < 0.7
+          ? { id: `${m.id}.title`, text: `✗ ${label(`${m.id}.title`, m.title)}`, kind: "wrong", part: m.part }
+          : { id: `${m.id}.fix`, text: `✓ ${label(`${m.id}.fix`, m.fix)}`, kind: "right", part: m.part };
+      } else {
+        const list = tipsFor.tips;
+        if (!list.length) return null;
+        const rep = Math.floor(t / period), f = ((t % period) + period) % period / period;
+        const tip = list[((rep % list.length) + list.length) % list.length];
+        const end = tip.at + 0.55;
+        const inWin = (f >= tip.at && f < end) || (end > 1 && f < end - 1);
+        if (inWin) say = { ...tip, text: label(tip.id, tip.text) };
       }
-      const list = tipsFor.tips;
-      if (!list.length) return null;
-      const rep = Math.floor(t / period), f = ((t % period) + period) % period / period;
-      const tip = list[((rep % list.length) + list.length) % list.length];
-      const end = tip.at + 0.55;
-      const inWin = (f >= tip.at && f < end) || (end > 1 && f < end - 1);
-      return inWin ? tip : null;
+      // speak each bubble once as it appears: always in the comparison, in the player while it plays
+      const key = say ? `${say.id}@${Math.floor(t / period)}` : "";
+      if (say && key !== spoken && (wrong || voiceOn)) { spoken = key; speakTip(say.id); }
+      return say;
     }
     let lastPhase = -1, lastT = 0;
 
@@ -493,7 +529,7 @@
     svg.addEventListener("pointerup", endDrag); svg.addEventListener("pointercancel", endDrag);
 
     drawGhost();
-    return { draw, period, move, setView };
+    return { draw, period, move, setView, setVoice };
   }
 
   let raf = 0;
@@ -509,7 +545,7 @@
     return key;
   }
 
-  function stop() { cancelAnimationFrame(raf); }
+  function stop() { cancelAnimationFrame(raf); TIP_AUDIO.pause(); }
 
   // A demo "video": plays a set number of reps with step-by-step captions,
   // with play / pause / replay / speed, and can play the coach's voice along.
@@ -525,6 +561,7 @@
       step: steps.length ? Math.min(Math.floor(elapsed / total() * steps.length), steps.length - 1) + 1 : 0 });
 
     function paint() {
+      fig.setVoice(playing && withVoice && (!audio || audio.paused || audio.ended));
       fig.draw(elapsed);
       const rep = Math.min(Math.floor(elapsed / fig.period) + 1, Math.ceil(total() / fig.period));
       repEl.textContent = elapsed > 0 ? `Rep ${rep}` : "";
@@ -544,7 +581,7 @@
       cancelAnimationFrame(frame); frame = requestAnimationFrame(tick);
       onState?.(state());
     }
-    function pause() { playing = false; cancelAnimationFrame(frame); audio?.pause(); onState?.(state()); }
+    function pause() { playing = false; cancelAnimationFrame(frame); audio?.pause(); fig.setVoice(false); onState?.(state()); }
     function replay() { elapsed = 0; if (audio) audio.currentTime = 0; paint(); play(); }
     function setSpeed(x) { speed = x; if (audio) audio.playbackRate = x; }
     function setVoice(on) { withVoice = on; if (!on) audio?.pause(); else if (playing && audio) audio.play().catch(() => {}); }

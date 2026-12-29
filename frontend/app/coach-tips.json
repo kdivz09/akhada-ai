@@ -1,0 +1,60 @@
+{
+  "_about": "Form tips for the 3D coach, in one file for review. The app shows them as speech bubbles; the server speaks them (POST /api/tip) in the selected coach and language. tips: one bubble per rep (at most 8 words). at: point in the rep (0 = start pose, 0.5 = the other end). part: head, neck, hip, lElbow, lHand, lKnee, lFoot. kind: do, mistake or breathe. mistake.pose: joints moved for the wrong version of the end pose. gentler.when: words in the user's injuries or health-report rule.",
+  "squat": {
+    "tips": [
+      { "id": "squat.hips", "at": 0.05, "part": "hip", "kind": "do", "text": "Push your hips back first" },
+      { "id": "squat.knees", "at": 0.35, "part": "lKnee", "kind": "do", "text": "Knees follow your toes" },
+      { "id": "squat.inhale", "at": 0.4, "part": "neck", "kind": "breathe", "text": "Breathe in on the way down" },
+      { "id": "squat.heels", "at": 0.6, "part": "lFoot", "kind": "do", "text": "Drive up through your heels" },
+      { "id": "squat.exhale", "at": 0.7, "part": "neck", "kind": "breathe", "text": "Breathe out as you stand" },
+      { "id": "squat.chest", "at": 0.4, "part": "neck", "kind": "mistake", "text": "Don't let your chest drop" }
+    ],
+    "mistake": {
+      "id": "squat.mistake", "title": "Chest drops, knees shoot forward", "fix": "Keep your chest up, sit back", "part": "neck",
+      "pose": { "head": [134, 96], "neck": [120, 104], "hip": [88, 140], "lKnee": [134, 148], "rKnee": [134, 148],
+        "lElbow": [134, 118], "lHand": [150, 128], "rElbow": [134, 118], "rHand": [150, 128] }
+    },
+    "gentler": [{ "when": "knee|hip|joint|back|balance|dizz|bp|blood pressure|vertigo", "move": "sitstand",
+      "note": "Gentler for your knees: sit to a chair" }]
+  },
+  "sitstand": {
+    "tips": [
+      { "id": "sitstand.feet", "at": 0.05, "part": "lFoot", "kind": "do", "text": "Feet flat, hip-width apart" },
+      { "id": "sitstand.exhale", "at": 0.3, "part": "neck", "kind": "breathe", "text": "Breathe out as you stand" },
+      { "id": "sitstand.slow", "at": 0.6, "part": "hip", "kind": "do", "text": "Sit back slowly, don't drop" }
+    ],
+    "mistake": {
+      "id": "sitstand.mistake", "title": "Pushing off with your hands", "fix": "Arms forward, stand with your legs", "part": "lHand",
+      "pose": { "lElbow": [100, 84], "lHand": [94, 108], "rElbow": [100, 84], "rHand": [94, 108], "head": [112, 44], "neck": [106, 62] }
+    }
+  },
+  "curl": {
+    "tips": [
+      { "id": "curl.elbows", "at": 0.05, "part": "lElbow", "kind": "do", "text": "Pin your elbows to your sides" },
+      { "id": "curl.exhale", "at": 0.3, "part": "neck", "kind": "breathe", "text": "Breathe out as you curl" },
+      { "id": "curl.squeeze", "at": 0.5, "part": "lHand", "kind": "do", "text": "Squeeze at the top" },
+      { "id": "curl.lower", "at": 0.7, "part": "lHand", "kind": "do", "text": "Lower slowly, all the way" },
+      { "id": "curl.swing", "at": 0.3, "part": "hip", "kind": "mistake", "text": "No swinging, keep your body still" }
+    ],
+    "mistake": {
+      "id": "curl.mistake", "title": "Swinging and leaning back", "fix": "Stand still, only your forearms move", "part": "hip",
+      "pose": { "head": [88, 42], "neck": [93, 62], "lElbow": [114, 76], "lHand": [124, 52], "rElbow": [114, 76], "rHand": [124, 52] }
+    },
+    "gentler": [{ "when": "wrist|elbow|tennis elbow|shoulder", "move": "curl", "note": "Go light and slow for your joints" }]
+  },
+  "pulldown": {
+    "tips": [
+      { "id": "pulldown.grip", "at": 0.05, "part": "lHand", "kind": "do", "text": "Grip a little wider than shoulders" },
+      { "id": "pulldown.elbows", "at": 0.3, "part": "lElbow", "kind": "do", "text": "Pull elbows down to your ribs" },
+      { "id": "pulldown.exhale", "at": 0.4, "part": "neck", "kind": "breathe", "text": "Breathe out as you pull" },
+      { "id": "pulldown.chest", "at": 0.55, "part": "neck", "kind": "do", "text": "Bar to your upper chest" },
+      { "id": "pulldown.rise", "at": 0.75, "part": "lHand", "kind": "do", "text": "Let it rise slowly, arms long" },
+      { "id": "pulldown.lean", "at": 0.4, "part": "neck", "kind": "mistake", "text": "Don't lean way back" }
+    ],
+    "mistake": {
+      "id": "pulldown.mistake", "title": "Leaning far back to pull", "fix": "Sit tall, lean back only slightly", "part": "neck",
+      "pose": { "head": [70, 84], "neck": [76, 100], "lElbow": [74, 120], "lHand": [96, 92], "rElbow": [70, 120], "rHand": [92, 92] }
+    },
+    "gentler": [{ "when": "shoulder|neck|rotator", "move": "pulldown", "note": "Shoulder care: stop the bar at your chin" }]
+  }
+}

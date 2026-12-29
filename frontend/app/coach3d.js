@@ -10,8 +10,9 @@
 import * as THREE from "/static/vendor/three/three.module.js";
 
 const COL = {
-  skin: 0xC68642, shirt: 0x0F766E, shorts: 0x26221F, shoe: 0xF5F3EF, sole: 0xC2410C,
-  hair: 0x1C1410, eye: 0x1C1917, metal: 0x3A3633, frame: 0x57534E, pad: 0x292524, glow: 0xF97316,
+  skin: 0xC68642, shirt: 0x0F766E, shorts: 0x2A2430, shoe: 0xF5F3EF, sole: 0xC2410C,
+  hair: 0x1A1210, eye: 0x1C1917, lip: 0xA2403F, blush: 0xD9826E, tie: 0xC2410C, gold: 0xD4A017,
+  metal: 0x3A3633, frame: 0x57534E, pad: 0x292524, glow: 0xF97316,
 };
 
 // Pose space: x forward, y down (0..200), sideways depth l. Three: X forward, Y up, Z sideways.
@@ -52,24 +53,53 @@ class Segment {
 function buildHead(mats) {
   const head = new THREE.Group();
   const skull = new THREE.Mesh(new THREE.SphereGeometry(12, 28, 20), mats.skin);
-  skull.scale.set(0.95, 1.06, 0.9);
+  skull.scale.set(0.93, 1.06, 0.88);
   head.add(skull);
-  // hair: a cap over the top and back
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(12.9, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.42), mats.hair);
-  hair.rotation.z = 0.35; hair.position.set(-1.2, 0.8, 0); hair.scale.set(0.98, 1.06, 0.94);
-  const back = new THREE.Mesh(new THREE.SphereGeometry(12.4, 24, 16, Math.PI * 0.5, Math.PI, 0, Math.PI * 0.62), mats.hair);
-  back.position.set(-0.9, 0.6, 0); back.scale.set(0.96, 1.04, 0.92);
-  head.add(hair, back);
-  // face looks along +X
-  const eyeG = new THREE.SphereGeometry(1.55, 12, 10);
-  for (const z of [-4.1, 4.1]) {
-    const e = new THREE.Mesh(eyeG, mats.eye); e.position.set(10.4, 1.6, z); head.add(e);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 3.4), mats.hair); brow.position.set(10.6, 4.6, z); brow.rotation.x = z > 0 ? -0.12 : 0.12; head.add(brow);
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(2.4, 12, 10), mats.skin); ear.position.set(0, 0.5, z * 2.62); ear.scale.set(0.7, 1, 0.5); head.add(ear);
+  // hair: a cap over the top and back, a side-swept fringe, and a ponytail
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(12.8, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.45), mats.hair);
+  cap.rotation.z = 0.32; cap.position.set(-0.9, 0.9, 0); cap.scale.set(0.97, 1.06, 0.93);
+  const back = new THREE.Mesh(new THREE.SphereGeometry(12.5, 24, 18, -Math.PI * 0.5, Math.PI, 0, Math.PI * 0.74), mats.hair);
+  back.position.set(-0.8, 0.4, 0); back.scale.set(0.96, 1.08, 0.92);
+  const fringe = new THREE.Mesh(new THREE.SphereGeometry(6.2, 18, 12), mats.hair);
+  fringe.position.set(8.2, 7.6, 2.6); fringe.scale.set(0.55, 0.5, 1.25); fringe.rotation.x = 0.35;
+  // side locks frame the face down to the jaw
+  for (const z of [-1, 1]) {
+    const lock = new THREE.Mesh(new THREE.SphereGeometry(4.2, 14, 10), mats.hair);
+    lock.position.set(2.5, -1.5, z * 10.2); lock.scale.set(1.1, 2.1, 0.5); lock.rotation.z = -0.15; head.add(lock);
   }
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(1.7, 12, 10), mats.skin); nose.position.set(11.7, -0.6, 0); head.add(nose);
-  const smile = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.55, 8, 20, Math.PI), mats.eye);
-  smile.position.set(10.3, -3.6, 0); smile.rotation.set(0, Math.PI / 2, Math.PI); head.add(smile);
+  head.add(cap, back, fringe);
+  const tail = new THREE.Group(); tail.position.set(-11.2, 4.5, 0);
+  const tie = new THREE.Mesh(new THREE.TorusGeometry(2.6, 1, 8, 16), mats.tie); tie.rotation.y = Math.PI / 2; tail.add(tie);
+  // a smooth tapered ponytail: a curve swept into a tube, rounded at the tip
+  const curve = new THREE.CatmullRomCurve3([[0, 0], [-3.5, -3], [-5.5, -9], [-6, -15], [-5.4, -21]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
+  const tube = new THREE.TubeGeometry(curve, 24, 3.6, 12, false);
+  const pos = tube.attributes.position, n = tube.parameters.tubularSegments + 1, radial = tube.parameters.radialSegments + 1;
+  for (let i = 0; i < n; i++) {                       // taper from 1 to 0.45 along the length
+    const c = curve.getPointAt(i / (n - 1)), k = 1 - 0.55 * (i / (n - 1));
+    for (let j = 0; j < radial; j++) {
+      const idx = i * radial + j;
+      pos.setXYZ(idx, c.x + (pos.getX(idx) - c.x) * k, c.y + (pos.getY(idx) - c.y) * k, (pos.getZ(idx) - c.z) * k * 0.9);
+    }
+  }
+  tube.computeVertexNormals();
+  tail.add(new THREE.Mesh(tube, mats.hair));
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(1.6, 10, 8), mats.hair); tip.position.set(-5.4, -21, 0); tail.add(tip);
+  const root = new THREE.Mesh(new THREE.SphereGeometry(3.8, 12, 10), mats.hair); tail.add(root);
+  head.add(tail);
+  head.userData.tail = tail;
+  // face looks along +X
+  const eyeG = new THREE.SphereGeometry(1.6, 12, 10);
+  for (const z of [-4, 4]) {
+    const e = new THREE.Mesh(eyeG, mats.eye); e.position.set(10.1, 1.4, z); head.add(e);
+    const lash = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, 3.6), mats.eye); lash.position.set(10.6, 3, z); lash.rotation.x = z > 0 ? -0.25 : 0.25; head.add(lash);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 3.4), mats.hair); brow.position.set(10.5, 5.2, z); brow.rotation.x = z > 0 ? -0.15 : 0.15; head.add(brow);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(2, 12, 8), mats.blush); cheek.position.set(9.6, -2.4, z * 1.55); cheek.scale.set(0.35, 0.7, 1); head.add(cheek);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 10), mats.skin); ear.position.set(0, 0.5, z * 2.6); ear.scale.set(0.7, 1, 0.5); head.add(ear);
+    const ring = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), mats.gold); ring.position.set(0, -2.4, z * 2.68); head.add(ring);
+  }
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 10), mats.skin); nose.position.set(11.4, -0.9, 0); head.add(nose);
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.62, 8, 20, Math.PI), mats.lip);
+  smile.position.set(10.1, -4, 0); smile.rotation.set(0, Math.PI / 2, Math.PI); head.add(smile);
   return head;
 }
 
@@ -151,28 +181,27 @@ export function attach(el, svg, { props = [], working = new Set(), tips = null }
   const glowMat = (base) => material(COL[base], { emissive: new THREE.Color(COL.glow), emissiveIntensity: 0 });
   const M = {
     lUpper: glowMat("skin"), rUpper: glowMat("skin"), lFore: glowMat("skin"), rFore: glowMat("skin"),
-    lThigh: glowMat("skin"), rThigh: glowMat("skin"), lShin: glowMat("skin"), rShin: glowMat("skin"), torso: glowMat("shirt"),
-    lSleeve: glowMat("shirt"), rSleeve: glowMat("shirt"), lShorts: glowMat("shorts"), rShorts: glowMat("shorts"),
+    lThigh: glowMat("shorts"), rThigh: glowMat("shorts"), lShin: glowMat("shorts"), rShin: glowMat("shorts"), torso: glowMat("shirt"),
+    lSleeve: glowMat("shirt"), rSleeve: glowMat("shirt"),
   };
-  const COVER = { lUpper: "lSleeve", rUpper: "rSleeve", lThigh: "lShorts", rThigh: "rShorts" };
+  const COVER = { lUpper: "lSleeve", rUpper: "rSleeve" };
   // GROUP indices from demos.js: upper [0,6], fore [1,7], thigh [2,8], shin [3,9], torso [5]
   const GLOW = { 0: "rUpper", 6: "lUpper", 1: "rFore", 7: "lFore", 2: "rThigh", 8: "lThigh", 3: "rShin", 9: "lShin", 5: "torso" };
   const glowing = [...working].flatMap((i) => [M[GLOW[i]], M[COVER[GLOW[i]]]]).filter(Boolean);
 
   const body = new THREE.Group(); scene.add(body);
   const seg = {
-    torso: new Segment(body, 11.5, 15, M.torso),
-    pelvis: new Segment(body, 11, 11.5, mats.shorts),
-    neck: new Segment(body, 4.6, 4.4, mats.skin),
-    lUpper: new Segment(body, 5.2, 4.6, M.lUpper), rUpper: new Segment(body, 5.2, 4.6, M.rUpper),
-    lSleeve: new Segment(body, 6.4, 6.2, M.lSleeve), rSleeve: new Segment(body, 6.4, 6.2, M.rSleeve),
-    lFore: new Segment(body, 4.5, 3.8, M.lFore), rFore: new Segment(body, 4.5, 3.8, M.rFore),
-    lThigh: new Segment(body, 7.4, 6, M.lThigh), rThigh: new Segment(body, 7.4, 6, M.rThigh),
-    lShorts: new Segment(body, 8.6, 7.8, M.lShorts), rShorts: new Segment(body, 8.6, 7.8, M.rShorts),
-    lShin: new Segment(body, 5.6, 4.2, M.lShin), rShin: new Segment(body, 5.6, 4.2, M.rShin),
+    torso: new Segment(body, 10, 13.2, M.torso),
+    pelvis: new Segment(body, 8.6, 8.6, mats.shorts),
+    neck: new Segment(body, 4, 3.8, mats.skin),
+    lUpper: new Segment(body, 4.6, 4, M.lUpper), rUpper: new Segment(body, 4.6, 4, M.rUpper),
+    lSleeve: new Segment(body, 5.6, 5.3, M.lSleeve), rSleeve: new Segment(body, 5.6, 5.3, M.rSleeve),
+    lFore: new Segment(body, 3.9, 3.3, M.lFore), rFore: new Segment(body, 3.9, 3.3, M.rFore),
+    lThigh: new Segment(body, 7.2, 5.4, M.lThigh), rThigh: new Segment(body, 7.2, 5.4, M.rThigh),
+    lShin: new Segment(body, 5.2, 3.8, M.lShin), rShin: new Segment(body, 5.2, 3.8, M.rShin),
   };
   const ball = (r, mat) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat); body.add(m); return m; };
-  const hands = [ball(4.6, mats.skin), ball(4.6, mats.skin)];
+  const hands = [ball(4, mats.skin), ball(4, mats.skin)];
   const shoes = [0, 1].map(() => {
     const g = new THREE.Group();
     const top = new THREE.Mesh(new THREE.SphereGeometry(6, 18, 12), mats.shoe); top.scale.set(1.7, 0.75, 0.95);
@@ -236,7 +265,7 @@ export function attach(el, svg, { props = [], working = new Set(), tips = null }
     const spine = new THREE.Vector3().subVectors(p.hip, p.neck);
     const sh = p.neck.clone().addScaledVector(spine, 0.12);
     const side = (pt, z) => pt.clone().add(new THREE.Vector3(0, 0, z));
-    const lSh = side(sh, 12.5), rSh = side(sh, -12.5), lHip = side(p.hip, 6.5), rHip = side(p.hip, -6.5);
+    const lSh = side(sh, 11), rSh = side(sh, -11), lHip = side(p.hip, 6), rHip = side(p.hip, -6);
     const chest = p.neck.clone().addScaledVector(spine, 0.08);
     seg.torso.set(p.hip.clone().addScaledVector(spine, -0.08), chest, 0.72);
     seg.pelvis.set(lHip, rHip, 1);
@@ -246,7 +275,6 @@ export function attach(el, svg, { props = [], working = new Set(), tips = null }
     seg.lSleeve.set(lSh, lSh.clone().lerp(p.lElbow, 0.42)); seg.rSleeve.set(rSh, rSh.clone().lerp(p.rElbow, 0.42));
     seg.lFore.set(p.lElbow, p.lHand); seg.rFore.set(p.rElbow, p.rHand);
     seg.lThigh.set(lHip, p.lKnee); seg.rThigh.set(rHip, p.rKnee);
-    seg.lShorts.set(lHip, lHip.clone().lerp(p.lKnee, 0.55)); seg.rShorts.set(rHip, rHip.clone().lerp(p.rKnee, 0.55));
     seg.lShin.set(p.lKnee, p.lFoot); seg.rShin.set(p.rKnee, p.rFoot);
     hands[0].position.copy(p.lHand); hands[1].position.copy(p.rHand);
     // shoes point forward, flat on the floor at the ankle
@@ -257,6 +285,9 @@ export function attach(el, svg, { props = [], working = new Set(), tips = null }
     const zAx = new THREE.Vector3().crossVectors(fwd, up).normalize();
     head.matrixAutoUpdate = false;
     head.matrix.makeBasis(fwd, up, zAx).setPosition(p.head);
+    // the ponytail hangs down and swings a little with the movement
+    const tail = head.userData.tail;
+    tail.rotation.z = Math.atan2(up.x, up.y) * (fwd.x > 0 ? 1 : -1) * 0.8 + Math.sin(t / 320) * 0.12;
     // held equipment stays in the hands
     if (P.dumbbells) { P.dumbbells[0].position.copy(p.lHand); P.dumbbells[1].position.copy(p.rHand); }
     if (P.bar) {
