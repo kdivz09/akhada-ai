@@ -43,5 +43,46 @@
       w.addEventListener("akhada:tab", sync);
     } catch (err) { /* cross-origin: not expected */ }
   });
+  // ---------- right-hand panel: theme switch and the walkthrough chapters ----------
+  // In the demo a click jumps the walkthrough; otherwise it opens that feature in the app.
+  const CHAPTERS = [
+    ["Speak your goal", "workout", "#goal-mic"], ["Pick a coach", "workout", "#coaches"], ["Your own coach", "workout", "#coaches"],
+    ["Health report check", "workout", "#profile-panel"], ["Guided workout", "workout", "#mode"], ["AI Spotter + fall alert", "lens", "#sp-start"],
+    ["Gym Lens + tools", "lens", "#l-mode"], ["Diet Dost", "diet", "#d-mode"], ["Ghar Ka Gym", "workout", "#who"],
+    ["Chai, comeback, vrat, air", "workout", "#quick-row"], ["Everything logged", "history", "#h-streak"],
+  ];
+  const side = $("side");
+  side.innerHTML = `
+    <div class="theme-switch" role="group" aria-label="Theme">
+      <button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button>
+    </div>
+    <p class="side-title">Walkthrough</p>
+    <ol class="chapters">${CHAPTERS.map(([name], i) => `<li><button type="button" data-i="${i}"><span>${i + 1}</span>${name}</button></li>`).join("")}</ol>`;
+  const paintTheme = () => side.querySelectorAll(".theme-switch button").forEach((b) => b.classList.toggle("on", b.dataset.t === root.dataset.theme));
+  addEventListener("akhada:frame-theme", paintTheme); paintTheme();
+  side.querySelector(".theme-switch").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const w = frame.contentWindow;
+    if (w?.AkhadaTheme) w.AkhadaTheme.set(b.dataset.t); else setTheme(b.dataset.t);
+  });
+  function paintChapter(index, on) {
+    side.querySelectorAll(".chapters button").forEach((b) => b.classList.toggle("on", !!on && Number(b.dataset.i) === index));
+    side.classList.toggle("demo-on", !!on);
+  }
+  addEventListener("message", (e) => {
+    if (e.origin === location.origin && e.data?.akhada === "chapter") paintChapter(e.data.index, e.data.on);
+  });
+  side.querySelector(".chapters").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const i = Number(b.dataset.i), w = frame.contentWindow;
+    if (!w) return;
+    if (w.AkhadaDemo?.on) return w.AkhadaDemo.jump(i);
+    if (!w.document.getElementById("auth")?.classList.contains("hidden")) return;   // still on the entry screen
+    const [, tab, sel] = CHAPTERS[i];
+    w.showTab?.(tab, { scroll: false });
+    setTimeout(() => w.document.querySelector(sel)?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+    side.querySelectorAll(".chapters button").forEach((x) => x.classList.toggle("on", x === b));
+  });
+
   window.AkhadaFrame = { frame, setTheme, app: () => frame.contentWindow };
 })();
