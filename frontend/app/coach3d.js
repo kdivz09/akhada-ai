@@ -120,10 +120,17 @@ function buildProps(scene, props, mats) {
     };
     out.dumbbells = [one(), one()];
   }
-  if (props.includes("seat")) {           // lat pulldown machine
+  if (props.includes("seat")) {           // machine seat; with a bar it is the lat pulldown
     box(42, 6, 30, mats.pad, -5, 54, 0);
     post(-5, 0, 51, 0, 2.2, mats.frame);
     box(30, 4, 34, mats.frame, -5, 2, 0);
+  }
+  if (props.includes("seat") && !props.includes("bar")) {   // leg extension / curl: a roller pad at the shins
+    const roller = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 34, 16), mats.pad); roller.rotation.x = Math.PI / 2;
+    roller.position.set(40, 26, 0); scene.add(roller); out.roller = roller;
+    post(20, 0, 51, 0, 1.8, mats.frame);
+  }
+  if (props.includes("seat") && props.includes("bar")) {
     box(14, 7, 34, mats.pad, 32, 71, 0);                     // thigh pad
     post(32, 52, 68, 0, 1.6, mats.frame);
     post(-46, 0, 205, 0, 3, mats.frame);                     // column
@@ -138,8 +145,53 @@ function buildProps(scene, props, mats) {
       end.position.set(0, -3, s * 35); end.rotation.x = s * 0.55 + Math.PI / 2; g.add(end);
     }
     scene.add(g);
-    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 6), mats.frame); scene.add(cable);
-    out.bar = { g, cable };
+    const anchor = props.includes("seat") ? new THREE.Vector3(10, 203, 0)        // lat pulldown: top pulley
+      : props.includes("lowseat") ? new THREE.Vector3(54, 50, 0) : null;          // cable row: low pulley in front
+    let cable = null;
+    if (anchor) { cable = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 6), mats.frame); scene.add(cable); }
+    out.bar = { g, cable, anchor };
+  }
+  const tilted = (w, h, d, mat, x, y, z, rz) => { const m = box(w, h, d, mat, x, y, z); m.rotation.z = rz; return m; };
+  if (props.includes("wall")) {                 // see-through, so the front view still shows her
+    const wall = new THREE.MeshStandardMaterial({ color: COL.frame, transparent: true, opacity: 0.28, depthWrite: false });
+    box(8, 200, 90, wall, 76, 100, 0);
+  }
+  if (props.includes("bench")) {                 // flat bench, top at y 148
+    box(112, 7, 26, mats.pad, 0, 50, 0);
+    for (const x of [-42, 42]) { post(x, 0, 47, 0, 2.2, mats.frame); box(4, 3, 26, mats.frame, x, 2, 0); }
+  }
+  if (props.includes("lowseat")) {               // seated cable row
+    box(62, 6, 28, mats.pad, -17, 42, 0);
+    for (const x of [-38, 4]) post(x, 0, 39, 0, 2, mats.frame);
+    box(5, 34, 30, mats.frame, 54, 45, 0);                                       // foot plate and pulley post
+    box(120, 4, 10, mats.frame, 0, 2, 0);
+  }
+  if (props.includes("backrest")) {              // chest press machine
+    box(42, 6, 30, mats.pad, -5, 54, 0);
+    post(-5, 0, 51, 0, 2.2, mats.frame);
+    box(30, 4, 34, mats.frame, -5, 2, 0);
+    box(6, 64, 30, mats.pad, -29, 88, 0);
+    post(66, 0, 120, 16, 2.4, mats.frame); post(66, 0, 120, -16, 2.4, mats.frame);
+  }
+  if (props.includes("legseat")) {               // leg press: reclined back, seat, angled platform
+    tilted(84, 6, 30, mats.pad, -34, 86, 0, Math.atan2(70, -48) - Math.PI);
+    box(24, 6, 30, mats.pad, 4, 48, 0);
+    post(0, 0, 45, 0, 2.4, mats.frame);
+    tilted(6, 40, 40, mats.metal, 64, 114, 0, Math.atan2(26, 32) - Math.PI / 2);
+    tilted(130, 4, 8, mats.frame, 10, 40, 0, 0.55);
+  }
+  if (props.includes("treadmill")) {
+    box(124, 7, 34, mats.pad, 0, 10, 0);
+    for (const z of [-17, 17]) tilted(4, 72, 4, mats.frame, 57, 48, z, -0.2);
+    box(14, 6, 38, mats.frame, 66, 84, 0);
+  }
+  if (props.includes("bike")) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 5, 28), mats.metal); wheel.rotation.x = Math.PI / 2; wheel.position.set(10, 35, 0); scene.add(wheel);
+    box(24, 5, 14, mats.pad, -9, 85, 0);
+    tilted(4, 54, 4, mats.frame, 0, 60, 0, 0.35);
+    tilted(4, 70, 4, mats.frame, 23, 68, 0, -0.38);
+    box(14, 4, 26, mats.frame, 40, 100, 0);
+    box(60, 4, 30, mats.frame, -8, 2, 0);
   }
   if (props.includes("chair")) {
     box(40, 4, 34, mats.pad, -28, 60, 0);
@@ -157,7 +209,7 @@ export function supported() {
 }
 
 // el: the demo container. svg: the stick-figure svg (kept for size, drag and fallback).
-export function attach(el, svg, { props = [], working = new Set(), tips = null } = {}) {
+export function attach(el, svg, { props = [], working = new Set(), tips = null, face = "side" } = {}) {
   if (!supported()) return null;
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" }); }
@@ -278,10 +330,14 @@ export function attach(el, svg, { props = [], working = new Set(), tips = null }
     seg.lShin.set(p.lKnee, p.lFoot); seg.rShin.set(p.rKnee, p.rFoot);
     hands[0].position.copy(p.lHand); hands[1].position.copy(p.rHand);
     // shoes point forward, flat on the floor at the ankle
-    [[shoes[0], p.lFoot], [shoes[1], p.rFoot]].forEach(([s, f]) => { s.position.set(f.x + 4, Math.max(f.y - 1, 14), f.z); });
+    const toes = face === "front" ? -1 : 1;
+    [[shoes[0], p.lFoot], [shoes[1], p.rFoot]].forEach(([s, f]) => {
+      s.position.set(f.x + 4 * toes, Math.max(f.y - 1, 14), f.z); s.rotation.y = toes < 0 ? Math.PI : 0;
+    });
     // head: face forward, square to the spine
-    const fwd = new THREE.Vector3(up.y, -up.x, 0);
-    if (fwd.x < 0) fwd.negate();
+    let fwd = face === "front" ? new THREE.Vector3(-1, 0, 0) : new THREE.Vector3(up.y, -up.x, 0);
+    if (face === "supine") fwd.negate();
+    if (face === "front") { fwd.addScaledVector(up, -fwd.dot(up)).normalize(); }
     const zAx = new THREE.Vector3().crossVectors(fwd, up).normalize();
     head.matrixAutoUpdate = false;
     head.matrix.makeBasis(fwd, up, zAx).setPosition(p.head);
@@ -293,10 +349,13 @@ export function attach(el, svg, { props = [], working = new Set(), tips = null }
     if (P.bar) {
       const mid = p.lHand.clone().lerp(p.rHand, 0.5); mid.z = 0;
       P.bar.g.position.copy(mid);
-      const top = new THREE.Vector3(10, 203, 0), len = top.distanceTo(mid);
-      P.bar.cable.position.copy(mid.clone().lerp(top, 0.5)); P.bar.cable.scale.y = len;
-      P.bar.cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(mid).normalize());
+      if (P.bar.cable) {
+        const top = P.bar.anchor, len = top.distanceTo(mid);
+        P.bar.cable.position.copy(mid.clone().lerp(top, 0.5)); P.bar.cable.scale.y = len;
+        P.bar.cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(mid).normalize());
+      }
     }
+    if (P.roller) { const f = p.lFoot.clone().lerp(p.lKnee, 0.18); P.roller.position.set(f.x + 5, f.y, 0); }
     shadow.position.x = (p.lFoot.x + p.rFoot.x + p.hip.x) / 3;
     // working muscles glow and gently pulse
     const pulse = 0.28 + 0.2 * Math.sin(t / 260);

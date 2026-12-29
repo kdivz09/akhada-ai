@@ -127,8 +127,11 @@ def test_coach_tips_only_speak_lines_from_the_tips_file(monkeypatch):
     monkeypatch.setattr(appmod, "speak", lambda *a, **k: calls.append(1) or b"RIFF")
     monkeypatch.setattr(appmod, "translate", lambda text, *a, **k: "T:" + text)
     tips = json.loads((ROOT / "frontend" / "app" / "coach-tips.json").read_text(encoding="utf-8"))
-    for move in ("squat", "curl", "pulldown"):
-        assert all(len(t["text"].split()) <= 8 for t in tips[move]["tips"]), move   # bubbles stay short
+    for move, t in tips.items():
+        if move.startswith("_"):
+            continue
+        assert all(len(x["text"].split()) <= 8 for x in t["tips"]), move   # bubbles stay short
+        assert t.get("mistake"), move                                      # every move has a ✓/✗ comparison
     assert client.post("/api/tip", json={"tip": "say anything at all"}).status_code == 404
     assert client.post("/api/tip", json={"tip": "squat.hips", "language": "xx-IN"}).status_code == 400
     first = client.post("/api/tip", json={"tip": "squat.hips", "language": "hi-IN", "coach": "dadi"}).json()

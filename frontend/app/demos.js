@@ -243,8 +243,8 @@
 
   // ---------- 3D coach character (prototype moves) ----------
   // Loads coach3d.js + three.js only when a demo opens; without WebGL the stick figure stays.
-  const CHAR3D = new Set(["squat", "curl", "pulldown", "sitstand"]);
-  const want3d = (key) => CHAR3D.has(key) && !/[?&]figure=stick\b/.test(location.search);
+  const SUPINE = new Set(["bridge", "crunch", "bench"]);   // lying on the back: the face looks up
+  const want3d = (key) => !!MOVES[key] && !/[?&]figure=stick\b/.test(location.search);
   let coach3d = null;
   const TIP_VOICE = new Map();          // tip|language|coach -> Promise of {text, audio_wav_base64}
   const TIP_AUDIO = new Audio();
@@ -320,7 +320,8 @@
     let poses = move.poses;
     // ✓ correct / ✗ wrong: swap the end pose for the common mistake
     let wrong = false, char = null, voiceOn = false, spoken = "";
-    const wrongPoses = tipsFor?.mistake ? [move.poses[0], tipsFor.mistake.pose(move.poses[1] || move.poses[0]), ...move.poses.slice(2)] : null;
+    const wrongAt = Math.min(tipsFor?.mistake?.index ?? 1, move.poses.length - 1);
+    const wrongPoses = tipsFor?.mistake ? move.poses.map((q, i) => (i === wrongAt ? tipsFor.mistake.pose(q) : q)) : null;
     const cmpBtn = el.querySelector(".coach-compare");
     function setWrong(on) {
       wrong = on; poses = on && wrongPoses ? wrongPoses : move.poses;
@@ -374,7 +375,7 @@
     if (use3d) {
       loadCoach3d().then((m) => {
         if (!m || !el.isConnected || !svg.isConnected) return;
-        char = m.attach(el, svg, { props: move.props || [], working, tips: tipsFor });
+        char = m.attach(el, svg, { props: move.props || [], working, tips: tipsFor, face: isFront ? "front" : SUPINE.has(key) ? "supine" : "side" });
         if (char) redraw();
       });
     }
@@ -385,7 +386,8 @@
       if (wrong && tipsFor.mistake) {
         const m = tipsFor.mistake, f = ((t % period) + period) % period / period;
         // the wrong pose is at the far end of the rep (f = 0.5): show ✗ there, the fix on the way back
-        say = f > 0.2 && f < 0.7
+        const centre = wrongAt / move.poses.length, dist = Math.min(Math.abs(f - centre), 1 - Math.abs(f - centre));
+        say = dist < 0.25
           ? { id: `${m.id}.title`, text: `✗ ${label(`${m.id}.title`, m.title)}`, kind: "wrong", part: m.part }
           : { id: `${m.id}.fix`, text: `✓ ${label(`${m.id}.fix`, m.fix)}`, kind: "right", part: m.part };
       } else {
