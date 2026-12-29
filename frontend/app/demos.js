@@ -13,6 +13,13 @@
   const STAND = P([100, 38], [100, 58], [100, 110], [104, 85], [109, 110], [96, 85], [93, 110],
     [103, 150], [104, 188], [97, 150], [96, 188]);
 
+  // a fall, for the AI Spotter demo: [pose, ms to reach it]
+  const FALL = [
+    [P([84, 86], [88, 104], [78, 150], [110, 98], [130, 84], [106, 102], [126, 90], [104, 150], [114, 188], [100, 152], [110, 188]), 380],
+    [P([58, 124], [66, 142], [82, 180], [58, 162], [50, 184], [60, 164], [54, 186], [110, 158], [132, 186], [106, 160], [128, 187]), 420],
+    [P([28, 172], [46, 176], [92, 178], [60, 184], [74, 187], [58, 182], [72, 186], [120, 162], [142, 187], [116, 164], [138, 187]), 700],
+  ];
+
   const MOVES = {
     squat: {
       label: "Squat", poses: [STAND,
@@ -267,9 +274,9 @@
   }
 
   // Build the figure in `el`; returns draw(t) for time t in ms.
-  function makeFigure(el, key, extraHtml = "") {
+  function makeFigure(el, key, extraHtml = "", { asIs = false } = {}) {
     const asked = key;
-    const easier = gentler(key);
+    const easier = asIs ? null : gentler(key);   // asIs: show exactly this move (the spotter is counting it)
     if (easier && MOVES[easier.move]) key = easier.move;
     const tipsFor = window.AkhadaCoachTips?.[key] || null;
     const use3d = want3d(key);
@@ -432,6 +439,8 @@
       el.querySelectorAll(".view-bar [data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === view.name));
     }
 
+    let fallAt = null, fallFrom = null;
+    function fall() { fallAt = lastT; fallFrom = null; }
     function draw(t) {
       lastT = t;
       const n = poses.length;
@@ -439,7 +448,14 @@
       const i = Math.floor(phase) % n, f = phase - Math.floor(phase);
       const ease = (1 - Math.cos(Math.PI * f)) / 2;
       const a = poses[i], b = poses[(i + 1) % n];
-      const at2 = (j) => [a[j][0] + (b[j][0] - a[j][0]) * ease, a[j][1] + (b[j][1] - a[j][1]) * ease];
+      let at2 = (j) => [a[j][0] + (b[j][0] - a[j][0]) * ease, a[j][1] + (b[j][1] - a[j][1]) * ease];
+      if (fallAt !== null) {          // falling: from wherever the move was, through FALL, then lie still
+        if (!fallFrom) { const now = at2; fallFrom = Object.fromEntries(Object.keys(a).map((j) => [j, now(j)])); }
+        let e = Math.max(0, t - fallAt), from = fallFrom, to = FALL[FALL.length - 1][0], k = 1;
+        for (const [pose, ms] of FALL) { if (e < ms) { to = pose; k = (1 - Math.cos(Math.PI * e / ms)) / 2; break; } e -= ms; from = pose; }
+        const A = from, B = to, kk = k;
+        at2 = (j) => [A[j][0] + (B[j][0] - A[j][0]) * kk, A[j][1] + (B[j][1] - A[j][1]) * kk];
+      }
       const cache = {};
       const at = (j) => (cache[j] ||= proj(to3(j, at2(j))));
       BONES.forEach(([j1, j2], k) => {
@@ -531,17 +547,18 @@
     svg.addEventListener("pointerup", endDrag); svg.addEventListener("pointercancel", endDrag);
 
     drawGhost();
-    return { draw, period, move, setView, setVoice };
+    return { draw, period, move, setView, setVoice, fall };
   }
 
-  let raf = 0;
+  let raf = 0, current = null;
   const reduce = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Looping demo (guided mode).
-  function mount(el, name, type) {
+  function mount(el, name, type, opts) {
     cancelAnimationFrame(raf);
     const key = pick(name, type);
-    const fig = makeFigure(el, key);
+    const fig = makeFigure(el, key, "", opts);
+    current = fig;
     const loop = (t) => { fig.draw(reduce() ? 0 : t); if (!reduce() && el.isConnected) raf = requestAnimationFrame(loop); };
     raf = requestAnimationFrame(loop);
     return key;
@@ -593,5 +610,5 @@
     return { play, pause, toggle: () => (playing ? pause() : play()), replay, setSpeed, setVoice, destroy, key };
   }
 
-  window.AkhadaDemos = { mount, stop, pick, player, MOVES };
+  window.AkhadaDemos = { mount, stop, pick, player, MOVES, fall: () => current?.fall(), period: () => current?.period || 2200 };
 })();

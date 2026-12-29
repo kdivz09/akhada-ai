@@ -272,7 +272,7 @@
     sp.classList.remove("hidden"); sp.classList.add("demo-mode");
     $("sp-name").textContent = "Squats"; $("sp-target").textContent = "/ 6"; $("sp-count").textContent = "0";
     const fig = document.createElement("div"); fig.className = "demo-spot"; sp.querySelector(".sp-stage").appendChild(fig);
-    AkhadaDemos.mount(fig, "Squat");
+    AkhadaDemos.mount(fig, "Squat", "exercise", { asIs: true });
     const cueAudio = new Audio();
     const speak = (k) => {
       $("sp-msg").textContent = cues[k]?.text || k.replace("_", " ");
@@ -280,15 +280,19 @@
       if (cues[k]?.audio_wav_base64) { cueAudio.src = `data:audio/wav;base64,${cues[k].audio_wav_base64}`; cueAudio.play().catch(() => {}); }
     };
     try {
-      for (let rep = 1; rep <= 6; rep++) {
-        await wait(t, 1200);
+      // reps counted in step with the figure: one squat per period
+      const per = AkhadaDemos.period();
+      await wait(t, per);
+      for (let rep = 1; rep <= 3; rep++) {
         $("sp-count").textContent = rep;
         if (rep === 2) { say("c6b"); speak("knees_out"); }
         if (rep === 3) speak("halfway");
-        if (rep === 5) speak("last_one");
-        if (rep === 6) speak("done");
+        await wait(t, per);
       }
-      await wait(t, 1800);
+      // rep 4: she loses balance at the bottom, falls back and lies still; then the alert
+      await wait(t, per * 0.45);
+      AkhadaDemos.fall();
+      await wait(t, 3200);
       say("c6c");
       AkhadaSpotter._fallAlert();
       speak("fall_check");
