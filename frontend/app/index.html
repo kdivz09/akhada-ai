@@ -6,7 +6,8 @@
 <title>Akhada AI · Your coach, your language</title>
 <link rel="icon" href="/static/icons/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#1a0f0a">
+<meta name="theme-color" content="#FFFFFF">
+<script src="/static/theme.js"></script>
 <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
 <link rel="stylesheet" href="/static/style.css">
 </head>
@@ -25,6 +26,7 @@
       <button type="button" class="acct" id="acct" aria-haspopup="menu" aria-label="Account"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg></button>
       <div class="acct-menu hidden" id="acct-menu" role="menu">
         <div class="acct-name" id="acct-name"></div>
+        <button type="button" role="menuitem" id="acct-theme" data-theme-toggle aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg> <span data-theme-label>Dark mode</span></button>
         <button type="button" role="menuitem" id="acct-tour">Replay the tour</button>
         <button type="button" role="menuitem" id="acct-install" class="hidden">Install the app</button>
         <button type="button" role="menuitem" id="acct-login" class="hidden">Log in or sign up</button>
@@ -591,7 +593,7 @@
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="gym-defs">
       <linearGradient id="gm-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f4"/><stop offset=".5" stop-color="#9a9a9a"/><stop offset="1" stop-color="#5a5a5a"/></linearGradient>
       <linearGradient id="gm-plate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#1c1c1c"/></linearGradient>
-      <linearGradient id="gm-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04d"/><stop offset="1" stop-color="#c2410c"/></linearGradient>
+      <linearGradient id="gm-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--primary)"/><stop offset="1" style="stop-color:var(--primary-3)"/></linearGradient>
     </defs></svg>
   </div>
 

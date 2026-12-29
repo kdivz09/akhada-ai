@@ -1160,7 +1160,9 @@ function drawCard() {
   const g = cv.getContext("2d"), c = currentCoach();
   const font = (px, w = 700) => `${w} ${px}px "Segoe UI", "Noto Sans", system-ui, sans-serif`;
   const bg = g.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#ff8c1a"); bg.addColorStop(1, "#c2410c");
+  // brand colours, the same in light and dark, so a shared card always looks the same
+  const B1 = window.themeColor("--brand-1"), B2 = window.themeColor("--brand-2");
+  bg.addColorStop(0, B1); bg.addColorStop(1, B2);
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.fillStyle = "rgba(255,255,255,.08)";
   g.beginPath(); g.arc(W - 120, 160, 260, 0, 7); g.fill();
@@ -1184,7 +1186,7 @@ function drawCard() {
     const x = x0 + i * 120, y = 860;
     g.beginPath(); g.arc(x, y, 44, 0, 7);
     g.fillStyle = d.done ? "#fff" : "rgba(255,255,255,.22)"; g.fill();
-    g.fillStyle = d.done ? "#c2410c" : "#fff"; g.font = font(40, 800); g.fillText(d.done ? "✓" : d.label, x, y + 14);
+    g.fillStyle = d.done ? B2 : "#fff"; g.font = font(40, 800); g.fillText(d.done ? "✓" : d.label, x, y + 14);
   });
   g.fillStyle = "#fff"; g.font = font(46, 600);
   g.fillText(`${week.length} workouts · ${mins} minutes this week`, W / 2, 990);

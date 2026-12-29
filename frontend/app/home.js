@@ -63,26 +63,26 @@
   function bodies(load) {
     const fill = (m) => {
       const v = Math.min(load[m] || 0, 2) / 2;
-      return v ? `rgba(255,${Math.round(170 - v * 90)},${Math.round(60 - v * 40)},${0.35 + v * 0.65})` : "rgba(255,255,255,.08)";
+      return v ? `color-mix(in srgb, var(--primary) ${Math.round(35 + v * 65)}%, var(--surface-2))` : "var(--surface-2)";
     };
     const base = `<circle cx="40" cy="14" r="9" class="bm-head"/>`;
     const front = `<svg viewBox="0 0 80 160" class="bm"><title>Front</title>${base}
-      <rect x="24" y="26" width="32" height="8" rx="4" fill="${fill("shoulders")}"/>
-      <rect x="26" y="34" width="28" height="18" rx="6" fill="${fill("chest")}"/>
-      <rect x="29" y="53" width="22" height="24" rx="6" fill="${fill("core")}"/>
-      <rect x="13" y="30" width="10" height="40" rx="5" fill="${fill("arms")}"/>
-      <rect x="57" y="30" width="10" height="40" rx="5" fill="${fill("arms")}"/>
-      <rect x="27" y="80" width="12" height="62" rx="6" fill="${fill("legs")}"/>
-      <rect x="41" y="80" width="12" height="62" rx="6" fill="${fill("legs")}"/>
-      ${load.heart ? `<circle cx="40" cy="44" r="3" fill="#ef476f"/>` : ""}</svg>`;
+      <rect x="24" y="26" width="32" height="8" rx="4" style="fill:${fill("shoulders")}"/>
+      <rect x="26" y="34" width="28" height="18" rx="6" style="fill:${fill("chest")}"/>
+      <rect x="29" y="53" width="22" height="24" rx="6" style="fill:${fill("core")}"/>
+      <rect x="13" y="30" width="10" height="40" rx="5" style="fill:${fill("arms")}"/>
+      <rect x="57" y="30" width="10" height="40" rx="5" style="fill:${fill("arms")}"/>
+      <rect x="27" y="80" width="12" height="62" rx="6" style="fill:${fill("legs")}"/>
+      <rect x="41" y="80" width="12" height="62" rx="6" style="fill:${fill("legs")}"/>
+      ${load.heart ? `<circle cx="40" cy="44" r="3" style="fill:var(--danger)"/>` : ""}</svg>`;
     const back = `<svg viewBox="0 0 80 160" class="bm"><title>Back</title>${base}
-      <rect x="24" y="26" width="32" height="8" rx="4" fill="${fill("shoulders")}"/>
-      <path d="M26 34 h28 l-4 34 h-20 z" fill="${fill("back")}"/>
-      <rect x="13" y="30" width="10" height="40" rx="5" fill="${fill("arms")}"/>
-      <rect x="57" y="30" width="10" height="40" rx="5" fill="${fill("arms")}"/>
-      <rect x="27" y="70" width="26" height="14" rx="6" fill="${fill("glutes")}"/>
-      <rect x="27" y="86" width="12" height="56" rx="6" fill="${fill("legs")}"/>
-      <rect x="41" y="86" width="12" height="56" rx="6" fill="${fill("legs")}"/></svg>`;
+      <rect x="24" y="26" width="32" height="8" rx="4" style="fill:${fill("shoulders")}"/>
+      <path d="M26 34 h28 l-4 34 h-20 z" style="fill:${fill("back")}"/>
+      <rect x="13" y="30" width="10" height="40" rx="5" style="fill:${fill("arms")}"/>
+      <rect x="57" y="30" width="10" height="40" rx="5" style="fill:${fill("arms")}"/>
+      <rect x="27" y="70" width="26" height="14" rx="6" style="fill:${fill("glutes")}"/>
+      <rect x="27" y="86" width="12" height="56" rx="6" style="fill:${fill("legs")}"/>
+      <rect x="41" y="86" width="12" height="56" rx="6" style="fill:${fill("legs")}"/></svg>`;
     return `<figure>${front}<figcaption>front</figcaption></figure><figure>${back}<figcaption>back</figcaption></figure>`;
   }
 
@@ -207,7 +207,7 @@
     const c = document.createElement("canvas");
     c.className = "confetti"; c.width = innerWidth; c.height = innerHeight;
     document.body.appendChild(c);
-    const g = c.getContext("2d"), colors = ["#ff8c1a", "#ffd166", "#4caf7a", "#ef476f", "#fff3e0", "#7c4dff"];
+    const g = c.getContext("2d"), colors = ["--primary", "--accent", "--success", "--warning", "--danger", "--primary-2"].map(window.themeColor);
     const bits = Array.from({ length: 140 }, () => ({
       x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - 0.5) * 14, vy: Math.random() * -14 - 4,
       r: Math.random() * 6 + 4, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4, c: colors[Math.random() * colors.length | 0] }));
