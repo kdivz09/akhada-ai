@@ -918,3 +918,95 @@ details.more ol, details.more ul { margin: 4px 0 6px 18px; line-height: 1.5; }
 /* helper text stays on one line; buttons never break their label */
 .coach .tagline { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; min-height: 0; }
 .qr-go, .dp-btn, .ctl, .go, .primary, .ghost, .seg button { white-space: nowrap; }
+
+/* =====================================================================
+   v3: iOS-style components and the floating navigation bar
+   ===================================================================== */
+:root { --r-card: 20px; --r-ctl: 12px; --tap: 44px; --nav-h: 64px; --nav-gap: 12px; }
+
+/* large titles, one per screen */
+.large-title { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -.4px; line-height: 1.1; margin: 4px 0 14px; }
+
+/* cards */
+.panel, .lens-card, .stat, .today, .comeback, .chai, .quick-grid button, .eq-card, .hero, .coach, .mode button, .macro-tile {
+  border-radius: var(--r-card); }
+.panel, .lens-card { border-color: color-mix(in srgb, var(--line) 70%, transparent); }
+.section-title { font-size: var(--fs-sm); font-weight: 600; letter-spacing: .2px; text-transform: none; color: var(--muted); }
+
+/* inputs: filled, borderless, 44pt tall */
+.lang, select, input, textarea { min-height: var(--tap); border-radius: var(--r-ctl); border: 1px solid transparent;
+  background: var(--field); font-size: var(--fs-md); }
+input:focus, textarea:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent); }
+input[type=range] { min-height: var(--tap); background: none; }
+
+/* segmented control: one track, the chosen segment lifts out */
+.seg:not(.wrap) { background: var(--field); padding: 3px; border-radius: calc(var(--r-ctl) + 3px); gap: 2px; }
+.seg:not(.wrap) button { min-height: 38px; border: 0; border-radius: var(--r-ctl); background: none; color: var(--text);
+  font-weight: 500; transition: background .2s, box-shadow .2s; }
+.seg:not(.wrap) button.on { background: var(--elev); color: var(--text); font-weight: 700;
+  box-shadow: 0 1px 3px rgb(0 0 0 / calc(.25 * var(--sk))), 0 0 0 .5px rgb(0 0 0 / calc(.08 * var(--sk))); }
+:root[data-theme="dark"] .seg:not(.wrap) button.on { background: #3A3633; }
+/* multi-pick chips */
+.seg.wrap button { min-height: var(--tap); border-radius: 999px; padding: 0 16px; background: var(--field); border: 1px solid transparent; color: var(--text); }
+.seg.wrap button.on { background: color-mix(in srgb, var(--primary) 14%, var(--elev)); border-color: var(--primary); color: var(--primary); font-weight: 700; }
+
+/* buttons: flat, filled, pressed = slight shrink */
+.go, .qr-go, .primary { box-shadow: 0 6px 16px color-mix(in srgb, var(--primary) 28%, transparent); border-radius: 14px; transition: transform .1s, opacity .2s; }
+.go:active, .qr-go:active, .primary:active { transform: scale(.97); box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 22%, transparent); }
+.go { min-height: 52px; background: var(--primary); }
+.primary, .qr-go { min-height: var(--tap); background: var(--primary); }
+.ghost { min-height: var(--tap); border: 0; background: var(--field); border-radius: var(--r-ctl); font-weight: 600; }
+.ghost.small { min-height: 36px; }
+.ctl, .dp-btn, .chai-btns button, .pc-steps button, .examples button { min-height: var(--tap); }
+.view-bar button { min-height: 36px; padding: 0 12px; }
+.coach .hear { min-height: 32px; display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; }
+.icon-btn, .vo-x, .sp-top button { min-width: var(--tap); min-height: var(--tap); }
+.acct { width: var(--tap); height: var(--tap); }
+.weekstrip .day.done, .tabs button.on { box-shadow: none; }
+
+/* switch (iOS toggle) */
+.dp-voice input[type=checkbox], input[type=checkbox].switch { appearance: none; -webkit-appearance: none; width: 51px; height: 31px; min-height: 0;
+  padding: 0; border-radius: 999px; background: color-mix(in srgb, var(--muted) 35%, var(--field)); position: relative; cursor: pointer;
+  border: 0; transition: background .2s; flex: 0 0 auto; }
+.dp-voice input[type=checkbox]::after, input[type=checkbox].switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px;
+  border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgb(0 0 0 / .25); transition: transform .2s; }
+.dp-voice input[type=checkbox]:checked, input[type=checkbox].switch:checked { background: var(--success); }
+.dp-voice input[type=checkbox]:checked::after, input[type=checkbox].switch:checked::after { transform: translateX(20px); }
+.dp-voice { min-height: var(--tap); gap: 8px; }
+.myvoice .check input { width: 22px; height: 22px; min-height: 0; accent-color: var(--primary); }
+
+/* grouped list rows (iOS settings style) */
+.acct-menu { border-radius: 16px; padding: 6px; min-width: 250px; }
+.acct-menu button { min-height: var(--tap); border-radius: 10px; }
+.steps li { min-height: var(--tap); border: 0; background: var(--elev); box-shadow: 0 0 0 1px var(--line) inset; }
+
+/* bottom sheet */
+.eq-sheet { backdrop-filter: blur(3px); }
+.eq-sheet-card { border-radius: 24px 24px 0 0; padding-top: 8px; box-shadow: 0 -10px 40px rgb(0 0 0 / calc(.25 * var(--sk))); }
+.grabber { width: 38px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 45%, transparent); margin: 0 auto 10px; }
+@media (min-width: 641px) { .grabber { display: none; } }
+
+/* ---------- floating bottom navigation (all sizes) ---------- */
+body { padding-bottom: calc(var(--nav-h) + var(--nav-gap) * 2 + env(safe-area-inset-bottom)); }
+.tabs, .tabs[class] { position: fixed; top: auto; z-index: 40; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--nav-gap) + env(safe-area-inset-bottom)); width: min(560px, calc(100% - 24px)); margin: 0;
+  height: var(--nav-h); padding: 6px; gap: 2px; border-radius: 26px; border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  background: color-mix(in srgb, var(--elev) 82%, transparent); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  box-shadow: 0 10px 30px rgb(0 0 0 / calc(.22 * var(--sk))), 0 1px 3px rgb(0 0 0 / calc(.12 * var(--sk))); }
+.tabs button { min-height: 0; height: 100%; border-radius: 20px; padding: 4px 2px; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; gap: 2px; }
+.tabs button.on { background: color-mix(in srgb, var(--primary) 13%, transparent); color: var(--primary); }
+.tabs button i .i { width: 22px; height: 22px; }
+.tabs .streak-chip { top: 4px; right: 10px; background: var(--primary); color: var(--on-primary); font-size: var(--fs-sm); line-height: 1.2; padding: 0 5px; }
+.tabs .streak-chip .i { color: var(--on-primary); }
+@media (max-width: 640px) {
+  body { padding: 0 0 calc(var(--nav-h) + var(--nav-gap) * 2 + env(safe-area-inset-bottom)); }
+  .tabs, .tabs[class] { border-radius: 26px; padding: 6px; }
+  .app { padding-top: calc(16px + env(safe-area-inset-top)); }
+}
+/* overlays sit above the bar; nothing hides behind it */
+body.auth-open .tabs, body.vo-mode .tabs { display: none; }
+.toast { top: calc(18px + env(safe-area-inset-top)); }
+
+.tagline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.logo > div { min-width: 0; }
+@media (max-width: 400px) { .logo h1 { font-size: var(--fs-lg); } .tagline { display: none; } }
