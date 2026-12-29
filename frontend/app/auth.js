@@ -101,6 +101,49 @@
   }
   $("auth-tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setMode(b.dataset.v); });
 
+  // entry screen: Watch Demo (the main way in), Log in, Sign up, or just look around
+  function showForms(m) {
+    $("auth-entry").classList.add("hidden");
+    $("auth-forms").classList.remove("hidden");
+    setMode(m);
+    $("au-user").focus();
+  }
+  function showEntry(focus = true) {
+    $("auth-forms").classList.add("hidden");
+    $("auth-entry").classList.remove("hidden");
+    if (focus) $("au-demo").focus();
+  }
+  $("au-to-login").onclick = () => showForms("login");
+  $("au-to-register").onclick = () => showForms("register");
+  $("au-back").onclick = () => showEntry();
+  // Watch Demo: pick a language first, then the walkthrough plays in it
+  const LANG_EN = { "hi-IN": "Hindi", "en-IN": "English", "ta-IN": "Tamil", "bn-IN": "Bengali", "mr-IN": "Marathi",
+    "te-IN": "Telugu", "gu-IN": "Gujarati", "kn-IN": "Kannada", "ml-IN": "Malayalam", "pa-IN": "Punjabi", "od-IN": "Odia" };
+  function showLanguages() {
+    const current = (typeof state !== "undefined" && state.language) || "hi-IN";
+    $("au-lang-grid").innerHTML = Object.keys(LANG_EN).map((code) =>
+      `<button type="button" class="lang-pick${code === current ? " on" : ""}" data-lang="${code}" lang="${code.slice(0, 2)}">
+        <b>${esc(LANGUAGE_LABELS[code] || code)}</b><small>${LANG_EN[code]}</small></button>`).join("");
+    $("auth-entry").classList.add("hidden");
+    $("auth-lang").classList.remove("hidden");
+    $("au-lang-grid").querySelector(".on")?.focus();
+  }
+  function startDemo(language) {
+    if (window.AkhadaDemo) return window.AkhadaDemo.start({ language });
+    // until the walkthrough is built: look around in that language with the tour
+    state.language = language; save();
+    $("au-guest").click();
+    setTimeout(() => { $("language").value = language; window.AkhadaTour?.start(); }, 600);
+  }
+  $("au-demo").onclick = showLanguages;
+  $("au-lang-back").onclick = () => { $("auth-lang").classList.add("hidden"); showEntry(); };
+  $("au-lang-grid").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-lang]");
+    if (!b) return;
+    $("auth-lang").classList.add("hidden");
+    startDemo(b.dataset.lang);
+  });
+
   function paintRules() {
     const p = $("au-pass").value, u = $("au-user").value.trim();
     $("au-rules").innerHTML = RULES.map(([t, ok]) => `<li class="${ok(p, u) ? "ok" : ""}">${ok(p, u) ? "✓" : "○"} ${t}</li>`).join("") +
@@ -189,7 +232,7 @@
     document.body.classList.add("auth-open");
     $("auth").classList.remove("hidden");
     setMode("login");
-    $("au-user").focus();
+    showEntry(false);
   }
 
   // ---------- install as an app ----------

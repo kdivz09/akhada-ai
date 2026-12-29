@@ -707,7 +707,27 @@
   <div class="auth-card">
     <div class="db3d big" id="auth-db" aria-hidden="true"></div>
     <h1 class="auth-title">Akhada <span>AI</span></h1>
-    <p class="auth-sub">Your coach. Your language. Your progress, on every device.</p>
+    <div id="auth-entry" class="auth-entry">
+      <p class="auth-sub">Your voice fitness coach, in 11 Indian languages.</p>
+      <button type="button" class="demo-cta" id="au-demo">
+        <span class="demo-kick">Start here</span>
+        <span class="demo-main"><span class="demo-play"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></span>Watch Demo</span>
+        <span class="demo-sub">2 minutes · no sign-up</span>
+      </button>
+      <div class="entry-row">
+        <button type="button" class="ghost" id="au-to-login">Log in</button>
+        <button type="button" class="ghost" id="au-to-register">Sign up</button>
+      </div>
+      <button type="button" class="link-btn small" id="au-guest">Just look around</button>
+    </div>
+    <div id="auth-lang" class="auth-lang hidden" role="group" aria-labelledby="au-lang-title">
+      <button type="button" class="link-btn back" id="au-lang-back"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> Back</button>
+      <h2 class="lang-title" id="au-lang-title">Choose your language</h2>
+      <p class="auth-sub">The coach speaks it all through the demo.</p>
+      <div class="lang-grid" id="au-lang-grid"></div>
+    </div>
+    <div id="auth-forms" class="hidden">
+    <button type="button" class="link-btn back" id="au-back"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> Back</button>
     <div class="seg auth-tabs" id="auth-tabs">
       <button type="button" data-v="login" class="on">Log in</button>
       <button type="button" data-v="register">Sign up</button>
@@ -730,8 +750,8 @@
       <p class="au-error hidden" id="au-error"></p>
       <button type="submit" class="go" id="au-go">Log in ▶</button>
     </form>
-    <button type="button" class="link-btn" id="au-guest">Just look around (no account) →</button>
     <p class="auth-fine">Passwords are stored only as a salted scrypt hash. Voice recordings never leave your browser.</p>
+    </div>
   </div>
 </div>
 
