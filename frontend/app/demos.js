@@ -241,8 +241,41 @@
   const DEG = Math.PI / 180;
   const VIEWS = { side: [90, 0], front: [0, 0], back: [180, 0], top: [55, 62] };   // [yaw from facing the viewer, pitch]
 
+  // ---------- 3D coach character (prototype moves) ----------
+  // Loads coach3d.js + three.js only when a demo opens; without WebGL the stick figure stays.
+  const CHAR3D = new Set(["squat", "curl", "pulldown", "sitstand"]);
+  const want3d = (key) => CHAR3D.has(key) && !/[?&]figure=stick\b/.test(location.search);
+  let coach3d = null;
+  const loadCoach3d = () => (coach3d ||= import("/static/coach3d.js").catch(() => null));
+
+  // the user's injuries and health-report rules, to pick a gentler variation
+  function healthText() {
+    try {
+      const st = typeof state !== "undefined" ? state : null;
+      if (!st) return "";
+      const who = st.who === "parent" ? st.parent : st.profile;   // Ghar Ka Gym follows the parent's health
+      return [who?.injuries || "", who?.conditions || "", who?.health || ""].join(" ");
+    } catch { return ""; }
+  }
+  function gentler(key) {
+    const g = window.AkhadaCoachTips?.[key]?.gentler || [];
+    const text = healthText();
+    if (!text) return null;
+    return g.find((x) => x.when.test(text)) || null;
+  }
+
   // Build the figure in `el`; returns draw(t) for time t in ms.
   function makeFigure(el, key, extraHtml = "") {
+    const easier = gentler(key);
+    if (easier && MOVES[easier.move]) key = easier.move;
+    const tipsFor = window.AkhadaCoachTips?.[key] || null;
+    const use3d = want3d(key);
+    if (use3d) {
+      const extras = [];
+      if (easier) extras.push(`<div class="coach-gentle">${easier.note}</div>`);
+      if (tipsFor?.mistake) extras.push(`<button type="button" class="coach-compare" aria-pressed="false">✗ See the common mistake</button>`);
+      extraHtml = extras.join("") + extraHtml;
+    }
     const move = MOVES[key];
     const [work, phases] = INFO[key] || ["", []];
     const working = new Set(work.split(" ").filter(Boolean).flatMap((g) => GROUP[g] || []));
@@ -281,7 +314,58 @@
     const jointEls = [...svg.querySelectorAll("[data-j]")];
     const bl = svg.querySelector('[data-d="l"]'), br = svg.querySelector('[data-d="r"]');
     const period = move.period || 2200;
-    const poses = move.poses;
+    let poses = move.poses;
+    // ✓ correct / ✗ wrong: swap the end pose for the common mistake
+    let wrong = false, char = null, cues = null;
+    const wrongPoses = tipsFor?.mistake ? [move.poses[0], tipsFor.mistake.pose(move.poses[1] || move.poses[0]), ...move.poses.slice(2)] : null;
+    const cmpBtn = el.querySelector(".coach-compare");
+    function setWrong(on) {
+      wrong = on; poses = on && wrongPoses ? wrongPoses : move.poses;
+      if (cmpBtn) {
+        cmpBtn.setAttribute("aria-pressed", String(on));
+        cmpBtn.textContent = on ? "✓ Show the right way" : "✗ See the common mistake";
+        cmpBtn.classList.toggle("on", on);
+      }
+      if (on) speakCue(tipsFor.mistake.cue);
+      if (typeof redraw === "function") redraw();
+    }
+    cmpBtn?.addEventListener("click", () => setWrong(!wrong));
+    // voice: the matching AI Spotter cue, in the selected coach and language
+    async function speakCue(cue) {
+      if (!cue || typeof api !== "function") return;
+      try {
+        if (!cues) {
+          const c = typeof currentCoach === "function" ? currentCoach() : { key: "dadi" };
+          cues = (await api("/api/cues", { language: state.language, coach: c.custom ? "dadi" : c.key || "dadi",
+            custom_coach: c.custom && typeof coachPayload === "function" ? coachPayload(c) : null })).cues || {};
+        }
+        const a = cues[cue]?.audio_wav_base64;
+        if (a && el.isConnected) { const au = new Audio(`data:audio/wav;base64,${a}`); au.play().catch(() => {}); }
+      } catch { /* the bubble still shows */ }
+    }
+    if (use3d) {
+      loadCoach3d().then((m) => {
+        if (!m || !el.isConnected || !svg.isConnected) return;
+        char = m.attach(el, svg, { props: move.props || [], working, tips: tipsFor });
+        if (char) redraw();
+      });
+    }
+    // which bubble to show: one tip per rep, timed to its point in the rep
+    function bubbleAt(t) {
+      if (!tipsFor) return null;
+      if (wrong && tipsFor.mistake) {
+        const m = tipsFor.mistake, f = ((t % period) + period) % period / period;
+        // the wrong pose is at the far end of the rep (f = 0.5): show ✗ there, the fix on the way back
+        return f > 0.2 && f < 0.7 ? { text: `✗ ${m.title}`, kind: "wrong", part: m.part } : { text: `✓ ${m.fix}`, kind: "right", part: m.part };
+      }
+      const list = tipsFor.tips;
+      if (!list.length) return null;
+      const rep = Math.floor(t / period), f = ((t % period) + period) % period / period;
+      const tip = list[((rep % list.length) + list.length) % list.length];
+      const end = tip.at + 0.55;
+      const inWin = (f >= tip.at && f < end) || (end > 1 && f < end - 1);
+      return inWin ? tip : null;
+    }
     let lastPhase = -1, lastT = 0;
 
     // Camera. `facing` is the yaw at which the figure looks straight at you.
@@ -356,6 +440,11 @@
         br.setAttribute("x", r[0] - 9); br.setAttribute("y", r[1] - 4);
       }
       if (phaseEl && i !== lastPhase) { lastPhase = i; phaseEl.textContent = phases[i % phases.length] || ""; }
+      if (char) {
+        const j3 = {};
+        for (const k of Object.keys(a)) j3[k] = to3(k, at2(k));
+        if (!char.update(j3, view, t, bubbleAt(t))) char = null;
+      }
     }
 
     // ---- camera controls: buttons, drag, 360° spin ----

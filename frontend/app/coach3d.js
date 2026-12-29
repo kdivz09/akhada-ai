@@ -1,0 +1,289 @@
+// 3D coach character for the exercise demos (three.js, loaded only when a demo opens).
+//
+// Original artwork: the character is built in code from simple rounded shapes
+// (spheres and tapered cylinders), no outside models or textures. three.js r188
+// is bundled in vendor/three (MIT licence, see vendor/three/LICENSE).
+//
+// It is driven by the same joint poses as the stick figure in demos.js, so every
+// move, prop and camera view stays in step. demos.js calls attach(); the handle's
+// update() gets the 3D joint positions each frame and draws.
+import * as THREE from "/static/vendor/three/three.module.js";
+
+const COL = {
+  skin: 0xC68642, shirt: 0x0F766E, shorts: 0x26221F, shoe: 0xF5F3EF, sole: 0xC2410C,
+  hair: 0x1C1410, eye: 0x1C1917, metal: 0x3A3633, frame: 0x57534E, pad: 0x292524, glow: 0xF97316,
+};
+
+// Pose space: x forward, y down (0..200), sideways depth l. Three: X forward, Y up, Z sideways.
+const v3 = ([f, y, l]) => new THREE.Vector3(f, 200 - y, l);
+
+function material(color, opts = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.65, metalness: 0, ...opts });
+}
+
+// A rounded limb segment: tapered cylinder with ball ends, laid between two points.
+class Segment {
+  constructor(parent, rA, rB, mat) {
+    this.g = new THREE.Group();
+    this.cyl = new THREE.Mesh(new THREE.CylinderGeometry(rB, rA, 1, 20, 1, true), mat);
+    this.a = new THREE.Mesh(new THREE.SphereGeometry(rA, 20, 14), mat);
+    this.b = new THREE.Mesh(new THREE.SphereGeometry(rB, 20, 14), mat);
+    this.g.add(this.cyl, this.a, this.b);
+    parent.add(this.g);
+    this.mat = mat;
+  }
+  set(A, B, flat = 1) {
+    const dir = new THREE.Vector3().subVectors(B, A), len = Math.max(dir.length(), 0.001);
+    dir.divideScalar(len);
+    // keep the sideways axis steady so flattened parts (torso) face the right way
+    let z = new THREE.Vector3(0, 0, 1);
+    if (Math.abs(dir.dot(z)) > 0.95) z = new THREE.Vector3(1, 0, 0);
+    const x = new THREE.Vector3().crossVectors(dir, z).normalize();
+    z = new THREE.Vector3().crossVectors(x, dir).normalize();
+    this.g.matrix.makeBasis(x, dir, z);
+    this.g.matrix.setPosition(new THREE.Vector3().addVectors(A, B).multiplyScalar(0.5));
+    this.g.matrixAutoUpdate = false;
+    this.g.matrix.multiply(new THREE.Matrix4().makeScale(flat, 1, 1));
+    this.cyl.scale.y = len;
+    this.a.position.y = -len / 2; this.b.position.y = len / 2;
+  }
+}
+
+function buildHead(mats) {
+  const head = new THREE.Group();
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(12, 28, 20), mats.skin);
+  skull.scale.set(0.95, 1.06, 0.9);
+  head.add(skull);
+  // hair: a cap over the top and back
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(12.9, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.42), mats.hair);
+  hair.rotation.z = 0.35; hair.position.set(-1.2, 0.8, 0); hair.scale.set(0.98, 1.06, 0.94);
+  const back = new THREE.Mesh(new THREE.SphereGeometry(12.4, 24, 16, Math.PI * 0.5, Math.PI, 0, Math.PI * 0.62), mats.hair);
+  back.position.set(-0.9, 0.6, 0); back.scale.set(0.96, 1.04, 0.92);
+  head.add(hair, back);
+  // face looks along +X
+  const eyeG = new THREE.SphereGeometry(1.55, 12, 10);
+  for (const z of [-4.1, 4.1]) {
+    const e = new THREE.Mesh(eyeG, mats.eye); e.position.set(10.4, 1.6, z); head.add(e);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 3.4), mats.hair); brow.position.set(10.6, 4.6, z); brow.rotation.x = z > 0 ? -0.12 : 0.12; head.add(brow);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(2.4, 12, 10), mats.skin); ear.position.set(0, 0.5, z * 2.62); ear.scale.set(0.7, 1, 0.5); head.add(ear);
+  }
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(1.7, 12, 10), mats.skin); nose.position.set(11.7, -0.6, 0); head.add(nose);
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.55, 8, 20, Math.PI), mats.eye);
+  smile.position.set(10.3, -3.6, 0); smile.rotation.set(0, Math.PI / 2, Math.PI); head.add(smile);
+  return head;
+}
+
+function buildProps(scene, props, mats) {
+  const out = { dumbbells: null, bar: null };
+  const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); scene.add(m); return m; };
+  const post = (x, y0, y1, z, r, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, y1 - y0, 14), mat); m.position.set(x, (y0 + y1) / 2, z); scene.add(m); return m; };
+  if (props.includes("dumbbells")) {
+    const one = () => {
+      const g = new THREE.Group();
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 13, 10), mats.metal); handle.rotation.x = Math.PI / 2;
+      g.add(handle);
+      for (const z of [-6.5, 6.5]) {
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.6, 3.6, 20), mats.metal);
+        plate.rotation.x = Math.PI / 2; plate.position.z = z; g.add(plate);
+      }
+      scene.add(g); return g;
+    };
+    out.dumbbells = [one(), one()];
+  }
+  if (props.includes("seat")) {           // lat pulldown machine
+    box(42, 6, 30, mats.pad, -5, 54, 0);
+    post(-5, 0, 51, 0, 2.2, mats.frame);
+    box(30, 4, 34, mats.frame, -5, 2, 0);
+    box(14, 7, 34, mats.pad, 32, 71, 0);                     // thigh pad
+    post(32, 52, 68, 0, 1.6, mats.frame);
+    post(-46, 0, 205, 0, 3, mats.frame);                     // column
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(62, 4, 4), mats.frame); beam.position.set(-15, 205, 0); scene.add(beam);
+    const pulley = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 3, 16), mats.metal); pulley.rotation.x = Math.PI / 2; pulley.position.set(10, 203, 0); scene.add(pulley);
+  }
+  if (props.includes("bar")) {
+    const g = new THREE.Group();
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 64, 10), mats.metal); bar.rotation.x = Math.PI / 2; g.add(bar);
+    for (const s of [-1, 1]) {
+      const end = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 12, 10), mats.metal);
+      end.position.set(0, -3, s * 35); end.rotation.x = s * 0.55 + Math.PI / 2; g.add(end);
+    }
+    scene.add(g);
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 6), mats.frame); scene.add(cable);
+    out.bar = { g, cable };
+  }
+  if (props.includes("chair")) {
+    box(40, 4, 34, mats.pad, -28, 60, 0);
+    for (const [x, z] of [[-46, -14], [-46, 14], [-10, -14], [-10, 14]]) post(x, 0, 58, z, 1.6, mats.frame);
+    box(4, 46, 34, mats.pad, -46, 84, 0);
+  }
+  return out;
+}
+
+export function supported() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl")));
+  } catch { return false; }
+}
+
+// el: the demo container. svg: the stick-figure svg (kept for size, drag and fallback).
+export function attach(el, svg, { props = [], working = new Set(), tips = null } = {}) {
+  if (!supported()) return null;
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" }); }
+  catch { return null; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const canvas = renderer.domElement;
+  canvas.className = "coach3d";
+  canvas.setAttribute("aria-hidden", "true");
+  if (getComputedStyle(el).position === "static") el.style.position = "relative";
+  el.appendChild(canvas);
+  el.classList.add("has-3d");
+
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a6a, 1.5));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(120, 260, 160); scene.add(sun);
+  const rim = new THREE.DirectionalLight(0xffd7b0, 0.6); rim.position.set(-160, 120, -120); scene.add(rim);
+
+  const mats = Object.fromEntries(Object.entries(COL).map(([k, c]) => [k, material(c, k === "metal" ? { metalness: 0.5, roughness: 0.35 } : {})]));
+  // each part that can glow gets its own material
+  const glowMat = (base) => material(COL[base], { emissive: new THREE.Color(COL.glow), emissiveIntensity: 0 });
+  const M = {
+    lUpper: glowMat("skin"), rUpper: glowMat("skin"), lFore: glowMat("skin"), rFore: glowMat("skin"),
+    lThigh: glowMat("skin"), rThigh: glowMat("skin"), lShin: glowMat("skin"), rShin: glowMat("skin"), torso: glowMat("shirt"),
+    lSleeve: glowMat("shirt"), rSleeve: glowMat("shirt"), lShorts: glowMat("shorts"), rShorts: glowMat("shorts"),
+  };
+  const COVER = { lUpper: "lSleeve", rUpper: "rSleeve", lThigh: "lShorts", rThigh: "rShorts" };
+  // GROUP indices from demos.js: upper [0,6], fore [1,7], thigh [2,8], shin [3,9], torso [5]
+  const GLOW = { 0: "rUpper", 6: "lUpper", 1: "rFore", 7: "lFore", 2: "rThigh", 8: "lThigh", 3: "rShin", 9: "lShin", 5: "torso" };
+  const glowing = [...working].flatMap((i) => [M[GLOW[i]], M[COVER[GLOW[i]]]]).filter(Boolean);
+
+  const body = new THREE.Group(); scene.add(body);
+  const seg = {
+    torso: new Segment(body, 11.5, 15, M.torso),
+    pelvis: new Segment(body, 11, 11.5, mats.shorts),
+    neck: new Segment(body, 4.6, 4.4, mats.skin),
+    lUpper: new Segment(body, 5.2, 4.6, M.lUpper), rUpper: new Segment(body, 5.2, 4.6, M.rUpper),
+    lSleeve: new Segment(body, 6.4, 6.2, M.lSleeve), rSleeve: new Segment(body, 6.4, 6.2, M.rSleeve),
+    lFore: new Segment(body, 4.5, 3.8, M.lFore), rFore: new Segment(body, 4.5, 3.8, M.rFore),
+    lThigh: new Segment(body, 7.4, 6, M.lThigh), rThigh: new Segment(body, 7.4, 6, M.rThigh),
+    lShorts: new Segment(body, 8.6, 7.8, M.lShorts), rShorts: new Segment(body, 8.6, 7.8, M.rShorts),
+    lShin: new Segment(body, 5.6, 4.2, M.lShin), rShin: new Segment(body, 5.6, 4.2, M.rShin),
+  };
+  const ball = (r, mat) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat); body.add(m); return m; };
+  const hands = [ball(4.6, mats.skin), ball(4.6, mats.skin)];
+  const shoes = [0, 1].map(() => {
+    const g = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.SphereGeometry(6, 18, 12), mats.shoe); top.scale.set(1.7, 0.75, 0.95);
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(19, 2, 10), mats.sole); sole.position.y = -3.6;
+    g.add(top, sole); body.add(g); return g;
+  });
+  const head = buildHead(mats); body.add(head);
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(30, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 10.2; scene.add(shadow);
+  const P = buildProps(scene, props, mats);
+
+  const camera = new THREE.OrthographicCamera(-100, 100, 112, -88, 1, 2000);
+  const pivot = new THREE.Vector3(0, 88, 0);   // the svg turns the figure about y = 112
+
+  // speech bubble, one at a time, pointing at a body part
+  const bubble = document.createElement("div");
+  bubble.className = "coach-bubble hidden"; bubble.setAttribute("role", "status");
+  el.appendChild(bubble);
+  let shown = "", last = {};
+
+  function size() {
+    const r = svg.getBoundingClientRect(), e = el.getBoundingClientRect();
+    const w = Math.round(r.width), h = Math.round(r.height);
+    if (!w || !h) return null;
+    canvas.style.left = `${r.left - e.left + el.scrollLeft}px`; canvas.style.top = `${r.top - e.top + el.scrollTop}px`;
+    if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.style.width !== `${w}px`) renderer.setSize(w, h);
+    return { w, h, left: r.left - e.left, top: r.top - e.top, ew: e.width };
+  }
+
+  function placeBubble(text, kind, partPos, box) {
+    if (!text) { bubble.classList.add("hidden"); shown = ""; return; }
+    if (shown !== text + kind) {
+      shown = text + kind;
+      bubble.textContent = text;
+      bubble.dataset.kind = kind;
+      bubble.classList.remove("hidden", "pop"); void bubble.offsetWidth; bubble.classList.add("pop");
+    }
+    const p = partPos.clone().project(camera);
+    const x = box.left + (p.x + 1) / 2 * box.w, y = box.top + (1 - p.y) / 2 * box.h;
+    const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
+    // sit beside the part, on whichever side has room, and point at it
+    const right = x < box.left + box.w / 2;
+    let bx = right ? x + 14 : x - 14 - bw;
+    bx = Math.max(4, Math.min(box.ew - bw - 4, bx));
+    const by = Math.max(4, y - bh - 8);
+    bubble.style.left = `${bx}px`; bubble.style.top = `${by}px`;
+    bubble.style.setProperty("--tail", `${Math.max(10, Math.min(bw - 10, x - bx))}px`);
+  }
+
+  function dispose() {
+    renderer.dispose(); renderer.forceContextLoss?.();
+    canvas.remove(); bubble.remove(); el.classList.remove("has-3d");
+  }
+
+  // j: joint -> [forward, down, sideways] in pose units. view: {yaw, pitch}. t: ms. say: {text, kind, part} or null.
+  function update(j, view, t, say) {
+    if (!el.isConnected || !canvas.isConnected) { dispose(); return false; }
+    const box = size(); if (!box) return true;
+    const p = {}; for (const k of Object.keys(j)) p[k] = v3(j[k]);
+    // shoulders and hip joints sit to the sides of the spine
+    const spine = new THREE.Vector3().subVectors(p.hip, p.neck);
+    const sh = p.neck.clone().addScaledVector(spine, 0.12);
+    const side = (pt, z) => pt.clone().add(new THREE.Vector3(0, 0, z));
+    const lSh = side(sh, 12.5), rSh = side(sh, -12.5), lHip = side(p.hip, 6.5), rHip = side(p.hip, -6.5);
+    const chest = p.neck.clone().addScaledVector(spine, 0.08);
+    seg.torso.set(p.hip.clone().addScaledVector(spine, -0.08), chest, 0.72);
+    seg.pelvis.set(lHip, rHip, 1);
+    const up = new THREE.Vector3().subVectors(p.head, p.neck).normalize();
+    seg.neck.set(sh, p.neck.clone().addScaledVector(up, 4));
+    seg.lUpper.set(lSh, p.lElbow); seg.rUpper.set(rSh, p.rElbow);
+    seg.lSleeve.set(lSh, lSh.clone().lerp(p.lElbow, 0.42)); seg.rSleeve.set(rSh, rSh.clone().lerp(p.rElbow, 0.42));
+    seg.lFore.set(p.lElbow, p.lHand); seg.rFore.set(p.rElbow, p.rHand);
+    seg.lThigh.set(lHip, p.lKnee); seg.rThigh.set(rHip, p.rKnee);
+    seg.lShorts.set(lHip, lHip.clone().lerp(p.lKnee, 0.55)); seg.rShorts.set(rHip, rHip.clone().lerp(p.rKnee, 0.55));
+    seg.lShin.set(p.lKnee, p.lFoot); seg.rShin.set(p.rKnee, p.rFoot);
+    hands[0].position.copy(p.lHand); hands[1].position.copy(p.rHand);
+    // shoes point forward, flat on the floor at the ankle
+    [[shoes[0], p.lFoot], [shoes[1], p.rFoot]].forEach(([s, f]) => { s.position.set(f.x + 4, Math.max(f.y - 1, 14), f.z); });
+    // head: face forward, square to the spine
+    const fwd = new THREE.Vector3(up.y, -up.x, 0);
+    if (fwd.x < 0) fwd.negate();
+    const zAx = new THREE.Vector3().crossVectors(fwd, up).normalize();
+    head.matrixAutoUpdate = false;
+    head.matrix.makeBasis(fwd, up, zAx).setPosition(p.head);
+    // held equipment stays in the hands
+    if (P.dumbbells) { P.dumbbells[0].position.copy(p.lHand); P.dumbbells[1].position.copy(p.rHand); }
+    if (P.bar) {
+      const mid = p.lHand.clone().lerp(p.rHand, 0.5); mid.z = 0;
+      P.bar.g.position.copy(mid);
+      const top = new THREE.Vector3(10, 203, 0), len = top.distanceTo(mid);
+      P.bar.cable.position.copy(mid.clone().lerp(top, 0.5)); P.bar.cable.scale.y = len;
+      P.bar.cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(mid).normalize());
+    }
+    shadow.position.x = (p.lFoot.x + p.rFoot.x + p.hip.x) / 3;
+    // working muscles glow and gently pulse
+    const pulse = 0.28 + 0.2 * Math.sin(t / 260);
+    glowing.forEach((m) => { m.emissiveIntensity = pulse; });
+    // camera turns about the same pivot as the svg
+    const yaw = view.yaw * Math.PI / 180, pitch = view.pitch * Math.PI / 180;
+    const dir = new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    camera.position.copy(pivot).addScaledVector(dir, 600);
+    camera.up.set(0, 1, 0);
+    if (Math.abs(dir.y) > 0.999) camera.up.set(0, 0, -1);
+    camera.lookAt(pivot);
+    camera.updateMatrixWorld();
+    renderer.render(scene, camera);
+    if (say && p[say.part]) placeBubble(say.text, say.kind, p[say.part], box);
+    else placeBubble("", "", null, box);
+    last = p;
+    return true;
+  }
+
+  return { update, dispose, tips };
+}
