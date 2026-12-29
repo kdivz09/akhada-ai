@@ -270,7 +270,7 @@ export function attach(el, svg, { props = [], working = new Set(), tips = null, 
 
   // speech bubble, one at a time, pointing at a body part
   const bubble = document.createElement("div");
-  bubble.className = "coach-bubble hidden"; bubble.setAttribute("role", "status");
+  bubble.className = "c3d-bubble hidden"; bubble.setAttribute("role", "status");
   el.appendChild(bubble);
   let shown = "", last = {};
 
