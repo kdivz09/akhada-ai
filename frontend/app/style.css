@@ -1168,3 +1168,7 @@ html:not(.embed) .embed-only { display: none !important; }
 .demo-power b { padding: 2px 8px; border-radius: 999px; background: rgb(255 255 255 / .18); font-weight: 700; white-space: nowrap; }
 .demo-power.pop { animation: pop .35s ease-out; }
 html.embed .demo-power { display: none; }
+
+.demo-video-link { display: block; margin: 14px auto 0; text-align: center; font-weight: 600; font-size: var(--fs-sm);
+  color: var(--primary); text-underline-offset: 3px; }
+html.embed .demo-video-link { display: none; }

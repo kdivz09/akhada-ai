@@ -108,5 +108,20 @@
     frame.focus();
   });
 
+  // the recorded walkthrough video, in a pop-up player
+  $("watch-video").addEventListener("click", () => {
+    frame.contentWindow?.AkhadaDemo?.on && frame.contentWindow.document.getElementById("demo-pp")?.click();   // pause the live demo
+    const box = document.createElement("div");
+    box.className = "vid-pop"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Demo video");
+    box.innerHTML = `<div class="vid-card"><button type="button" class="vid-close" aria-label="Close video">✕</button>
+      <video src="/static/media/akhada-demo-en.mp4" poster="/static/media/akhada-demo-en.jpg" controls autoplay playsinline></video></div>`;
+    const close = () => { box.querySelector("video").pause(); box.remove(); removeEventListener("keydown", esc); };
+    const esc = (e) => { if (e.key === "Escape") close(); };
+    box.addEventListener("click", (e) => { if (e.target === box || e.target.closest(".vid-close")) close(); });
+    addEventListener("keydown", esc);
+    document.body.appendChild(box);
+    box.querySelector(".vid-close").focus();
+  });
+
   window.AkhadaFrame = { frame, setTheme, app: () => frame.contentWindow };
 })();

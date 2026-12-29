@@ -94,3 +94,14 @@ body { font-family: var(--font); color: var(--text); background:
 .sv-card.pop { animation: sv-pop .35s ease-out; }
 @keyframes sv-pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sv-card.pop { animation: none; } }
+
+/* the recorded demo video */
+.watch-video { display: block; margin-top: 14px; border: 0; background: none; padding: 4px 2px; cursor: pointer;
+  font: 600 15px var(--font); color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.watch-video:hover { opacity: .8; }
+.vid-pop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 32px;
+  background: rgb(0 0 0 / .78); backdrop-filter: blur(6px); }
+.vid-card { position: relative; width: min(1100px, 100%); }
+.vid-card video { width: 100%; max-height: calc(100vh - 64px); border-radius: 16px; background: #000; box-shadow: 0 30px 80px rgb(0 0 0 / .6); }
+.vid-close { position: absolute; top: -14px; right: -14px; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer;
+  background: #fff; color: #1C1917; font-size: 18px; box-shadow: 0 6px 18px rgb(0 0 0 / .4); }
