@@ -36,3 +36,11 @@ def test_service_worker_is_served_from_root_and_skips_api():
 def test_app_files_are_revalidated_each_load():
     for path in ("/", "/static/app.js", "/static/demos.js"):
         assert client.get(path).headers.get("cache-control") == "no-cache", path
+
+
+def test_desktop_phone_frame_runs_the_app_in_an_iframe():
+    r = client.get("/phone")
+    assert r.status_code == 200 and r.headers.get("cache-control") == "no-cache"
+    assert '<iframe id="app"' in r.text and "camera" in r.text and "microphone" in r.text
+    js = client.get("/static/frame.js").text
+    assert 'q.set("embed", "1")' in js          # the app inside the frame runs in embed mode

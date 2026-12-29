@@ -596,7 +596,7 @@ body { background:
   body { padding: 0 0 84px; }
   .app { border-radius: 0; border: 0; padding: 16px; min-height: 100vh; }
   .tabs { position: fixed; top: auto; bottom: 0; left: 0; right: 0; margin: 0; border-radius: 18px 18px 0 0;
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); }
+    padding: 6px 6px calc(6px + var(--sab)); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); }
 }
 .tab-enter { animation: tabIn .28s ease-out; }
 @keyframes tabIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -987,9 +987,9 @@ input[type=range] { min-height: var(--tap); background: none; }
 @media (min-width: 641px) { .grabber { display: none; } }
 
 /* ---------- floating bottom navigation (all sizes) ---------- */
-body { padding-bottom: calc(var(--nav-h) + var(--nav-gap) * 2 + env(safe-area-inset-bottom)); }
+body { padding-bottom: calc(var(--nav-h) + var(--nav-gap) * 2 + var(--sab)); }
 .tabs, .tabs[class] { position: fixed; top: auto; z-index: 40; left: 50%; transform: translateX(-50%);
-  bottom: calc(var(--nav-gap) + env(safe-area-inset-bottom)); width: min(560px, calc(100% - 24px)); margin: 0;
+  bottom: calc(var(--nav-gap) + var(--sab)); width: min(560px, calc(100% - 24px)); margin: 0;
   height: var(--nav-h); padding: 6px; gap: 2px; border-radius: 26px; border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
   background: color-mix(in srgb, var(--elev) 82%, transparent); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
   box-shadow: 0 10px 30px rgb(0 0 0 / calc(.22 * var(--sk))), 0 1px 3px rgb(0 0 0 / calc(.12 * var(--sk))); }
@@ -999,14 +999,34 @@ body { padding-bottom: calc(var(--nav-h) + var(--nav-gap) * 2 + env(safe-area-in
 .tabs .streak-chip { top: 4px; right: 10px; background: var(--primary); color: var(--on-primary); font-size: var(--fs-sm); line-height: 1.2; padding: 0 5px; }
 .tabs .streak-chip .i { color: var(--on-primary); }
 @media (max-width: 640px) {
-  body { padding: 0 0 calc(var(--nav-h) + var(--nav-gap) * 2 + env(safe-area-inset-bottom)); }
+  body { padding: 0 0 calc(var(--nav-h) + var(--nav-gap) * 2 + var(--sab)); }
   .tabs, .tabs[class] { border-radius: 26px; padding: 6px; }
-  .app { padding-top: calc(16px + env(safe-area-inset-top)); }
+  .app { padding-top: calc(16px + var(--sat)); }
 }
 /* overlays sit above the bar; nothing hides behind it */
 body.auth-open .tabs, body.vo-mode .tabs { display: none; }
-.toast { top: calc(18px + env(safe-area-inset-top)); }
+.toast { top: calc(18px + var(--sat)); }
 
 .tagline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .logo > div { min-width: 0; }
 @media (max-width: 400px) { .logo h1 { font-size: var(--fs-lg); } .tagline { display: none; } }
+
+/* ---------- safe areas; in the desktop iPhone frame (?embed=1) the frame draws the status bar and home indicator ---------- */
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+html.embed { --sat: 54px; --sab: 26px; }
+html.embed body { padding-left: 0; padding-right: 0; padding-top: 0; background: var(--bg); }
+html.embed .app { border: 0; border-radius: 0; box-shadow: none; max-width: none; padding-top: calc(10px + var(--sat)); min-height: 100vh; }
+html.embed::-webkit-scrollbar { display: none; }
+html.embed { scrollbar-width: none; }
+html.embed .spotter, html.embed .vo, html.embed .auth, html.embed .fall-alert { padding-top: calc(12px + var(--sat)); }
+html.embed .vo-x { top: calc(10px + var(--sat)); }
+html.embed .eq-sheet-card { padding-bottom: calc(20px + var(--sab)); }
+html.embed .spotter { padding-bottom: calc(12px + var(--sab)); }
+
+/* header never pushes the account button off-screen */
+header { gap: 10px; }
+.logo { min-width: 0; flex: 1 1 auto; }
+.head-right { flex: 0 0 auto; }
+/* frosted strip under the status bar, as on iOS */
+html.embed body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: var(--sat); z-index: 39; pointer-events: none;
+  background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); }

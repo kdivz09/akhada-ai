@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akhada AI · Your coach, your language</title>
+<link rel="icon" href="/static/icons/icon-192.png">
+<meta name="theme-color" content="#FFFFFF">
+<script src="/static/frame-boot.js"></script>
+<link rel="stylesheet" href="/static/frame.css">
+</head>
+<body>
+<main class="stage">
+  <section class="intro">
+    <h1>Akhada <span>AI</span></h1>
+    <p>Your voice fitness coach, in 11 Indian languages.</p>
+  </section>
+
+  <div class="phone-wrap" id="phone-wrap">
+    <div class="phone" id="phone" aria-label="Akhada AI on an iPhone">
+      <i class="btn action"></i><i class="btn vol-up"></i><i class="btn vol-down"></i><i class="btn power"></i>
+      <div class="screen">
+        <iframe id="app" title="Akhada AI app"
+          allow="camera; microphone; geolocation; autoplay; clipboard-write; web-share; fullscreen"></iframe>
+        <div class="statusbar" aria-hidden="true">
+          <span class="clock" id="clock">9:41</span>
+          <span class="sb-icons">
+            <svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+            <svg viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM8 4.2a7.8 7.8 0 0 1 5.4 2.2l-1.5 1.6a5.6 5.6 0 0 0-7.8 0L2.6 6.4A7.8 7.8 0 0 1 8 4.2zm0-4.2a12 12 0 0 1 8 3.1l-1.5 1.6a9.8 9.8 0 0 0-13 0L0 3.1A12 12 0 0 1 8 0z"/></svg>
+            <svg viewBox="0 0 27 13" class="batt"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2"/><path d="M25 4.5v4a2 2 0 0 0 0-4z" opacity=".4"/></svg>
+          </span>
+        </div>
+        <div class="island" aria-hidden="true"><i></i></div>
+        <div class="home-ind" aria-hidden="true"></div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="side" id="side"></aside>
+</main>
+<script src="/static/frame.js"></script>
+</body>
+</html>

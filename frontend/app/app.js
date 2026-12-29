@@ -1238,6 +1238,7 @@ function showTab(name, { scroll = true } = {}) {
     if (t === name) { el.classList.remove("tab-enter"); void el.offsetWidth; el.classList.add("tab-enter"); }
   }
   if (location.hash.slice(1) !== name) history.replaceState(null, "", `#${name}`);
+  window.dispatchEvent(new CustomEvent("akhada:tab", { detail: name }));
   if (name === "history") renderHistory();
   if (name === "home") window.renderHome?.();
   if (name === "lens") { window.AkhadaSpotter?.preload(); window.AkhadaGym?.renderAll(); }

@@ -1,6 +1,15 @@
 // Light / dark theme. Light by default; the choice is remembered on this device.
 // Loaded in <head> so the page never flashes the wrong theme.
 (function () {
+  // Desktop (wide screen + mouse or trackpad): show the app inside an iPhone frame at /phone.
+  // Inside that frame the app runs with ?embed=1. ?frame=0 opts out.
+  const q = new URLSearchParams(location.search);
+  if (q.get("embed") === "1") document.documentElement.classList.add("embed");
+  else if (q.get("frame") !== "0" && window.top === window.self &&
+           matchMedia("(min-width: 1000px) and (min-height: 600px) and (hover: hover) and (pointer: fine)").matches) {
+    location.replace("/phone" + location.search + location.hash);
+    return;
+  }
   const KEY = "akhada:theme";
   const META = { light: "#FFFFFF", dark: "#0F0D0B" };
   const root = document.documentElement;
