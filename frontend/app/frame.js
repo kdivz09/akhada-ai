@@ -57,7 +57,17 @@
       <button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button>
     </div>
     <p class="side-title">Walkthrough</p>
-    <ol class="chapters">${CHAPTERS.map(([name], i) => `<li><button type="button" data-i="${i}"><span>${i + 1}</span>${name}</button></li>`).join("")}</ol>`;
+    <ol class="chapters">${CHAPTERS.map(([name], i) => `<li><button type="button" data-i="${i}"><span>${i + 1}</span>${name}</button></li>`).join("")}</ol>
+    <div class="power hidden" id="power" aria-live="polite"></div>`;
+  // the Sarvam products behind the current chapter (the list lives in demo.js)
+  function paintPower(index, on) {
+    const box = $("power"), list = frame.contentWindow?.AkhadaDemo?.power?.[index];
+    box.classList.toggle("hidden", !on || !list);
+    if (!on || !list) return;
+    box.innerHTML = `<p class="power-by">Powered by Sarvam</p>${list.map(([n, w]) =>
+      `<div class="power-row"><b>${n}</b><span>${w}</span></div>`).join("")}`;
+    box.classList.remove("pop"); void box.offsetWidth; box.classList.add("pop");
+  }
   const paintTheme = () => side.querySelectorAll(".theme-switch button").forEach((b) => b.classList.toggle("on", b.dataset.t === root.dataset.theme));
   addEventListener("akhada:frame-theme", paintTheme); paintTheme();
   side.querySelector(".theme-switch").addEventListener("click", (e) => {
@@ -68,6 +78,7 @@
   function paintChapter(index, on) {
     side.querySelectorAll(".chapters button").forEach((b) => b.classList.toggle("on", !!on && Number(b.dataset.i) === index));
     side.classList.toggle("demo-on", !!on);
+    paintPower(index, on);
   }
   addEventListener("message", (e) => {
     if (e.origin === location.origin && e.data?.akhada === "chapter") paintChapter(e.data.index, e.data.on);

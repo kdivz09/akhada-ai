@@ -36,6 +36,20 @@
     ["guided", "Guided workout"], ["spotter", "AI Spotter + fall alert"], ["lens", "Gym Lens + tools"], ["diet", "Diet Dost"],
     ["parent", "Ghar Ka Gym"], ["daily", "Chai, comeback, vrat, air"], ["logged", "Everything logged"],
   ];
+  // Sarvam products behind each chapter: [product, what it does here]
+  const POWER = [
+    [["Saaras v4", "hears your goal in Hindi"], ["Sarvam-105B", "fills in the workout builder"]],
+    [["Bulbul v4 Pro", "gives each coach a voice, previewed live"]],
+    [["Bulbul v4 Pro", "19 voices for a coach you describe"], ["Bulbul voice cloning", "your coach speaks in your own voice"]],
+    [["Sarvam Document AI", "reads the lab report"], ["Sarvam-105B", "turns results into plan rules"], ["Mayura v1 + Bulbul", "explains it aloud in your language"]],
+    [["Sarvam-105B", "writes the plan"], ["Sarvam Prism", "scores it for safety"], ["Bulbul v4 Pro", "coach voice and form tips"], ["Saaras v4", "logs your set by voice"]],
+    [["Bulbul v4 Pro", "speaks form fixes as you move"], ["Mayura v1", "cues in your language"]],
+    [["Sarvam-105B", "explains any machine"], ["Token Factory vision", "names a machine from a photo"], ["Bulbul v4 Pro", "your coach talks you through it"]],
+    [["Sarvam-105B", "calories, protein and a tip"], ["Token Factory vision", "reads a photo of your thali"], ["Bulbul v4 Pro", "speaks the tip"]],
+    [["Mayura v1", "translates your note for Mummy"], ["Bulbul v4 Pro", "says it in a warm voice"], ["Saaras v4", "voice-only mode: she just talks"]],
+    [["Sarvam-105B", "comeback, vrat and air-aware plans"], ["Sarvam Prism", "knows you're fasting"]],
+    [["Sarvam-105B", "writes your weekly report"], ["Bulbul v4 Pro", "reads it to you"]],
+  ];
   const cap = (key) => (D.caps[key] || CAPS[key] || key);
 
   // ---------- run control ----------
@@ -403,6 +417,7 @@
     D.ch = RUN.length; paintChapter();
     say("end");
     $("demo-end").classList.remove("hidden");
+    $("demo-power").innerHTML = "";
     if (CAPTURE) window.__demoDone = true;
   }
   function setPaused(p) {
@@ -424,6 +439,10 @@
     const c = Math.min(D.ch, RUN.length - 1);
     $("demo-step").textContent = `${c + 1}/${RUN.length}`;
     $("demo-step").title = CHAPTERS[c][1];
+    const pw = $("demo-power");
+    pw.innerHTML = `<span class="dp-by">Powered by Sarvam</span>${POWER[c].map(([n]) => `<b>${n}</b>`).join("")}`;
+    pw.title = POWER[c].map(([n, w]) => `${n}: ${w}`).join("\n");
+    pw.classList.remove("pop"); void pw.offsetWidth; pw.classList.add("pop");
     window.dispatchEvent(new CustomEvent("akhada:demo-chapter", { detail: { index: D.ch, on: D.on } }));
     try { window.parent?.postMessage({ akhada: "chapter", index: D.ch, on: D.on }, location.origin); } catch { /* not framed */ }
   }
@@ -432,6 +451,7 @@
     if ($("demo-bar")) return;
     const ui = document.createElement("div");
     ui.innerHTML = `
+      <div class="demo-power" id="demo-power" aria-label="Sarvam products in this chapter"></div>
       <div class="demo-cap" id="demo-cap" role="status" aria-live="polite"></div>
       <div class="demo-bar" id="demo-bar" role="toolbar" aria-label="Demo controls">
         <span class="demo-badge">Demo data</span><span class="demo-step" id="demo-step"></span>
@@ -568,6 +588,6 @@
   });
 
   window.AkhadaDemo = { start, exit, ask: pickLanguage, jump: (i) => (D.on ? runFrom(i) : start({ language: state.language, chapter: i })),
-    get on() { return D.on; }, get chapter() { return D.ch; }, chapters: CHAPTERS, _capture: () => D.capture,
+    get on() { return D.on; }, get chapter() { return D.ch; }, chapters: CHAPTERS, power: POWER, _capture: () => D.capture,
     _restore: () => { window.record = realRecord; if (realGeo) navigator.geolocation.getCurrentPosition = realGeo; } };
 })();

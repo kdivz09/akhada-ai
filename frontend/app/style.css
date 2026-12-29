@@ -1157,3 +1157,14 @@ html:not(.embed) .embed-only { display: none !important; }
 :root[data-theme="dark"] .has-3d > .demo-svg { background: #3A3633; }
 .sp-stage canvas.coach3d { transform: none; right: auto; bottom: auto; object-fit: initial; }
 #g-demo .coach-compare, #g-demo .coach-compare.on { color: inherit; border-color: currentColor; }
+
+/* walkthrough: the Sarvam products behind each chapter (on desktop the side panel shows them) */
+.demo-power { position: fixed; z-index: 96; left: 50%; transform: translateX(-50%);
+  top: calc(env(safe-area-inset-top) + 8px); width: max-content; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap;
+  justify-content: center; align-items: center; gap: 4px 6px; padding: 6px 12px; border-radius: 16px; font-size: 12px; line-height: 1.3;
+  background: linear-gradient(135deg, #1E3A8A, #4338CA); color: #fff; box-shadow: 0 8px 22px rgb(30 58 138 / .35); }
+.demo-power:empty { display: none; }
+.demo-power .dp-by { opacity: .8; font-weight: 600; }
+.demo-power b { padding: 2px 8px; border-radius: 999px; background: rgb(255 255 255 / .18); font-weight: 700; white-space: nowrap; }
+.demo-power.pop { animation: pop .35s ease-out; }
+html.embed .demo-power { display: none; }
