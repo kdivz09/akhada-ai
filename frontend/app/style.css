@@ -1132,3 +1132,28 @@ html:not(.embed) .embed-only { display: none !important; }
 .demo-btns { flex: 0 0 auto; }
 @media (max-width: 430px) { html:not(.embed) .demo-btns button { width: 38px; height: 38px; } }
 @media (max-width: 380px) { html:not(.embed) .demo-step { display: none; } html:not(.embed) .demo-btns button { width: 36px; height: 36px; } }
+
+/* ---------- 3D coach character ---------- */
+.has-3d .demo-svg .fig, .has-3d .demo-svg .ghost, .has-3d .demo-svg .props, .has-3d .demo-svg .bell,
+.has-3d .demo-svg .shadow, .has-3d .demo-svg .ground-disc { opacity: 0 !important; }
+.coach3d { position: absolute; pointer-events: none; z-index: 1; }
+.has-3d .view-bar, .has-3d .demo-phase, .has-3d .demo-label, .has-3d .dp-rep { position: relative; z-index: 2; }
+.coach-bubble { position: absolute; z-index: 3; max-width: 160px; padding: 6px 10px; border-radius: 12px; pointer-events: none;
+  font-size: var(--fs-sm); font-weight: 700; line-height: 1.25; background: var(--elev); color: var(--text);
+  border: 2px solid var(--primary); box-shadow: 0 6px 16px rgb(0 0 0 / calc(.18 * var(--sk))); }
+.coach-bubble::after { content: ""; position: absolute; left: var(--tail, 20px); bottom: -7px; width: 10px; height: 10px;
+  margin-left: -5px; background: inherit; border: inherit; border-top: 0; border-left: 0; transform: rotate(45deg); }
+.coach-bubble[data-kind="breathe"] { border-color: var(--accent); }
+.coach-bubble[data-kind="mistake"], .coach-bubble[data-kind="wrong"] { border-color: var(--danger); color: var(--danger); }
+.coach-bubble[data-kind="right"] { border-color: var(--success); color: var(--success); }
+.coach-bubble.pop { animation: pop .25s ease-out; }
+.coach-compare { margin: 8px auto 0; display: block; min-height: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid var(--danger); background: none; color: var(--danger); font: 700 var(--fs-sm) var(--font); position: relative; z-index: 2; }
+.coach-compare.on { border-color: var(--success); color: var(--success); }
+.coach-gentle { margin: 6px auto 0; width: fit-content; padding: 4px 10px; border-radius: 999px; font-size: var(--fs-sm); font-weight: 700;
+  background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); position: relative; z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .coach-bubble.pop { animation: none; } }
+.has-3d:not(.demo-spot) > .demo-svg { width: min(240px, 66vw); height: min(240px, 66vw); }
+:root[data-theme="dark"] .has-3d > .demo-svg { background: #3A3633; }
+.sp-stage canvas.coach3d { transform: none; right: auto; bottom: auto; object-fit: initial; }
+#g-demo .coach-compare, #g-demo .coach-compare.on { color: inherit; border-color: currentColor; }

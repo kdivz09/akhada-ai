@@ -823,6 +823,60 @@ def _say_cache_value(key: tuple) -> dict:
     return {"text": text, "audio_wav_base64": audio}
 
 
+# ---------- 3D coach form tips ----------
+# Only lines from frontend/app/coach-tips.json can be spoken here, never free text.
+def _load_tip_lines() -> dict[str, str]:
+    try:
+        data = json.loads((FRONTEND / "coach-tips.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    lines: dict[str, str] = {}
+    for move, t in data.items():
+        if move.startswith("_") or not isinstance(t, dict):
+            continue
+        for tip in t.get("tips", []):
+            lines[tip["id"]] = tip["text"]
+        m = t.get("mistake")
+        if m:
+            lines[m["id"] + ".title"] = m["title"]
+            lines[m["id"] + ".fix"] = m["fix"]
+    return lines
+
+
+TIP_LINES = _load_tip_lines()
+_tip_cache: dict[tuple, tuple[str, str]] = {}
+
+
+class TipIn(BaseModel):
+    tip: str = Field(max_length=80)
+    language: str = "hi-IN"
+    coach: str = "dadi"
+    custom_coach: CustomCoachIn | None = None
+
+
+@app.post("/api/tip")
+def tip_line(req: TipIn):
+    """One form tip from the 3D coach, translated by Mayura and spoken by Bulbul in the chosen coach (cached)."""
+    if req.language not in LANGUAGES:
+        raise HTTPException(400, f"Unsupported language {req.language!r}.")
+    en = TIP_LINES.get(req.tip)
+    if en is None:
+        raise HTTPException(404, "Unknown tip.")
+    key = (req.tip, req.language, req.coach if not req.custom_coach else
+           (req.custom_coach.speaker, req.custom_coach.name, hash(req.custom_coach.voice_clip_b64)))
+    if key in _tip_cache:
+        text, audio = _tip_cache[key]
+        return {"text": text, "audio_wav_base64": audio, "cached": True}
+
+    def run():
+        c = _resolve_coach(req.coach, req.custom_coach)
+        text = translate(en, req.language, source_language_code="en-IN") if req.language != "en-IN" else en
+        _tip_cache[key] = (text, _b64(speak(text, c, language_code=req.language)))
+        text, audio = _tip_cache[key]
+        return {"text": text, "audio_wav_base64": audio, "cached": False}
+    return _sarvam_call(run)
+
+
 @app.get("/api/health")
 def health():
     return {"ok": True}

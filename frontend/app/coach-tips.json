@@ -1,0 +1,1507 @@
+{
+ "_about": "Form tips for the 3D coach, in one file for review. The app shows them as speech bubbles; the server speaks them (POST /api/tip) in the selected coach and language. tips: one bubble per rep (at most 8 words). at: point in the rep (0 = start pose, 0.5 = the other end). part: head, neck, hip, lElbow, lHand, lKnee, lFoot. kind: do, mistake or breathe. mistake.pose: joints moved for the wrong version of the end pose. gentler.when: words in the user's injuries or health-report rule.",
+ "squat": {
+  "tips": [
+   {
+    "id": "squat.hips",
+    "at": 0.05,
+    "part": "hip",
+    "kind": "do",
+    "text": "Push your hips back first"
+   },
+   {
+    "id": "squat.knees",
+    "at": 0.35,
+    "part": "lKnee",
+    "kind": "do",
+    "text": "Knees follow your toes"
+   },
+   {
+    "id": "squat.inhale",
+    "at": 0.4,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe in on the way down"
+   },
+   {
+    "id": "squat.heels",
+    "at": 0.6,
+    "part": "lFoot",
+    "kind": "do",
+    "text": "Drive up through your heels"
+   },
+   {
+    "id": "squat.exhale",
+    "at": 0.7,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out as you stand"
+   },
+   {
+    "id": "squat.chest",
+    "at": 0.4,
+    "part": "neck",
+    "kind": "mistake",
+    "text": "Don't let your chest drop"
+   }
+  ],
+  "mistake": {
+   "id": "squat.mistake",
+   "title": "Chest drops, knees shoot forward",
+   "fix": "Keep your chest up, sit back",
+   "part": "neck",
+   "pose": {
+    "head": [
+     134,
+     96
+    ],
+    "neck": [
+     120,
+     104
+    ],
+    "hip": [
+     88,
+     140
+    ],
+    "lKnee": [
+     134,
+     148
+    ],
+    "rKnee": [
+     134,
+     148
+    ],
+    "lElbow": [
+     134,
+     118
+    ],
+    "lHand": [
+     150,
+     128
+    ],
+    "rElbow": [
+     134,
+     118
+    ],
+    "rHand": [
+     150,
+     128
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "knee|hip|joint|back|balance|dizz|bp|blood pressure|vertigo",
+    "move": "sitstand",
+    "note": "Gentler for your knees: sit to a chair"
+   }
+  ]
+ },
+ "sitstand": {
+  "tips": [
+   {
+    "id": "sitstand.feet",
+    "at": 0.05,
+    "part": "lFoot",
+    "kind": "do",
+    "text": "Feet flat, hip-width apart"
+   },
+   {
+    "id": "sitstand.exhale",
+    "at": 0.3,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out as you stand"
+   },
+   {
+    "id": "sitstand.slow",
+    "at": 0.6,
+    "part": "hip",
+    "kind": "do",
+    "text": "Sit back slowly, don't drop"
+   }
+  ],
+  "mistake": {
+   "id": "sitstand.mistake",
+   "title": "Pushing off with your hands",
+   "fix": "Arms forward, stand with your legs",
+   "part": "lHand",
+   "pose": {
+    "lElbow": [
+     104,
+     116
+    ],
+    "lHand": [
+     110,
+     136
+    ],
+    "rElbow": [
+     104,
+     116
+    ],
+    "rHand": [
+     110,
+     136
+    ],
+    "head": [
+     116,
+     72
+    ],
+    "neck": [
+     110,
+     88
+    ]
+   },
+   "index": 0
+  }
+ },
+ "curl": {
+  "tips": [
+   {
+    "id": "curl.elbows",
+    "at": 0.05,
+    "part": "lElbow",
+    "kind": "do",
+    "text": "Pin your elbows to your sides"
+   },
+   {
+    "id": "curl.exhale",
+    "at": 0.3,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out as you curl"
+   },
+   {
+    "id": "curl.squeeze",
+    "at": 0.5,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Squeeze at the top"
+   },
+   {
+    "id": "curl.lower",
+    "at": 0.7,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Lower slowly, all the way"
+   },
+   {
+    "id": "curl.swing",
+    "at": 0.3,
+    "part": "hip",
+    "kind": "mistake",
+    "text": "No swinging, keep your body still"
+   }
+  ],
+  "mistake": {
+   "id": "curl.mistake",
+   "title": "Swinging and leaning back",
+   "fix": "Stand still, only your forearms move",
+   "part": "hip",
+   "pose": {
+    "head": [
+     88,
+     42
+    ],
+    "neck": [
+     93,
+     62
+    ],
+    "lElbow": [
+     114,
+     76
+    ],
+    "lHand": [
+     124,
+     52
+    ],
+    "rElbow": [
+     114,
+     76
+    ],
+    "rHand": [
+     124,
+     52
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "wrist|elbow|tennis elbow|shoulder",
+    "move": "curl",
+    "note": "Go light and slow for your joints"
+   }
+  ]
+ },
+ "pulldown": {
+  "tips": [
+   {
+    "id": "pulldown.grip",
+    "at": 0.05,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Grip a little wider than shoulders"
+   },
+   {
+    "id": "pulldown.elbows",
+    "at": 0.3,
+    "part": "lElbow",
+    "kind": "do",
+    "text": "Pull elbows down to your ribs"
+   },
+   {
+    "id": "pulldown.exhale",
+    "at": 0.4,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out as you pull"
+   },
+   {
+    "id": "pulldown.chest",
+    "at": 0.55,
+    "part": "neck",
+    "kind": "do",
+    "text": "Bar to your upper chest"
+   },
+   {
+    "id": "pulldown.rise",
+    "at": 0.75,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Let it rise slowly, arms long"
+   },
+   {
+    "id": "pulldown.lean",
+    "at": 0.4,
+    "part": "neck",
+    "kind": "mistake",
+    "text": "Don't lean way back"
+   }
+  ],
+  "mistake": {
+   "id": "pulldown.mistake",
+   "title": "Leaning far back to pull",
+   "fix": "Sit tall, lean back only slightly",
+   "part": "neck",
+   "pose": {
+    "head": [
+     70,
+     84
+    ],
+    "neck": [
+     76,
+     100
+    ],
+    "lElbow": [
+     74,
+     120
+    ],
+    "lHand": [
+     96,
+     92
+    ],
+    "rElbow": [
+     70,
+     120
+    ],
+    "rHand": [
+     92,
+     92
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "shoulder|neck|rotator",
+    "move": "pulldown",
+    "note": "Shoulder care: stop the bar at your chin"
+   }
+  ]
+ },
+ "lunge": {
+  "tips": [
+   {
+    "id": "lunge.step",
+    "at": 0.05,
+    "part": "lFoot",
+    "kind": "do",
+    "text": "Take a long step forward"
+   },
+   {
+    "id": "lunge.knee",
+    "at": 0.35,
+    "part": "lKnee",
+    "kind": "do",
+    "text": "Front knee over your ankle"
+   },
+   {
+    "id": "lunge.inhale",
+    "at": 0.4,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe in as you lower"
+   },
+   {
+    "id": "lunge.tall",
+    "at": 0.6,
+    "part": "neck",
+    "kind": "do",
+    "text": "Keep your body tall"
+   },
+   {
+    "id": "lunge.exhale",
+    "at": 0.7,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out, push back up"
+   }
+  ],
+  "mistake": {
+   "id": "lunge.mistake",
+   "title": "Front knee shoots past toes",
+   "fix": "Step longer, knee over ankle",
+   "part": "lKnee",
+   "pose": {
+    "lKnee": [
+     148,
+     152
+    ],
+    "head": [
+     116,
+     66
+    ],
+    "neck": [
+     110,
+     84
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "knee|hip|balance|dizz|vertigo",
+    "move": "sitstand",
+    "note": "Gentler for your knees: sit to a chair"
+   }
+  ]
+ },
+ "pushup": {
+  "tips": [
+   {
+    "id": "pushup.hands",
+    "at": 0.05,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Hands under your shoulders"
+   },
+   {
+    "id": "pushup.line",
+    "at": 0.3,
+    "part": "hip",
+    "kind": "do",
+    "text": "Body in one straight line"
+   },
+   {
+    "id": "pushup.inhale",
+    "at": 0.4,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe in as you lower"
+   },
+   {
+    "id": "pushup.exhale",
+    "at": 0.7,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out, push the floor away"
+   }
+  ],
+  "mistake": {
+   "id": "pushup.mistake",
+   "title": "Hips sagging to the floor",
+   "fix": "Tighten your belly, hips in line",
+   "part": "hip",
+   "pose": {
+    "hip": [
+     88,
+     178
+    ],
+    "lKnee": [
+     60,
+     174
+    ],
+    "rKnee": [
+     60,
+     174
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "wrist|shoulder|elbow|bp|blood pressure|heart|pregnan",
+    "move": "wallpush",
+    "note": "Gentler: push-ups against a wall"
+   }
+  ]
+ },
+ "wallpush": {
+  "tips": [
+   {
+    "id": "wallpush.hands",
+    "at": 0.05,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Hands on the wall, chest height"
+   },
+   {
+    "id": "wallpush.line",
+    "at": 0.3,
+    "part": "hip",
+    "kind": "do",
+    "text": "Keep your body straight"
+   },
+   {
+    "id": "wallpush.inhale",
+    "at": 0.4,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe in as you lean in"
+   },
+   {
+    "id": "wallpush.exhale",
+    "at": 0.7,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out, push away"
+   }
+  ],
+  "mistake": {
+   "id": "wallpush.mistake",
+   "title": "Bending at the hips",
+   "fix": "Heels to head in one line",
+   "part": "hip",
+   "pose": {
+    "hip": [
+     86,
+     108
+    ],
+    "lKnee": [
+     86,
+     150
+    ],
+    "rKnee": [
+     86,
+     150
+    ]
+   }
+  }
+ },
+ "plank": {
+  "tips": [
+   {
+    "id": "plank.elbows",
+    "at": 0.05,
+    "part": "lElbow",
+    "kind": "do",
+    "text": "Elbows under your shoulders"
+   },
+   {
+    "id": "plank.belly",
+    "at": 0.3,
+    "part": "hip",
+    "kind": "do",
+    "text": "Tighten your belly"
+   },
+   {
+    "id": "plank.breathe",
+    "at": 0.55,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Keep breathing, don't hold it"
+   },
+   {
+    "id": "plank.neck",
+    "at": 0.8,
+    "part": "head",
+    "kind": "do",
+    "text": "Look at the floor"
+   }
+  ],
+  "mistake": {
+   "id": "plank.mistake",
+   "title": "Hips pushed up high",
+   "fix": "Lower your hips into line",
+   "part": "hip",
+   "pose": {
+    "hip": [
+     90,
+     116
+    ],
+    "lKnee": [
+     62,
+     138
+    ],
+    "rKnee": [
+     62,
+     138
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "wrist|shoulder|bp|blood pressure|pregnan",
+    "move": "plank",
+    "note": "Gentler: hold it on your knees"
+   }
+  ]
+ },
+ "climber": {
+  "tips": [
+   {
+    "id": "climber.hands",
+    "at": 0.05,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Hands under your shoulders"
+   },
+   {
+    "id": "climber.knee",
+    "at": 0.3,
+    "part": "lKnee",
+    "kind": "do",
+    "text": "Drive your knee to your chest"
+   },
+   {
+    "id": "climber.hips",
+    "at": 0.55,
+    "part": "hip",
+    "kind": "do",
+    "text": "Keep your hips low"
+   },
+   {
+    "id": "climber.breathe",
+    "at": 0.8,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe steady, quick feet"
+   }
+  ],
+  "mistake": {
+   "id": "climber.mistake",
+   "title": "Hips bouncing up high",
+   "fix": "Keep your back flat",
+   "part": "hip",
+   "pose": {
+    "hip": [
+     90,
+     118
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "wrist|bp|blood pressure|heart|back|pregnan",
+    "move": "march",
+    "note": "Gentler: march on the spot"
+   }
+  ]
+ },
+ "jack": {
+  "tips": [
+   {
+    "id": "jack.soft",
+    "at": 0.05,
+    "part": "lFoot",
+    "kind": "do",
+    "text": "Land softly on your toes"
+   },
+   {
+    "id": "jack.arms",
+    "at": 0.3,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Arms all the way up"
+   },
+   {
+    "id": "jack.breathe",
+    "at": 0.55,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe in a steady rhythm"
+   },
+   {
+    "id": "jack.knees",
+    "at": 0.8,
+    "part": "lKnee",
+    "kind": "do",
+    "text": "Keep your knees soft"
+   }
+  ],
+  "mistake": {
+   "id": "jack.mistake",
+   "title": "Arms stop halfway",
+   "fix": "Reach your hands overhead",
+   "part": "lHand",
+   "pose": {
+    "lElbow": [
+     74,
+     64
+    ],
+    "lHand": [
+     54,
+     66
+    ],
+    "rElbow": [
+     126,
+     64
+    ],
+    "rHand": [
+     146,
+     66
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "knee|joint|bp|blood pressure|heart|pregnan|back",
+    "move": "march",
+    "note": "Gentler: march, no jumping"
+   }
+  ]
+ },
+ "press": {
+  "tips": [
+   {
+    "id": "press.start",
+    "at": 0.05,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Start at shoulder height"
+   },
+   {
+    "id": "press.exhale",
+    "at": 0.3,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out as you press"
+   },
+   {
+    "id": "press.belly",
+    "at": 0.5,
+    "part": "hip",
+    "kind": "do",
+    "text": "Tighten your belly, don't arch"
+   },
+   {
+    "id": "press.lower",
+    "at": 0.75,
+    "part": "lElbow",
+    "kind": "do",
+    "text": "Lower slowly to your shoulders"
+   }
+  ],
+  "mistake": {
+   "id": "press.mistake",
+   "title": "Not pressing all the way up",
+   "fix": "Press fully overhead, then lower",
+   "part": "lHand",
+   "pose": {
+    "lElbow": [
+     78,
+     50
+    ],
+    "lHand": [
+     80,
+     30
+    ],
+    "rElbow": [
+     122,
+     50
+    ],
+    "rHand": [
+     120,
+     30
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "shoulder|neck|bp|blood pressure",
+    "move": "press",
+    "note": "Shoulder care: lighter weights, slow"
+   }
+  ]
+ },
+ "row": {
+  "tips": [
+   {
+    "id": "row.hinge",
+    "at": 0.05,
+    "part": "hip",
+    "kind": "do",
+    "text": "Hinge forward, back flat"
+   },
+   {
+    "id": "row.pull",
+    "at": 0.3,
+    "part": "lElbow",
+    "kind": "do",
+    "text": "Pull elbows back to your hips"
+   },
+   {
+    "id": "row.exhale",
+    "at": 0.4,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out as you pull"
+   },
+   {
+    "id": "row.lower",
+    "at": 0.75,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Lower slowly, arms long"
+   }
+  ],
+  "mistake": {
+   "id": "row.mistake",
+   "title": "Back rounding, head down",
+   "fix": "Chest proud, back flat",
+   "part": "neck",
+   "pose": {
+    "head": [
+     146,
+     92
+    ],
+    "neck": [
+     130,
+     92
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "back|spine|disc|sciatica",
+    "move": "cablerow",
+    "note": "Back care: do the seated row"
+   }
+  ]
+ },
+ "deadlift": {
+  "tips": [
+   {
+    "id": "deadlift.close",
+    "at": 0.05,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Weights close to your legs"
+   },
+   {
+    "id": "deadlift.flat",
+    "at": 0.3,
+    "part": "neck",
+    "kind": "do",
+    "text": "Back flat, chest up"
+   },
+   {
+    "id": "deadlift.exhale",
+    "at": 0.45,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out as you stand"
+   },
+   {
+    "id": "deadlift.hips",
+    "at": 0.6,
+    "part": "hip",
+    "kind": "do",
+    "text": "Push your hips forward"
+   },
+   {
+    "id": "deadlift.hinge",
+    "at": 0.85,
+    "part": "hip",
+    "kind": "do",
+    "text": "Hinge back down slowly"
+   }
+  ],
+  "mistake": {
+   "id": "deadlift.mistake",
+   "title": "Rounding your back at the bottom",
+   "fix": "Hips back, back flat",
+   "part": "neck",
+   "pose": {
+    "head": [
+     146,
+     112
+    ],
+    "neck": [
+     132,
+     108
+    ]
+   },
+   "index": 0
+  },
+  "gentler": [
+   {
+    "when": "back|spine|disc|sciatica|hernia",
+    "move": "bridge",
+    "note": "Back care: glute bridge instead"
+   }
+  ]
+ },
+ "bench": {
+  "tips": [
+   {
+    "id": "bench.feet",
+    "at": 0.05,
+    "part": "lFoot",
+    "kind": "do",
+    "text": "Feet flat on the floor"
+   },
+   {
+    "id": "bench.exhale",
+    "at": 0.3,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out as you press"
+   },
+   {
+    "id": "bench.top",
+    "at": 0.5,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Press straight up over your chest"
+   },
+   {
+    "id": "bench.lower",
+    "at": 0.75,
+    "part": "lElbow",
+    "kind": "do",
+    "text": "Lower slowly to your chest"
+   }
+  ],
+  "mistake": {
+   "id": "bench.mistake",
+   "title": "Hips lifting off the bench",
+   "fix": "Keep your hips down",
+   "part": "hip",
+   "pose": {
+    "hip": [
+     84,
+     120
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "shoulder|bp|blood pressure",
+    "move": "bench",
+    "note": "Go light and stop at chest level"
+   }
+  ]
+ },
+ "bridge": {
+  "tips": [
+   {
+    "id": "bridge.feet",
+    "at": 0.05,
+    "part": "lFoot",
+    "kind": "do",
+    "text": "Feet flat, close to your hips"
+   },
+   {
+    "id": "bridge.squeeze",
+    "at": 0.35,
+    "part": "hip",
+    "kind": "do",
+    "text": "Squeeze your glutes to lift"
+   },
+   {
+    "id": "bridge.exhale",
+    "at": 0.4,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out as you lift"
+   },
+   {
+    "id": "bridge.lower",
+    "at": 0.75,
+    "part": "hip",
+    "kind": "do",
+    "text": "Lower slowly, one bone at a time"
+   }
+  ],
+  "mistake": {
+   "id": "bridge.mistake",
+   "title": "Arching your lower back",
+   "fix": "Lift with your glutes, ribs down",
+   "part": "hip",
+   "pose": {
+    "hip": [
+     98,
+     126
+    ],
+    "lKnee": [
+     72,
+     128
+    ],
+    "rKnee": [
+     72,
+     128
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "neck|shoulder",
+    "move": "bridge",
+    "note": "Keep your head and shoulders relaxed"
+   }
+  ]
+ },
+ "crunch": {
+  "tips": [
+   {
+    "id": "crunch.hands",
+    "at": 0.05,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Hands light, don't pull your neck"
+   },
+   {
+    "id": "crunch.exhale",
+    "at": 0.3,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out as you curl up"
+   },
+   {
+    "id": "crunch.belly",
+    "at": 0.5,
+    "part": "hip",
+    "kind": "do",
+    "text": "Use your belly, not your arms"
+   },
+   {
+    "id": "crunch.lower",
+    "at": 0.75,
+    "part": "head",
+    "kind": "do",
+    "text": "Lower slowly back down"
+   }
+  ],
+  "mistake": {
+   "id": "crunch.mistake",
+   "title": "Pulling on your neck",
+   "fix": "Look up, chin off your chest",
+   "part": "head",
+   "pose": {
+    "head": [
+     148,
+     128
+    ],
+    "lHand": [
+     138,
+     116
+    ],
+    "rHand": [
+     138,
+     116
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "neck|back|spine|disc|pregnan",
+    "move": "bridge",
+    "note": "Gentler for your neck: glute bridge"
+   }
+  ]
+ },
+ "march": {
+  "tips": [
+   {
+    "id": "march.tall",
+    "at": 0.05,
+    "part": "neck",
+    "kind": "do",
+    "text": "Stand tall, shoulders relaxed"
+   },
+   {
+    "id": "march.knee",
+    "at": 0.3,
+    "part": "lKnee",
+    "kind": "do",
+    "text": "Lift your knee to hip height"
+   },
+   {
+    "id": "march.arms",
+    "at": 0.55,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Swing your arms with your legs"
+   },
+   {
+    "id": "march.breathe",
+    "at": 0.8,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe easy, keep a rhythm"
+   }
+  ],
+  "mistake": {
+   "id": "march.mistake",
+   "title": "Leaning back as you lift",
+   "fix": "Stay tall, lift from your hip",
+   "part": "neck",
+   "pose": {
+    "head": [
+     92,
+     40
+    ],
+    "neck": [
+     96,
+     60
+    ]
+   }
+  }
+ },
+ "stretch": {
+  "tips": [
+   {
+    "id": "stretch.reach",
+    "at": 0.05,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Reach up, grow tall"
+   },
+   {
+    "id": "stretch.breathe",
+    "at": 0.3,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe slowly and deeply"
+   },
+   {
+    "id": "stretch.side",
+    "at": 0.55,
+    "part": "hip",
+    "kind": "do",
+    "text": "Lean to the side gently"
+   },
+   {
+    "id": "stretch.hold",
+    "at": 0.8,
+    "part": "neck",
+    "kind": "do",
+    "text": "Stop before it hurts"
+   }
+  ],
+  "mistake": {
+   "id": "stretch.mistake",
+   "title": "Leaning too far, too fast",
+   "fix": "Go slow, only a gentle pull",
+   "part": "neck",
+   "pose": {
+    "head": [
+     70,
+     50
+    ],
+    "neck": [
+     82,
+     66
+    ],
+    "lElbow": [
+     58,
+     54
+    ],
+    "lHand": [
+     50,
+     32
+    ]
+   }
+  }
+ },
+ "legpress": {
+  "tips": [
+   {
+    "id": "legpress.feet",
+    "at": 0.05,
+    "part": "lFoot",
+    "kind": "do",
+    "text": "Feet flat, hip-width on the plate"
+   },
+   {
+    "id": "legpress.exhale",
+    "at": 0.3,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out as you push"
+   },
+   {
+    "id": "legpress.soft",
+    "at": 0.5,
+    "part": "lKnee",
+    "kind": "do",
+    "text": "Don't lock your knees"
+   },
+   {
+    "id": "legpress.lower",
+    "at": 0.75,
+    "part": "lKnee",
+    "kind": "do",
+    "text": "Bend slowly, back on the pad"
+   }
+  ],
+  "mistake": {
+   "id": "legpress.mistake",
+   "title": "Locking your knees straight",
+   "fix": "Keep a soft bend at the top",
+   "part": "lKnee",
+   "pose": {
+    "lKnee": [
+     131,
+     107
+    ],
+    "rKnee": [
+     129,
+     109
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "knee|hip",
+    "move": "legpress",
+    "note": "Knee care: light weight, small range"
+   }
+  ]
+ },
+ "legext": {
+  "tips": [
+   {
+    "id": "legext.sit",
+    "at": 0.05,
+    "part": "hip",
+    "kind": "do",
+    "text": "Sit back, hold the handles"
+   },
+   {
+    "id": "legext.kick",
+    "at": 0.3,
+    "part": "lFoot",
+    "kind": "do",
+    "text": "Kick out until legs are straight"
+   },
+   {
+    "id": "legext.exhale",
+    "at": 0.35,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out as you lift"
+   },
+   {
+    "id": "legext.lower",
+    "at": 0.75,
+    "part": "lFoot",
+    "kind": "do",
+    "text": "Lower slowly, control it"
+   }
+  ],
+  "mistake": {
+   "id": "legext.mistake",
+   "title": "Swinging the weight up",
+   "fix": "Lift slowly, back on the pad",
+   "part": "neck",
+   "pose": {
+    "head": [
+     80,
+     76
+    ],
+    "neck": [
+     84,
+     94
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "knee",
+    "move": "legext",
+    "note": "Knee care: light weight, half range"
+   }
+  ]
+ },
+ "legcurl": {
+  "tips": [
+   {
+    "id": "legcurl.pad",
+    "at": 0.05,
+    "part": "lFoot",
+    "kind": "do",
+    "text": "Pad just above your heels"
+   },
+   {
+    "id": "legcurl.curl",
+    "at": 0.35,
+    "part": "lFoot",
+    "kind": "do",
+    "text": "Curl your heels back"
+   },
+   {
+    "id": "legcurl.exhale",
+    "at": 0.4,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out as you curl"
+   },
+   {
+    "id": "legcurl.return",
+    "at": 0.75,
+    "part": "lKnee",
+    "kind": "do",
+    "text": "Return slowly, don't drop"
+   }
+  ],
+  "mistake": {
+   "id": "legcurl.mistake",
+   "title": "Hips lifting off the seat",
+   "fix": "Keep your hips down",
+   "part": "hip",
+   "pose": {
+    "hip": [
+     94,
+     128
+    ],
+    "neck": [
+     92,
+     80
+    ],
+    "head": [
+     92,
+     62
+    ]
+   }
+  }
+ },
+ "seatedpress": {
+  "tips": [
+   {
+    "id": "seatedpress.back",
+    "at": 0.05,
+    "part": "neck",
+    "kind": "do",
+    "text": "Back flat on the pad"
+   },
+   {
+    "id": "seatedpress.exhale",
+    "at": 0.3,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out as you push"
+   },
+   {
+    "id": "seatedpress.soft",
+    "at": 0.5,
+    "part": "lElbow",
+    "kind": "do",
+    "text": "Don't lock your elbows"
+   },
+   {
+    "id": "seatedpress.return",
+    "at": 0.75,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Bring it back slowly"
+   }
+  ],
+  "mistake": {
+   "id": "seatedpress.mistake",
+   "title": "Shoulders rolling forward",
+   "fix": "Shoulders back against the pad",
+   "part": "neck",
+   "pose": {
+    "head": [
+     104,
+     76
+    ],
+    "neck": [
+     100,
+     92
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "shoulder|bp|blood pressure",
+    "move": "seatedpress",
+    "note": "Shoulder care: light weight, slow"
+   }
+  ]
+ },
+ "cablerow": {
+  "tips": [
+   {
+    "id": "cablerow.tall",
+    "at": 0.05,
+    "part": "neck",
+    "kind": "do",
+    "text": "Sit tall, knees soft"
+   },
+   {
+    "id": "cablerow.pull",
+    "at": 0.3,
+    "part": "lElbow",
+    "kind": "do",
+    "text": "Pull the handle to your belly"
+   },
+   {
+    "id": "cablerow.exhale",
+    "at": 0.35,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe out as you pull"
+   },
+   {
+    "id": "cablerow.reach",
+    "at": 0.75,
+    "part": "lHand",
+    "kind": "do",
+    "text": "Reach forward slowly"
+   }
+  ],
+  "mistake": {
+   "id": "cablerow.mistake",
+   "title": "Leaning far back to pull",
+   "fix": "Stay upright, pull with your back",
+   "part": "neck",
+   "pose": {
+    "head": [
+     78,
+     84
+    ],
+    "neck": [
+     82,
+     100
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "back|spine|disc",
+    "move": "cablerow",
+    "note": "Back care: light weight, stay upright"
+   }
+  ]
+ },
+ "treadmill": {
+  "tips": [
+   {
+    "id": "treadmill.tall",
+    "at": 0.05,
+    "part": "neck",
+    "kind": "do",
+    "text": "Run tall, look ahead"
+   },
+   {
+    "id": "treadmill.feet",
+    "at": 0.3,
+    "part": "lFoot",
+    "kind": "do",
+    "text": "Land under your hips"
+   },
+   {
+    "id": "treadmill.arms",
+    "at": 0.55,
+    "part": "lElbow",
+    "kind": "do",
+    "text": "Relaxed arms, swing them"
+   },
+   {
+    "id": "treadmill.breathe",
+    "at": 0.8,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe in a steady rhythm"
+   }
+  ],
+  "mistake": {
+   "id": "treadmill.mistake",
+   "title": "Leaning forward, head down",
+   "fix": "Stand tall, eyes ahead",
+   "part": "neck",
+   "pose": {
+    "head": [
+     118,
+     46
+    ],
+    "neck": [
+     110,
+     64
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "knee|joint|hip|bp|blood pressure|heart|pregnan",
+    "move": "treadmill",
+    "note": "Gentler: walk briskly, no running"
+   }
+  ]
+ },
+ "bike": {
+  "tips": [
+   {
+    "id": "bike.seat",
+    "at": 0.05,
+    "part": "hip",
+    "kind": "do",
+    "text": "Seat at hip height"
+   },
+   {
+    "id": "bike.push",
+    "at": 0.3,
+    "part": "lFoot",
+    "kind": "do",
+    "text": "Push down through the pedal"
+   },
+   {
+    "id": "bike.back",
+    "at": 0.55,
+    "part": "neck",
+    "kind": "do",
+    "text": "Back straight, shoulders relaxed"
+   },
+   {
+    "id": "bike.breathe",
+    "at": 0.8,
+    "part": "neck",
+    "kind": "breathe",
+    "text": "Breathe steady, smooth circles"
+   }
+  ],
+  "mistake": {
+   "id": "bike.mistake",
+   "title": "Hunching over the handles",
+   "fix": "Sit up, relax your shoulders",
+   "part": "neck",
+   "pose": {
+    "head": [
+     136,
+     60
+    ],
+    "neck": [
+     122,
+     72
+    ]
+   }
+  },
+  "gentler": [
+   {
+    "when": "knee|hip",
+    "move": "bike",
+    "note": "Knee care: light resistance"
+   }
+  ]
+ }
+}
