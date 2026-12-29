@@ -539,11 +539,31 @@
   }
 
   // account menu: "Watch Demo" from inside the app, in the app's current language
+  // account menu: "Watch Demo" from inside the app asks for the language first, like the entry screen
+  const PICK = { "hi-IN": "Hindi", "en-IN": "English", "ta-IN": "Tamil", "bn-IN": "Bengali", "mr-IN": "Marathi", "te-IN": "Telugu",
+    "gu-IN": "Gujarati", "kn-IN": "Kannada", "ml-IN": "Malayalam", "pa-IN": "Punjabi", "od-IN": "Odia" };
+  function pickLanguage() {
+    document.getElementById("demo-lang")?.remove();
+    const current = state.language || "hi-IN";
+    const box = document.createElement("div");
+    box.id = "demo-lang"; box.className = "demo-sheet"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Choose your language");
+    box.innerHTML = `<div class="card"><div class="grabber"></div><b>Choose your language</b>
+      <p class="muted">The coach speaks it all through the demo.</p>
+      <div class="lang-grid">${Object.entries(PICK).map(([code, en]) =>
+        `<button type="button" class="lang-pick${code === current ? " on" : ""}" data-lang="${code}" lang="${code.slice(0, 2)}">
+          <b>${esc(LANGUAGE_LABELS[code] || code)}</b><small>${en}</small></button>`).join("")}</div></div>`;
+    document.body.appendChild(box);
+    box.querySelector(".on")?.focus();
+    box.onclick = (e) => {
+      const b = e.target.closest("[data-lang]");
+      if (b) { box.remove(); start({ language: b.dataset.lang }); }
+      else if (e.target === box) box.remove();
+    };
+  }
   document.getElementById("acct-demo")?.addEventListener("click", () => {
-    if (!confirmLeave()) return;
-    start({ language: state.language || "hi-IN" });
+    $("acct-menu")?.classList.add("hidden");
+    pickLanguage();
   });
-  function confirmLeave() { return true; }   // the demo never touches the user's own data
 
   window.AkhadaDemo = { start, exit, jump: (i) => (D.on ? runFrom(i) : start({ language: state.language, chapter: i })),
     get on() { return D.on; }, get chapter() { return D.ch; }, chapters: CHAPTERS, _capture: () => D.capture,

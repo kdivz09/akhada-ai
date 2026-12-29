@@ -1,4 +1,4 @@
-// Light / dark theme. Light by default; the choice is remembered on this device.
+// Light / dark theme. Dark by default; the choice is remembered on this device.
 // Loaded in <head> so the page never flashes the wrong theme.
 (function () {
   // Desktop (wide screen + mouse or trackpad): show the app inside an iPhone frame at /phone.
@@ -17,7 +17,7 @@
   try { saved = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
 
   function apply(theme, remember) {
-    theme = theme === "dark" ? "dark" : "light";
+    theme = theme === "light" ? "light" : "dark";
     root.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = META[theme];
@@ -34,10 +34,10 @@
     const use = btn.querySelector("use");
     if (use) use.setAttribute("href", dark ? "#i-sun" : "#i-moon");
   }
-  const get = () => root.dataset.theme || "light";
+  const get = () => root.dataset.theme || "dark";
   const toggle = () => apply(get() === "dark" ? "light" : "dark", true);
 
-  apply(saved || "light", false);
+  apply(saved || "dark", false);
   window.AkhadaTheme = { get, set: (t) => apply(t, true), toggle };
   // Read a theme colour for canvas drawing (canvas cannot use CSS variables).
   window.themeColor = (name) => getComputedStyle(root).getPropertyValue(name).trim();

@@ -27,15 +27,15 @@
 
   // theme follows the app (same storage); the app can also tell us directly
   function setTheme(t) {
-    root.dataset.theme = t === "dark" ? "dark" : "light";
-    document.querySelector('meta[name="theme-color"]').content = t === "dark" ? "#0F0D0B" : "#FFFFFF";
+    root.dataset.theme = t === "light" ? "light" : "dark";
+    document.querySelector('meta[name="theme-color"]').content = root.dataset.theme === "dark" ? "#0F0D0B" : "#FFFFFF";
     window.dispatchEvent(new CustomEvent("akhada:frame-theme", { detail: root.dataset.theme }));
   }
   addEventListener("storage", (e) => { if (e.key === "akhada:theme") setTheme(e.newValue); });
   frame.addEventListener("load", () => {
     try {
       const w = frame.contentWindow;
-      setTheme(w.AkhadaTheme?.get() || "light");
+      setTheme(w.AkhadaTheme?.get() || "dark");
       w.addEventListener("akhada:theme", (e) => setTheme(e.detail));
       // keep the address bar's #tab in step with the app
       const sync = () => history.replaceState(null, "", location.pathname + location.search + w.location.hash);

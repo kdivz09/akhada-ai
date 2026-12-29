@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached, but the network always wins,
 // so a new deploy shows up right away. API calls are never cached.
-const CACHE = "akhada-v9";
+const CACHE = "akhada-v10";
 const SHELL = ["/", "/phone", "/static/style.css", "/static/theme.js", "/static/frame.html", "/static/frame.css", "/static/frame.js", "/static/frame-boot.js", "/static/icons.js", "/static/voicecard.js", "/static/app.js", "/static/demos.js", "/static/home.js",
   "/static/gym.js", "/static/tour.js", "/static/demo.js", "/static/auth.js", "/static/spotter-core.js", "/static/spotter.js"];
 
