@@ -9,13 +9,13 @@
 Sarvam Year-End Hackathon 2026 · Track: **Resolution 02 · Hit the Gym**
 
 ### [▶ Try it live: akhada-ai.onrender.com](https://akhada-ai.onrender.com)
-### [🎬 Watch the 2-minute demo](https://drive.google.com/file/d/1UL3oYBMWgxlgfQahu-vvKPc9LpRMoYK7/view?usp=sharing)
+### [🎬 Watch the 2-minute demo](https://drive.google.com/file/d/16yYVl1QLIrzpx64jWXt6sfEEGdrxivHr/view?usp=sharing)
 
-Sign up, the coach's tour, your dashboard, a Hindi voice goal, a guided workout, 360° demos, gym tools, personal records, the weekly voice report and Diet Dost.
+**Judges, start here:** open the live link and tap **▶ Watch Demo**, then pick a language. A 2-minute walkthrough plays on its own, using demo data, with no sign-up, mic or camera needed. Then tap **Just look around** to try everything live.
 
 The [first 80-second demo](https://drive.google.com/file/d/1alYcybWP8JOBu_rUYuJKIRHx28bZkW5m/view?usp=sharing) is also dubbed with **Sarvam Content Studio**: [▶ हिंदी में देखें](https://drive.google.com/file/d/12t_vQ660wNcBJ07ZcFD5e73I2NWbW7ZZ/view?usp=sharing) · [▶ தமிழில் பாருங்கள்](https://drive.google.com/file/d/1YeZ-P8W-21CBuY2s8Nm45uyF6dVSP4Iz/view?usp=sharing)
 
-<sub>Free hosting sleeps when idle, so the first load can take about 30 seconds.</sub>
+<sub>Hosted on Render's free plan. A GitHub Action pings it every 10 minutes to keep it awake; if it was asleep, the first load takes about 50 seconds.</sub>
 
 ![Sarvam products](https://img.shields.io/badge/Sarvam%20products-9-ff8c1a)
 ![Sarvam APIs](https://img.shields.io/badge/Sarvam%20APIs-14-ff8c1a)
@@ -60,7 +60,8 @@ Getting fit is one of the most common New Year resolutions, and most people quit
 | 🍛 | **Diet Dost** | Snap your thali, **or type or say what you ate** (*"2 roti, ek katori dal"*). Each dish is identified with calories and protein, and your coach gives you a spoken tip. |
 | 📷 | **Gym Lens** | New to the gym? Photograph any machine, **or type or say its name**. It's named, you get how-to steps and common mistakes, and a **demo player** (▶ play, ⏸ pause, ↺ replay, slow motion) shows the move with each step as a caption while your coach explains it. |
 | 🆘 | **Fall detection** | While the AI Spotter watches, or in **Fall watch** mode for someone exercising alone (a parent at home), it notices a fall: upright, a fast drop, then lying still. The coach asks *"Are you okay?"* out loud with a 20-second countdown. With no answer, an alarm sounds and one tap calls or WhatsApps your emergency contact, or 112. Standing back up cancels it. Push-ups, planks and lying down slowly for floor work don't set it off. Runs on the device, like the rest of the Spotter. |
-| 🔄 | **360° exercise demos** | Every stick-figure demo can be turned: tap **Side / Front / Back / Top**, drag to rotate, or press **⟳ 360°** to spin it. The far-side limbs dim so you always see which arm or leg is which. |
+| 🧍‍♀️ | **3D coach for every move** | A 3D coach (three.js, works offline) performs all 25 exercises. Speech bubbles point at the body part (*"Knees over your toes"*), she speaks each tip in your coach's voice and language, **✗ See the common mistake** shows the wrong form next to the right one, and injuries or health-report rules swap in a gentler version. Without WebGL it falls back to the stick figure. |
+| 🔄 | **360° exercise demos** | Every demo can be turned: tap **Side / Front / Back / Top**, drag to rotate, or press **⟳ 360°** to spin it. The far-side limbs dim so you always see which arm or leg is which. |
 | 🧰 | **Gym tools** | An **equipment library** (dumbbells, barbell, kettlebell, band, bench, mat, chair, leg press, lat pulldown, cable row, treadmill, bike) with 3D-style icons: tap one to see its moves. Tick what you own for **My gym** and plans use only that. Plus a **plate calculator** that draws the loaded bar, and a **1 rep max** estimator with a training-weight table. |
 | 🏅 | **Personal records** | Lifts you say during a workout (*"10 reps, 40 kilo"*) or type in become PRs, ranked by estimated 1RM. A new record gets confetti. |
 | ⏱️ | **Rest timer ring** | Rest between sets counts down on a ring, beeps for the last 3 seconds and vibrates your phone when it's time to go. |
