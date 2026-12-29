@@ -64,8 +64,10 @@ function load() {
   } catch { return structuredClone(DEFAULTS); }
 }
 function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
-  window.onSaved?.();   // signed in: sync to the account (auth.js)
+  // the walkthrough keeps its own copy and never syncs (demo.js)
+  const key = window.AKHADA_DEMO ? "akhada:demo" : STORE_KEY;
+  try { localStorage.setItem(key, JSON.stringify(state)); } catch { /* storage full or blocked */ }
+  if (!window.AKHADA_DEMO) window.onSaved?.();   // signed in: sync to the account (auth.js)
 }
 function bump(key) { state.stats[key] = (state.stats[key] || 0) + 1; save(); window.renderHome?.(); }
 
@@ -1600,5 +1602,7 @@ async function init() {
 }
 
 // auth.js starts the app once it knows who is signed in.
-window.startApp = () => init().then(() => showTab(location.hash.slice(1) || "home", { scroll: false }))
+// runs once; a second call (the demo started from inside the app) just waits for the first
+let appStarted = null;
+window.startApp = () => appStarted ||= init().then(() => showTab(location.hash.slice(1) || "home", { scroll: false }))
   .catch((e) => showError(`Could not load the app: ${e.message}`));

@@ -211,6 +211,7 @@
     paintAccount();
     window.onSaved = queueSync;
     document.querySelectorAll(".report-box").forEach((b) => window.renderReportBox?.(b));   // account's health rules
+    window.__akhadaStarted = true;
     await window.startApp();
     if (isNew || (Auth.user && !state.tourDone)) setTimeout(() => window.AkhadaTour?.start(), 500);
   }
