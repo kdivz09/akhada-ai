@@ -84,5 +84,17 @@
     side.querySelectorAll(".chapters button").forEach((x) => x.classList.toggle("on", x === b));
   });
 
+  // big "Watch Demo" under the name: the language pick opens inside the phone,
+  // so the tap that starts the audio happens in the app itself
+  $("watch-demo").addEventListener("click", () => {
+    const w = frame.contentWindow, d = w?.document;
+    if (!d) return;
+    if (w.AkhadaDemo?.on) return w.AkhadaDemo.jump(0);
+    const auth = d.getElementById("auth");
+    if (auth && !auth.classList.contains("hidden")) d.getElementById("au-demo")?.click();
+    else w.AkhadaDemo?.ask?.();
+    frame.focus();
+  });
+
   window.AkhadaFrame = { frame, setTheme, app: () => frame.contentWindow };
 })();

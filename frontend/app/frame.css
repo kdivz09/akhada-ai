@@ -65,3 +65,20 @@ body { font-family: var(--font); color: var(--text); background:
 .chapters button.on { background: color-mix(in srgb, var(--primary) 13%, transparent); color: var(--primary); font-weight: 700; }
 .chapters button.on span { background: var(--primary); color: #fff; }
 :root[data-theme="dark"] .chapters button.on span { color: #1C1917; }
+
+/* the first thing to press: plays the walkthrough inside the phone */
+.watch { margin-top: 26px; display: inline-flex; align-items: center; gap: 14px; padding: 16px 28px 16px 20px; min-height: 64px;
+  border: 0; border-radius: 20px; cursor: pointer; background: var(--primary); color: #fff; font-family: var(--font); text-align: left;
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--primary) 40%, transparent); animation: watchBreathe 2.6s ease-in-out infinite;
+  transition: transform .15s; }
+:root[data-theme="dark"] .watch { color: #1C1917; }
+.watch:hover { transform: translateY(-2px); }
+.watch:active { transform: scale(.98); }
+.watch:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+.watch svg { width: 34px; height: 34px; flex: 0 0 auto; fill: currentColor; }
+.watch b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -.3px; line-height: 1.1; }
+.watch small { display: block; font-size: 14px; font-weight: 600; opacity: .85; margin-top: 2px; }
+@keyframes watchBreathe { 0%, 100% { box-shadow: 0 12px 30px color-mix(in srgb, var(--primary) 35%, transparent); }
+  50% { box-shadow: 0 12px 44px color-mix(in srgb, var(--primary) 65%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .watch { animation: none; } }
+@media (max-width: 1180px) { .watch b { font-size: 22px; } .watch { padding: 14px 22px 14px 16px; } }

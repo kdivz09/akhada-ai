@@ -565,7 +565,7 @@
     pickLanguage();
   });
 
-  window.AkhadaDemo = { start, exit, jump: (i) => (D.on ? runFrom(i) : start({ language: state.language, chapter: i })),
+  window.AkhadaDemo = { start, exit, ask: pickLanguage, jump: (i) => (D.on ? runFrom(i) : start({ language: state.language, chapter: i })),
     get on() { return D.on; }, get chapter() { return D.ch; }, chapters: CHAPTERS, _capture: () => D.capture,
     _restore: () => { window.record = realRecord; if (realGeo) navigator.geolocation.getCurrentPosition = realGeo; } };
 })();
