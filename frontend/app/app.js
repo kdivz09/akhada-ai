@@ -764,7 +764,7 @@ async function goalFromVoice() {
     applyGoal(d.workout, d.language_code);
     $("goal-heard").textContent = `Heard (${LANGUAGE_LABELS[d.language_code] || d.language_code}): “${d.transcript}” → filled in below.`;
   } catch (err) {
-    $("goal-heard").textContent = "Speak in any Indian language. Saaras listens, Sarvam 105B fills in the form below.";
+    $("goal-heard").textContent = "Speak any Indian language, or snap your room.";
     showError(err.name === "NotAllowedError" ? "Please allow microphone access to speak your goal." : err.message);
   }
 }
@@ -1502,7 +1502,7 @@ function renderReportBox(box) {
     <label class="report-upload">
       <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" hidden>
       <span>Upload a health report</span>
-      <small>Lab test or doctor's note, photo or PDF. Read by Sarvam Document AI, never stored.</small>
+      <small>Photo or PDF. Never stored.</small>
     </label>
     <div class="report-rule${target.health ? "" : " hidden"}">
       <b>Plan follows your report:</b> <span>${esc(target.health)}</span>
@@ -1540,13 +1540,15 @@ async function readReport(box, file) {
     renderReportBox(box);
     const out = box.querySelector(".report-result");
     out.innerHTML = `
+      <details class="more"><summary>Report details</summary>
       <ul class="findings">${r.findings.map((f) => `
         <li class="st-${esc(f.status)}"><span>${STATUS_ICON[f.status] || "•"} <b>${esc(f.test)}</b> ${esc(f.value)}</span>
         <small>${esc(f.meaning)}</small></li>`).join("")}</ul>
       ${r.exercise_notes.length ? `<div class="notes"><b>For workouts</b><ul>${r.exercise_notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
       ${r.diet_notes.length ? `<div class="notes"><b>For food</b><ul>${r.diet_notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
-      ${d.tip ? `<div class="notes"><b>${esc(d.coach.name)} says</b><p>${esc(d.tip.text)}</p>
-        <audio controls src="data:audio/wav;base64,${d.tip.audio_wav_base64}"></audio></div>` : ""}
+      </details>
+      ${d.tip ? `<div class="notes"><b>${esc(d.coach.name)} says</b>
+        <audio controls src="data:audio/wav;base64,${d.tip.audio_wav_base64}"></audio><p class="vc-text">${esc(d.tip.text)}</p></div>` : ""}
       <p class="note">Not medical advice. Follow your doctor.</p>`;
     out.classList.remove("hidden");
     out.querySelector("audio")?.play().catch(() => {});

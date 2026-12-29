@@ -45,7 +45,7 @@
         <button type="button" class="eq-main" data-act="open">${icon(e.id)}<b>${esc(e.name)}</b><small>${e.moves.length} move${e.moves.length > 1 ? "s" : ""}</small></button>
         <button type="button" class="eq-have" data-act="have" aria-pressed="${mine.has(e.id)}">${mine.has(e.id) ? "✓ In my gym" : "+ I have this"}</button>
       </div>`).join("");
-    $("eq-mine").textContent = mine.size ? `My gym: ${EQUIPMENT.filter((e) => mine.has(e.id)).map((e) => e.name).join(", ")}` : "Tick what you have and plans will only use that.";
+    $("eq-mine").textContent = mine.size ? `My gym: ${EQUIPMENT.filter((e) => mine.has(e.id)).map((e) => e.name).join(", ")}` : "Tick what you have.";
     $("eq-use").disabled = !mine.size;
     window.AkhadaHome?.tilt($("eq-grid"));
   }
